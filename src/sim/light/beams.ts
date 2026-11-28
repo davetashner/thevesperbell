@@ -435,6 +435,10 @@ export class BeamTracer {
   private readonly statics: Pick<StaticOccluders, 'along'> | undefined;
   private current: readonly BeamPath[] = [];
   private received = new Map<EntityId, number>();
+  /** The things `traceRay` met at `rayTick` in `rayWorld`, shared by every ray of that tick. */
+  private rayTargets: Target[] = [];
+  private rayTick = -1;
+  private rayWorld: World<never> | undefined;
 
   constructor(options: BeamOptions = {}) {
     this.statics = options.statics;
@@ -522,7 +526,7 @@ export class BeamTracer {
     if (emitters.length === 0) return;
     const targets = this.targets(world);
     for (const [entity, beam] of emitters) {
-      const path = this.trace(world, targets, entity, beam);
+      const path = this.trace(known(world.get(entity, PlacementComponent)), targets, entity, beam);
       paths.push(path);
       if (path.end !== 'receiver') continue;
       // A beam that ended on a receiver always has its target.
@@ -535,13 +539,36 @@ export class BeamTracer {
     }
   }
 
-  private trace(
+  /**
+   * Traces one unit-intensity white ray from `from` along `direction` (not a stored emitter): the
+   * spell beam's path (mw-e06.7). `skip` is the entity it starts at (the caster) and passes through.
+   * Leaves this tick's `paths` alone. The things a ray can meet are gathered once per sim tick, so
+   * several beams in one tick share the scan (changes made after the first ray show next tick).
+   */
+  traceRay(
     world: World<never>,
-    targets: Target[],
-    entity: EntityId,
-    beam: BeamEmitter,
+    from: Vec3,
+    direction: Vec3,
+    ray: { readonly range: number; readonly maxBounces: number; readonly skip: EntityId },
   ): BeamPath {
-    const origin = known(world.get(entity, PlacementComponent));
+    const beam: BeamEmitter = {
+      kind: 'spell',
+      direction: unit('beam direction', direction),
+      intensity: 1,
+      colour: WHITE,
+      range: ray.range,
+      maxBounces: ray.maxBounces,
+      active: true,
+    };
+    if (this.rayWorld !== world || this.rayTick !== world.tick) {
+      this.rayTargets = this.targets(world);
+      this.rayTick = world.tick;
+      this.rayWorld = world;
+    }
+    return this.trace(from, this.rayTargets, ray.skip, beam);
+  }
+
+  private trace(origin: Vec3, targets: Target[], entity: EntityId, beam: BeamEmitter): BeamPath {
     const segments: BeamSegment[] = [];
     let ox = origin.x;
     let oy = origin.y;

@@ -32,6 +32,7 @@ const aoe = (origin: 'aim' | 'caster', range = 10): SpellEntry =>
     origin,
     range,
     lineOfSight: false,
+    falloff: 'none',
   });
 const summon = (lineOfSight: boolean): SpellEntry =>
   spell({ kind: 'summonPoint', range: 8, lineOfSight });
@@ -115,6 +116,7 @@ describe('targeting modes follow the delivery (mw-e06.15)', () => {
       origin: 'aim',
       range: 5,
       lineOfSight: false,
+      falloff: 'none',
     });
     expect(previewRadius(cone)).toBe(3);
     expect(previewRadius(bolt)).toBe(0.5);

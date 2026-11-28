@@ -17,6 +17,7 @@ import {
   SpellVolumeComponent,
   SpellVolumeExpired,
   SpellVolumeSpawned,
+  SpellVolumeTicked,
   stimulusResolved,
   stimulusSystem,
   volumeShape,
@@ -255,5 +256,46 @@ describe('volume shapes (mw-e06.5)', () => {
     const cone = op({ kind: 'cone', length: 5, angle: 90 });
     expect(volumeShape(cone, point, undefined)).toMatchObject({ direction: { x: 0, y: 0, z: -1 } });
     expect(volumeShape(cone, point, point)).toMatchObject({ direction: { x: 0, y: 0, z: -1 } });
+  });
+});
+
+describe('persistent volume tick interval (mw-e06.7)', () => {
+  const patch = (tickInterval?: number) =>
+    makeSpell('t-ticker', {
+      delivery: { kind: 'touch', reach: 10 },
+      effects: [
+        volumeOp({
+          duration: 3,
+          intensity: 60,
+          ...(tickInterval === undefined ? {} : { tickInterval }),
+        }),
+      ],
+    });
+
+  it('AC-3: a 3 s volume ticking every 500 ms applies exactly 6 ticks, 0.5 s apart, then expires', () => {
+    const s = setup([patch(0.5)]);
+    const target = s.thing({ x: 4, y: 0, z: 0 });
+    const ticks: number[] = [];
+    const expired: number[] = [];
+    s.world.events.on(SpellVolumeTicked, (e) => ticks.push(e.tick));
+    s.world.events.on(SpellVolumeExpired, (e) => expired.push(e.tick));
+    s.cast('t-ticker', target);
+    s.run(200);
+    expect(ticks.length).toBe(6);
+    expect(ticks.slice(1).map((t, i) => t - (ticks[i] ?? 0))).toEqual([30, 30, 30, 30, 30]);
+    expect(expired.length).toBe(1);
+    // 60 °C per second over 0.5 s per application, six applications.
+    expect(readProperty(s.world, target, 'temperature')).toBeCloseTo(20 - 180, 5);
+  });
+
+  it('with no interval it applies every tick and emits no tick events', () => {
+    const s = setup([patch()]);
+    const target = s.thing({ x: 4, y: 0, z: 0 });
+    let ticked = 0;
+    s.world.events.on(SpellVolumeTicked, () => ticked++);
+    s.cast('t-ticker', target);
+    s.run(200);
+    expect(ticked).toBe(0);
+    expect(readProperty(s.world, target, 'temperature')).toBeCloseTo(20 - 180, 4);
   });
 });
