@@ -28,7 +28,7 @@ import { overlayModel, pickAgent, type LightProbe, type NoiseMark, type Ray } fr
 export const MAX_NOISES = 16;
 
 /** How long a noise ring lasts, seconds of sim time. */
-export const NOISE_RING_S = 2;
+export const NOISE_RING_S = 1;
 
 export interface AiDebugOptions {
   readonly world: World<never>;
