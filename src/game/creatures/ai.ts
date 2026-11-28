@@ -47,6 +47,7 @@ import {
   installAwareness,
   installFootstepNoise,
   isFriendlyToPlayer,
+  isHostileTo,
   installNoiseEcho,
   installNoisePropagation,
   LineOfSight,
@@ -57,6 +58,9 @@ import {
   perceptionSystem,
   perceptSourcePresent,
   PlacementComponent,
+  HealthComponent,
+  CreatureComponent,
+  sourceEntity,
   ropeLinkRows,
   soundGraphFromScene,
   straightDistance,
@@ -75,6 +79,7 @@ import {
   type NavmeshNavigation,
   type NoisePropagation,
   type PerceptionSystem,
+  type PerceptSource,
   type SurfaceMap,
   type SightWorld,
   type TravelRequest,
@@ -301,17 +306,27 @@ export function installCreatureAi<TInput>(
     lineOfSight: new LineOfSight({ world: options.sight }),
     light: options.light,
     visibility: content.get('stealth', STEALTH_ID).visibility,
-    ...(player !== undefined && { targets: () => [player] }),
+    ...(player !== undefined && factions === undefined && { targets: () => [player] }),
+    ...(player !== undefined &&
+      factions !== undefined && {
+        targets: factionTargets(w, player),
+        considers: (agent: EntityId, target: EntityId) =>
+          target === player || isHostileTo(w, factions, agent, target),
+      }),
     ...(factions !== undefined && {
-      noticesMovement: (agent: EntityId) => !isFriendlyToPlayer(w, factions, agent),
+      noticesMovement: (agent: EntityId, target: EntityId) =>
+        target !== player || !isFriendlyToPlayer(w, factions, agent),
     }),
   });
   world.addSystem(perception);
-  installAwareness(w, {
-    present: (source) => perceptSourcePresent(w, source),
-    target: playerTarget(player),
-  });
   const behaviours = compileBehaviours(content.all('behaviour'));
+  installAwareness(w, {
+    present: (source) => sourcePresent(w, source),
+    target:
+      factions === undefined
+        ? playerTarget(player)
+        : factionTarget(w, factions, player, (agent) => canFight(w, behaviours, agent)),
+  });
   // Slowed and rooted creatures travel slower or not at all (mw-e06.24; magic, when installed).
   const navigation = world.isRegistered(StatusLedgerComponent)
     ? statusScaledNavigation(options.navigation, statuses)
@@ -333,6 +348,80 @@ export function playerTarget(
   if (player === undefined) return () => undefined;
   const source = entitySource(player);
   return (s) => (s === source ? player : undefined);
+}
+
+/**
+ * Who perception may show a creature (mw-e11.28): the player, then every living creature in
+ * ascending id order. Which of them a given creature actually perceives is `isHostileTo`'s; the list
+ * is kept for the tick it was made in, as noise events ask for it often.
+ */
+export function factionTargets(
+  world: World<never>,
+  player: EntityId,
+): (world: World<never>) => readonly EntityId[] {
+  let tick = -1;
+  let list: readonly EntityId[] = [];
+  return () => {
+    if (tick === world.tick && list.length > 0) return list;
+    tick = world.tick;
+    const alive: EntityId[] = [player];
+    if (world.isRegistered(CreatureComponent)) {
+      for (const entity of world.query(CreatureComponent).ids()) {
+        if (entity !== player && !isDead(world, entity)) alive.push(entity);
+      }
+    }
+    list = alive;
+    return list;
+  };
+}
+
+/** Whether `entity` is a creature that has died but is still in the world. */
+function isDead(world: World<never>, entity: EntityId): boolean {
+  const health = world.isRegistered(HealthComponent)
+    ? world.get(entity, HealthComponent)
+    : undefined;
+  return health !== undefined && health.current <= 0;
+}
+
+/** `perceptSourcePresent`, and a creature that has died no longer counts as there. */
+export function sourcePresent(world: World<never>, source: PerceptSource): boolean {
+  if (!perceptSourcePresent(world, source)) return false;
+  const entity = sourceEntity(source);
+  return entity === undefined || !isCreature(world, entity) || !isDead(world, entity);
+}
+
+const isCreature = (world: World<never>, entity: EntityId): boolean =>
+  world.isRegistered(CreatureComponent) && world.has(entity, CreatureComponent);
+
+/** Whether `agent`'s behaviour has a Combat state: only the ones that do can turn on what they target. */
+function canFight(world: World<never>, behaviours: BehaviourTable, agent: EntityId): boolean {
+  const name = world.get(agent, BrainComponent)?.behaviour;
+  return name !== undefined && behaviours.get(name)?.states.has('combat') === true;
+}
+
+/**
+ * Awareness's target resolver once creatures fight each other (mw-e11.28): a source is the player
+ * (unless the agent is the player's friend or ally, the Watch or a summon, and `fights(agent)`: its
+ * behaviour can go to Combat) or a creature hostile to the agent (`isHostileTo`); nothing else, and
+ * none at all without a player. The Watch's patrol has no Combat state and is written around
+ * remembering the friend it sees (`targetDistance`), so it keeps that memory; a friend that can
+ * fight never has the player in mind as a target. `fights` defaults to every agent.
+ */
+export function factionTarget(
+  world: World<never>,
+  factions: FactionTable,
+  player: EntityId | undefined,
+  fights: (agent: EntityId) => boolean = () => true,
+): (source: PerceptSource, agent: EntityId) => EntityId | undefined {
+  return (source, agent) => {
+    const entity = sourceEntity(source);
+    if (entity === undefined) return undefined;
+    if (entity === player) {
+      return isFriendlyToPlayer(world, factions, agent) && fights(agent) ? undefined : entity;
+    }
+    if (!isCreature(world, entity)) return undefined;
+    return isHostileTo(world, factions, agent, entity) ? entity : undefined;
+  };
 }
 
 /** An AiWatch over `ai`, or undefined when no creature AI was installed. */

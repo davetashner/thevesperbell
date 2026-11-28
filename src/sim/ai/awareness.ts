@@ -48,6 +48,7 @@ import {
   type PerceptKind,
   type PerceptSource,
 } from '../perception/percept';
+import { PlacementComponent } from '../stimulus/placement';
 import type { Vec3 } from '../stimulus/shapes';
 import { isPostAlert } from './alert';
 import { BrainComponent, type Brain } from './components';
@@ -270,10 +271,10 @@ export interface AwarenessOptions {
    */
   readonly present?: (source: PerceptSource) => boolean;
   /**
-   * The entity a source is, for sources the agent may fight (the player), else undefined; none by
-   * default. Wiring outside agent code supplies it.
+   * The entity a source is, for sources `agent` may fight (the player, creatures hostile to it,
+   * mw-e11.28), else undefined; none by default. Wiring outside agent code supplies it.
    */
-  readonly target?: (source: PerceptSource) => EntityId | undefined;
+  readonly target?: (source: PerceptSource, agent: EntityId) => EntityId | undefined;
 }
 
 /** An agent's awareness records, by source (live: read them, do not keep them); none without a brain. */
@@ -303,17 +304,40 @@ interface Sighting {
   readonly position: Vec3;
 }
 
-/** The first seen source that is a target (the player): the one it is after. */
+const distanceSq = (a: Vec3, b: Vec3): number =>
+  (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+
+/**
+ * The seen source the agent is after (mw-e11.28). With one target in view it is that one. With
+ * several, the one it already has (so a fight is not dropped for a nearer newcomer), else the
+ * nearest to where it stands, the lower entity id on a tie, so every run picks alike.
+ */
 function sightingOf(
   percepts: readonly Percept[],
   resolve: (source: PerceptSource) => EntityId | undefined,
+  current: EntityId | null,
+  from: Vec3 | undefined,
 ): Sighting | undefined {
+  let best: Sighting | undefined;
+  let bestDistance = Infinity;
   for (const p of percepts) {
     if (p.kind !== 'seen-target') continue;
     const target = resolve(p.source);
-    if (target !== undefined) return { source: p.source, target, position: p.position };
+    if (target === undefined) continue;
+    const sighting = { source: p.source, target, position: p.position };
+    if (best === undefined) {
+      best = sighting;
+      bestDistance = from === undefined ? 0 : distanceSq(from, p.position);
+      continue;
+    }
+    if (best.target === current) continue;
+    const d = from === undefined ? 0 : distanceSq(from, p.position);
+    if (target === current || d < bestDistance || (d === bestDistance && target < best.target)) {
+      best = sighting;
+      bestDistance = d;
+    }
   }
-  return undefined;
+  return best;
 }
 
 /**
@@ -323,8 +347,9 @@ function sightingOf(
  */
 export function installAwareness(world: World<never>, options: AwarenessOptions = {}): () => void {
   const tuning = options.tuning ?? DEFAULT_AWARENESS_TUNING;
-  const resolve = options.target ?? (() => undefined);
+  const targetOf = options.target ?? (() => undefined);
   return world.events.on(perceived, ({ agent, seconds, percepts }) => {
+    const resolve = (source: PerceptSource) => targetOf(source, agent);
     const brain = getIf(world, agent, BrainComponent);
     if (brain === undefined) return;
     const factors = factorsOf(world, agent, brain, world.difficulty);
@@ -342,7 +367,12 @@ export function installAwareness(world: World<never>, options: AwarenessOptions 
       const entity = resolve(source);
       return entity !== undefined && entity === board.target;
     });
-    const sighting = sightingOf(percepts, resolve);
+    const sighting = sightingOf(
+      percepts,
+      resolve,
+      board.target,
+      getIf(world, agent, PlacementComponent),
+    );
     const visible = brain.awareness.some(
       (r) => r.source === sighting?.source && r.level >= tuning.thresholds.detected,
     );

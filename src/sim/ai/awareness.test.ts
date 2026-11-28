@@ -406,6 +406,51 @@ describe('awareness in a world (mw-e11.6)', () => {
     expect(board()).toMatchObject({ target: null, targetVisible: false, awareness: 0 });
   });
 
+  describe('which target it picks (mw-e11.28)', () => {
+    const A = entitySource(3);
+    const B = entitySource(5);
+    const entityOf = (s: PerceptSource) => (s === A ? 3 : s === B ? 5 : undefined);
+    const seenAt = (source: PerceptSource, x: number) =>
+      sensed('sight', 1, source, { x, y: 0, z: 0 });
+
+    it('AC-4: with several in view it takes the nearest, the lower id on a tie', () => {
+      const { world, guard, report, board } = setup({ target: entityOf });
+      world.add(guard, PlacementComponent, { x: 0, y: 0, z: 0, radius: 0.4 });
+      report([seenAt(A, 9), seenAt(B, 4)]);
+      expect(board()).toMatchObject({ target: 5, targetSource: B });
+      const tie = setup({ target: entityOf });
+      tie.world.add(tie.guard, PlacementComponent, { x: 0, y: 0, z: 0, radius: 0.4 });
+      tie.report([seenAt(B, 4), seenAt(A, -4)]);
+      expect(tie.board()?.target).toBe(3);
+    });
+
+    it('AC-4: it keeps the target it has while that is in view, and changes when it is not', () => {
+      const { world, guard, report, board } = setup({ target: entityOf });
+      world.add(guard, PlacementComponent, { x: 0, y: 0, z: 0, radius: 0.4 });
+      report([seenAt(A, 9)]);
+      expect(board()?.target).toBe(3);
+      report([seenAt(B, 4), seenAt(A, 9)]); // a nearer newcomer does not take it
+      expect(board()?.target).toBe(3);
+      report([seenAt(A, 9), seenAt(B, 4)]); // whatever the percept order
+      expect(board()?.target).toBe(3);
+      report([seenAt(B, 4)]); // out of view: the newcomer
+      expect(board()?.target).toBe(5);
+    });
+
+    it('without a placement they are all as near, so the lower id; its resolver is asked on its behalf', () => {
+      const asked: [PerceptSource, EntityId][] = [];
+      const { guard, report, board } = setup({
+        target: (source, agent) => {
+          asked.push([source, agent]);
+          return entityOf(source);
+        },
+      });
+      report([seenAt(B, 9), seenAt(A, 1)]);
+      expect(board()?.target).toBe(3);
+      expect(asked[0]).toEqual([B, guard]);
+    });
+  });
+
   it('ignores reports for agents without a brain, and stops when uninstalled', () => {
     const { world, report, board, uninstall } = setup();
     const stranger = world.spawn();

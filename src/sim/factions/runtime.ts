@@ -19,7 +19,14 @@ import { Died, type Death } from '../combat/damage/events';
 import { defineComponent, type EntityId } from '../core/component';
 import { defineEvent } from '../core/events';
 import type { World } from '../core/world';
-import { improveStance, isFriendlyStance, isStance, worsenStance, type Stance } from './stance';
+import {
+  improveStance,
+  isAggressiveStance,
+  isFriendlyStance,
+  isStance,
+  worsenStance,
+  type Stance,
+} from './stance';
 import { PLAYER_FACTION, UNALIGNED_FACTION, type FactionTable } from './table';
 
 /** A creature's (or the player's) faction and its own stances that override the faction's. */
@@ -217,14 +224,39 @@ export function stanceTowardPlayer(
   return self.toward[PLAYER_FACTION] ?? factionStance(world, table, self.faction, PLAYER_FACTION);
 }
 
-/** Whether `entity` is an ally or friend of the player (a shopkeeper, the Watch), now. */
+/**
+ * Whether `entity` is an ally or friend of the player (a shopkeeper, the Watch), now. A member of
+ * the player's own faction (its summons, mw-e06.10) is one by allegiance.
+ */
 export function isFriendlyToPlayer(
   world: World<never>,
   table: FactionTable,
   entity: EntityId,
 ): boolean {
+  if (factionOf(world, entity) === PLAYER_FACTION) return true;
   const stance = stanceTowardPlayer(world, table, entity);
   return stance !== undefined && isFriendlyStance(stance);
+}
+
+/**
+ * Whether creature `self` fights creature `other` (mw-e11.28): it regards them as hostile or prey,
+ * or they regard it so and it is neither their friend nor afraid of them. The second half is what lets the player's
+ * summons (faction `player`, whose own row is always neutral) fight what is hostile to the player,
+ * and any creature answer one that is hostile to it. Allies, friends and the indifferent are never
+ * fought, and no creature fights itself.
+ */
+export function isHostileTo(
+  world: World<never>,
+  table: FactionTable,
+  self: EntityId,
+  other: EntityId,
+): boolean {
+  if (self === other) return false;
+  const mine = relation(world, table, self, other);
+  if (isAggressiveStance(mine)) return true;
+  // One that fears the other (predator) or is its friend does not answer it with a fight.
+  if (isFriendlyStance(mine) || mine === 'predator') return false;
+  return isAggressiveStance(relation(world, table, other, self));
 }
 
 /**

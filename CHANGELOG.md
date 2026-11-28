@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Creatures now choose who to fight by who they are hostile to, not only you: a skeleton you summon fights the Forgotten, the Forgotten turn on it, and your summons never turn on you. [mw-e11.28]
 - Spells can now summon temporary creatures: a summon fights for its caster (hostile creatures treat it as they treat you), the oldest is dismissed past its cap, it can need remains nearby and uses them up, and it fades when its time runs out. [mw-e06.10]
 - Experimenting now teaches you things: freeze a soaked crate, set a spilled slick of oil alight, or send a bolt through wet things, and the sorcerer discovers an insight (a spell variant or verb) the first time you cause it yourself; a trap or a creature causing the same thing teaches nothing, and what you have discovered is kept in your save. The grimoire page to read them in comes later. [mw-e07.7]
 - A botched spell now goes wrong in a way that fits its school instead of failing quietly: a late interruption or an over-cast can give a burst of heat at your feet that sets nearby straw alight, a thunder crack that wakes guards, or a shove that throws you back. It never takes more than a quarter of your health. [mw-e06.13]
