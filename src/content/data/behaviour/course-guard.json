@@ -1,0 +1,78 @@
+{
+  "$schema": "../behaviour.schema.json",
+  "id": "course-guard",
+  "notes": "The stealth grey-box course's guard (mw-e09.15): walks its scene route (a loop, a ping-pong, a random graph or a post that scans), turns and walks over to look at whatever it noticed, searches where it last saw the player and calms down again. It has no attacks: the course tests what the guard perceives, not a fight.",
+  "tuning": {
+    "suspiciousTimeoutS": 12,
+    "searchingTimeoutS": 15,
+    "alertedTimeoutS": 15
+  },
+  "thinkHz": 10,
+  "inertia": 0.1,
+  "initial": "unaware",
+  "states": {
+    "unaware": {
+      "transitions": [
+        {
+          "to": "suspicious",
+          "when": { "input": "awareness", "gte": { "tuning": "suspiciousAt" } }
+        },
+        { "to": "alerted", "when": { "event": "damaged-by-unseen" } }
+      ],
+      "activities": ["patrol"]
+    },
+    "suspicious": {
+      "timeoutS": { "tuning": "suspiciousTimeoutS" },
+      "onTimeout": "unaware",
+      "transitions": [
+        { "to": "alerted", "when": { "input": "targetVisible", "gte": 1 } },
+        { "to": "alerted", "when": { "event": "damaged-by-unseen" } },
+        { "to": "unaware", "when": { "done": "seek" } },
+        { "to": "unaware", "when": { "failed": "seek" } }
+      ],
+      "activities": ["seek"]
+    },
+    "searching": {
+      "timeoutS": { "tuning": "searchingTimeoutS" },
+      "onTimeout": "unaware",
+      "postAlert": true,
+      "transitions": [{ "to": "alerted", "when": { "input": "targetVisible", "gte": 1 } }],
+      "activities": ["search"]
+    },
+    "alerted": {
+      "timeoutS": { "tuning": "alertedTimeoutS" },
+      "onTimeout": "searching",
+      "transitions": [
+        { "to": "searching", "when": { "done": "hunt" } },
+        { "to": "searching", "when": { "failed": "hunt" } }
+      ],
+      "activities": ["hunt"]
+    }
+  },
+  "activities": {
+    "patrol": {
+      "steps": [{ "do": "follow-route", "dwellS": 2, "gait": "walk" }]
+    },
+    "seek": {
+      "steps": [
+        { "do": "look-at", "target": "stimulus", "seconds": 1 },
+        { "do": "move-to", "target": "stimulus", "within": 1 },
+        { "do": "look-around", "seconds": 3 },
+        { "do": "forget-stimulus" }
+      ]
+    },
+    "search": {
+      "steps": [
+        { "do": "move-to", "target": "lkp", "within": 1 },
+        { "do": "look-around", "seconds": 4 }
+      ]
+    },
+    "hunt": {
+      "steps": [
+        { "do": "look-at", "target": "lkp", "seconds": 1 },
+        { "do": "move-to", "target": "lkp", "within": 1, "gait": "run" },
+        { "do": "look-around", "seconds": 3 }
+      ]
+    }
+  }
+}
