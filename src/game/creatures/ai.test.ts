@@ -38,6 +38,7 @@ import {
   factionTarget,
   factionTargets,
   installCreatureAi,
+  playerOnly,
   playerTarget,
   sourcePresent,
   sceneDoors,
@@ -121,6 +122,10 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
       });
       expect(count()).toBe(1);
     }
+  });
+
+  it('mw-e11.28: without factions, perception targets the player alone', () => {
+    expect(playerOnly(7)()).toEqual([7]);
   });
 
   it('awareness resolves only the player’s source to a target', () => {

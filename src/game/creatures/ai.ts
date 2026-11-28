@@ -284,6 +284,9 @@ export interface CreatureAi {
   readonly behaviours: BehaviourTable;
 }
 
+/** Perception's targets when the world has no factions: the player alone (worlds before mw-e11.28). */
+export const playerOnly = (player: EntityId) => (): readonly EntityId[] => [player];
+
 /**
  * Adds perception, awareness and AI to `world` (see the file header): call once, after the player
  * and the light field and before the creature attack executor and creature spawns.
@@ -306,7 +309,7 @@ export function installCreatureAi<TInput>(
     lineOfSight: new LineOfSight({ world: options.sight }),
     light: options.light,
     visibility: content.get('stealth', STEALTH_ID).visibility,
-    ...(player !== undefined && factions === undefined && { targets: () => [player] }),
+    ...(player !== undefined && factions === undefined && { targets: playerOnly(player) }),
     ...(player !== undefined &&
       factions !== undefined && {
         targets: factionTargets(w, player),
