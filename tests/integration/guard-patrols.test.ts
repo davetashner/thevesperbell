@@ -12,7 +12,6 @@ import {
   AlertStateChanged,
   CreatureComponent,
   DamageModel,
-  installAlertTriggers,
   DEFAULT_NAV_AGENT,
   emitNoise,
   NavMeshQuery,
@@ -194,12 +193,11 @@ describe('the Bridge Watch patrols (mw-e09.24)', () => {
     const s = lane('night');
     const [guard] = s.guards;
     if (guard === undefined) throw new Error('no guard');
-    // The game does not wire the hit-to-alert triggers yet, so this installs them as AI tests do.
-    installAlertTriggers(s.sim);
+    // The game world wires the hit-to-alert triggers itself (mw-e11.27).
     s.run(1);
     new DamageModel().apply(s.sim, guard, {
       amounts: { pierce: 5 },
-      instigator: null,
+      instigator: s.sim.spawn(), // an archer out in the dark
       direction: { x: 0, y: 0, z: 1 },
     });
     s.run(0.5);

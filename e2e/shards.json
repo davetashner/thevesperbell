@@ -124,6 +124,7 @@
     "npc-conversation.spec.ts": 42.4,
     "pause.spec.ts": 90.3,
     "perf.spec.ts": 0,
+    "perception-overlay.spec.ts": 60,
     "puzzles.spec.ts": 96.7,
     "reader.spec.ts": 107.8,
     "rebind-controls.spec.ts": 142.8,

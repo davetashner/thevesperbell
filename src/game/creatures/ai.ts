@@ -43,6 +43,7 @@ import {
   entitySource,
   hourNow,
   installAi,
+  installAlertTriggers,
   installAwareness,
   installFootstepNoise,
   isFriendlyToPlayer,
@@ -317,6 +318,8 @@ export function installCreatureAi<TInput>(
     : options.navigation;
   // Routines switch by the game's hour (mw-8551); a world with no clock reads no windows.
   installAi(world, { behaviours, navigation, attacks, hourOfDay: hourNow });
+  // A hit from the unseen alerts its target (mw-e11.27); once per world, with the AI it drives.
+  installAlertTriggers(w);
   return { perception, behaviours };
 }
 

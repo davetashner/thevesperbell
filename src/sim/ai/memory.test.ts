@@ -344,7 +344,7 @@ describe('target memory in a world (mw-e11.8)', () => {
     for (let i = 0; i < 30; i++) report([]); // it lost sight of the player
     new DamageModel().apply(world, guard, {
       amounts: { pierce: 1 },
-      instigator: null,
+      instigator: world.spawn(),
       direction: { x: 0, y: 0, z: 1 },
     });
     world.step();

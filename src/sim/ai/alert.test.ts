@@ -356,14 +356,34 @@ describe('the six-state alert machine (mw-e11.7)', () => {
       giveCombatant(s.world, s.guard, { health: 50 });
       s.run(1);
       const model = new DamageModel();
-      model.apply(s.world, s.guard, { amounts: { blunt: 1 }, direction: { x: 1, y: 0, z: 0 } });
+      const foe = s.world.spawn();
+      model.apply(s.world, s.guard, {
+        amounts: { blunt: 1 },
+        instigator: foe,
+        direction: { x: 1, y: 0, z: 0 },
+      });
       s.run(1);
       expect(s.brain().blackboard.lkp).toEqual({ x: -3, y: 0, z: 0 });
-      model.apply(s.world, s.guard, { amounts: { blunt: 1 }, direction: { x: 0, y: -1, z: 0 } });
-      model.apply(s.world, s.guard, { amounts: { blunt: 1 } });
+      model.apply(s.world, s.guard, {
+        amounts: { blunt: 1 },
+        instigator: foe,
+        direction: { x: 0, y: -1, z: 0 },
+      });
+      model.apply(s.world, s.guard, { amounts: { blunt: 1 }, instigator: foe });
       s.run(6);
       expect(s.brain().blackboard.lkp).toEqual({ x: -3, y: 0, z: 0 });
       expect(s.brain().state).toBe('alerted');
+    });
+
+    it('mw-e11.27: environmental damage (no instigator) and self-inflicted damage do not alert', () => {
+      const s = shot({ direction: { x: 0, y: 0, z: 1 } });
+      const model = new DamageModel();
+      model.apply(s.world, s.guard, { amounts: { fire: 2 }, instigator: null });
+      model.apply(s.world, s.guard, { amounts: { fire: 2 }, instigator: s.guard });
+      s.run(6);
+      expect(s.brain().events).toEqual([]);
+      expect(s.changes).toEqual([]);
+      expect(s.brain().state).toBe('unaware');
     });
 
     it('edge: a hit from the target it sees is not unseen; a killing blow and brainless or unplaced targets are ignored', () => {
@@ -395,9 +415,10 @@ describe('the six-state alert machine (mw-e11.7)', () => {
       giveBrain(s.world, unplaced, { behaviour: 'guard' });
       s.run(1);
       expect(() => {
-        new DamageModel().apply(s.world, crate, { amounts: { blunt: 1 } });
+        new DamageModel().apply(s.world, crate, { amounts: { blunt: 1 }, instigator: sniper });
         new DamageModel().apply(s.world, unplaced, {
           amounts: { blunt: 1 },
+          instigator: sniper,
           direction: { x: 1, y: 0, z: 0 },
         });
         s.world.events.flush();
