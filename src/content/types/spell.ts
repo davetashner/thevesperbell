@@ -189,7 +189,7 @@ export const propertyKey = z
   })
   .describe('A canonical world property key (docs/design/world-properties.md).');
 
-const opSchemas = [
+const effectOpSchemas = [
   damageTemplateSchema
     .extend({ op: z.literal('damage') })
     .describe('Deals a damage packet through the damage model (same template as a move’s).'),
@@ -241,6 +241,19 @@ const opSchemas = [
       stacks: z.int().min(1).max(99).default(1).describe('Stacks applied.'),
     })
     .describe('Applies a status (rooted, slowed, levitating, …).'),
+] as const;
+
+/** What a dismissed summon does where it stood: the point-applied ops (nothing is struck). */
+const onExpireSchema = z
+  .array(z.discriminatedUnion('op', effectOpSchemas))
+  .max(4)
+  .default([])
+  .describe(
+    'Ops applied at the summon’s feet when it is dismissed (expiry, replaced past maxActive, or death); no target is struck, so damage and status ops do nothing here.',
+  );
+
+const opSchemas = [
+  ...effectOpSchemas,
   z
     .strictObject({
       op: z.literal('summon'),
@@ -261,6 +274,7 @@ const opSchemas = [
         })
         .optional()
         .describe('World material the summon needs and uses up (e.g. property "remains").'),
+      onExpire: onExpireSchema,
     })
     .describe('Summons a temporary creature (e06.10).'),
   z

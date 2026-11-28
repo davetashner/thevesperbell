@@ -1102,6 +1102,7 @@ function startRenderer(
           invulnerable: invulnerabilityRule(combat.moves),
           learn: debugSpellLearner(content),
           sight: new RapierSightWorld(physics),
+          creatures: creatures.spawn,
           // Flames are put out in the scene's water (the volumes load with the scene, below).
           water: (point) => waterAt(sceneWater, point) !== undefined,
         });

@@ -52,6 +52,35 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `outcomes[].effects[].consumes.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `outcomes[].effects[].consumes.radius` | number > 0 | required | Search radius around the summon point, metres. |
 | `outcomes[].effects[].consumes.count` | integer 1–10 | `1` | Entities with the property consumed. |
+| `outcomes[].effects[].onExpire` | list of object | `[]` | Ops applied at the summon’s feet when it is dismissed (expiry, replaced past maxActive, or death); no target is struck, so damage and status ops do nothing here. |
+| `outcomes[].effects[].onExpire[].amounts` | map of `"slash"` \| `"pierce"` \| `"blunt"` \| `"fire"` \| `"frost"` \| `"shock"` \| `"arcane"` \| `"poison"` → number ≥ 0 | required | Damage points per damage type (before resistances); unlisted types deal 0. |
+| `outcomes[].effects[].onExpire[].poiseDamage` | number ≥ 0 | `0` | Poise damage in points. |
+| `outcomes[].effects[].onExpire[].staminaDamage` | number ≥ 0 | `0` | Stamina drained from a blocker, in points (before shield stability). |
+| `outcomes[].effects[].onExpire[].impulse` | object | `{"x":0,"y":0,"z":0}` | Knockback impulse, N·s, in the attacker’s frame (+z forward, +y up). |
+| `outcomes[].effects[].onExpire[].impulse.x` | number | required |  |
+| `outcomes[].effects[].onExpire[].impulse.y` | number | required |  |
+| `outcomes[].effects[].onExpire[].impulse.z` | number | required |  |
+| `outcomes[].effects[].onExpire[].impactForce` | number ≥ 0 | `0` | Peak impact force, N (breakables, knockdown). |
+| `outcomes[].effects[].onExpire[].tags` | list of id | `[]` | Damage-packet tags every hit carries, e.g. "critical" (damage model tags). |
+| `outcomes[].effects[].onExpire[].op` | `"damage"` | required |  |
+| `outcomes[].effects[].onExpire[].op` | `"stimulus"` | required |  |
+| `outcomes[].effects[].onExpire[].element` | `"heat"` \| `"cold"` \| `"water"` \| `"charge"` \| `"force"` \| `"gas"` \| `"light"` \| `"blunt"` \| `"slash"` \| `"pierce"` | required | Stimulus element (stimulus API). |
+| `outcomes[].effects[].onExpire[].intensity` | number ≥ 0 | required | Total amount at full falloff, in the element’s unit (°C, wetness, N·s, J…). |
+| `outcomes[].effects[].onExpire[].radius` | number ≥ 0 | `0` | Sphere radius around each hit point, metres; 0 needs `ray` or `contact`. |
+| `outcomes[].effects[].onExpire[].ray` | object | — | A ray from the caster to each hit point instead of a sphere (a lance, a jet). |
+| `outcomes[].effects[].onExpire[].ray.width` | number > 0 | `0.25` | Radius of the ray, metres. |
+| `outcomes[].effects[].onExpire[].contact` | boolean | `false` | Radius 0 only: act on the entity struck (or the bare hit point), nothing near. |
+| `outcomes[].effects[].onExpire[].duration` | number ≥ 0 | `0` | Seconds to spread the intensity over; 0 = at once. |
+| `outcomes[].effects[].onExpire[].falloff` | `"linear"` \| `"none"` | `"linear"` | Intensity falloff inside the shape (stimulus API): linear to the rim, or none. |
+| `outcomes[].effects[].onExpire[].gas` | id | — | Gas type id; required for (and only for) element "gas". |
+| `outcomes[].effects[].onExpire[].op` | `"force"` | required |  |
+| `outcomes[].effects[].onExpire[].mode` | `"push"` \| `"pull"` \| `"impulse"` \| `"lift"` | required | push away, pull toward, directed impulse or sustained lift. |
+| `outcomes[].effects[].onExpire[].impulse` | number > 0 | required | Impulse, N·s (per second for a sustained lift). |
+| `outcomes[].effects[].onExpire[].duration` | number ≥ 0 | `0` | Seconds a sustained force lasts; 0 = one impulse. |
+| `outcomes[].effects[].onExpire[].op` | `"status"` | required |  |
+| `outcomes[].effects[].onExpire[].status` | id | required | Status id, e.g. "rooted" (a status content entry; checked at load, e06.9). |
+| `outcomes[].effects[].onExpire[].duration` | number > 0 | required | Seconds the status lasts. |
+| `outcomes[].effects[].onExpire[].stacks` | integer 1–99 | `1` | Stacks applied. |
 | `outcomes[].effects[].op` | `"transform"` | required |  |
 | `outcomes[].effects[].into` | ref → creature | required | Creature form the target takes. |
 | `outcomes[].effects[].duration` | number > 0 | required | Seconds before it changes back. |

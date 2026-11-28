@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Spells can now summon temporary creatures: a summon fights for its caster (hostile creatures treat it as they treat you), the oldest is dismissed past its cap, it can need remains nearby and uses them up, and it fades when its time runs out. [mw-e06.10]
 - A botched spell now goes wrong in a way that fits its school instead of failing quietly: a late interruption or an over-cast can give a burst of heat at your feet that sets nearby straw alight, a thunder crack that wakes guards, or a shove that throws you back. It never takes more than a quarter of your health. [mw-e06.13]
 - The debug AI overlay (`ai.debug on`) now draws each noise as a ring that expands to its audible range and fades over one second. [mw-e33.9]
 - A creature hit by an arrow or blow from someone it cannot see is now alerted and hunts toward the shot, instead of carrying on as if nothing happened. [mw-e11.27]

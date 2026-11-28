@@ -64,6 +64,7 @@ import type { SpawnParams } from '../debug/commands';
 import type { Spawner } from '../debug/system';
 import { joinFaction, membershipFromCreature } from '../factions/runtime';
 import type { FactionTable } from '../factions/table';
+import type { Stance } from '../factions/stance';
 import { cos, sin } from '../math';
 import type { SceneSpawnPlacement } from '../scene/layout';
 import { PlacementComponent, placeEntity } from '../stimulus/placement';
@@ -93,6 +94,8 @@ export interface CreatureSpawnRequest {
   readonly point?: string;
   /** A faction it joins instead of its definition's. */
   readonly faction?: string;
+  /** Its own stances toward factions (or `player`), instead of its definition's (a summon's loyalty). */
+  readonly toward?: Readonly<Record<string, Stance>>;
   /** Its patrol route, metres. */
   readonly patrol?: readonly Vec3[];
   /** The routes it walks, each in its window of hours (mw-e11.9). */
@@ -286,7 +289,7 @@ export function spawnCreature(
   if (world.isRegistered(TargetableComponent)) {
     giveTargetable(world, entity, creatureLockProfile(nav.height));
   }
-  joinFaction(world, options.factions, entity, faction, membership.toward);
+  joinFaction(world, options.factions, entity, faction, request.toward ?? membership.toward);
   world.add(entity, CreatureComponent, creatureState(creature, originOf(request, facing)));
   world.add(entity, CreatureSensesComponent, creature.senses);
   world.add(entity, CreatureNavComponent, nav);
