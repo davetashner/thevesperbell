@@ -4,3 +4,5 @@
 export * from './library.ts';
 export * from './player.ts';
 export * from './tint.ts';
+export * from './director.ts';
+export * from './shapes.ts';

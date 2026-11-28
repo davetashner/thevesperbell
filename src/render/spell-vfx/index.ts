@@ -15,6 +15,7 @@
 import type { Vec3 } from '@sim/index';
 import {
   AdditiveBlending,
+  CircleGeometry,
   Color,
   DoubleSide,
   Group,
@@ -28,10 +29,11 @@ import {
 } from 'three';
 import { MAX_MAGIC_PULSE_HZ } from '../magic-materials/rules';
 import type { MagicMaterials } from '../magic-materials/index';
-import type { RuneDecal } from '../magic-materials/rune';
 import {
+  pulseDip,
   ringScale,
   type BeamDrawing,
+  type ConeDrawing,
   type BeamSpec,
   type RingDrawing,
   type RingSpec,
@@ -69,17 +71,52 @@ void main() {
 }
 `;
 
+const CONE_VERTEX = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+// A soft sector: faint near the apex, a brighter rim at the far edge so the reach reads.
+const CONE_FRAGMENT = /* glsl */ `
+uniform vec3 uColor;
+uniform float uAlpha;
+varying vec2 vUv;
+void main() {
+  float r = length(vUv - 0.5) * 2.0;
+  float a = uAlpha * (0.25 + 0.75 * smoothstep(0.55, 1.0, r)) * (1.0 - smoothstep(0.97, 1.0, r));
+  gl_FragColor = vec4(uColor * a, a);
+}
+`;
+
+/** Segments round a cone's arc per radian of opening (enough that the rim reads as a curve). */
+const CONE_SEGMENTS = 32;
+
 const X = new Vector3(1, 0, 0);
 
 const hexNumber = (hex: string): number => Number.parseInt(hex.slice(1), 16);
 
-/** Draws spell rings and beams into `scene`. Call `update` once a frame with the frame's seconds. */
+/** A ground drawing that opens to its size over its grow time and dips when its volume ticks. */
+interface Grower {
+  readonly object: Object3D;
+  /** Metres at full size: 1 for a ring (its decal is already the radius), the length for a cone. */
+  readonly base: number;
+  readonly grow: number;
+  elapsed: number;
+  pulseAge: number;
+}
+
+/** Draws spell rings, cones and beams into `scene`. Call `update` once a frame with the frame's seconds. */
 export class SpellVfxView implements SpellVfxSurfaces {
   readonly #scene: Scene;
   readonly #magic: MagicMaterials;
   readonly #reduced: () => boolean;
   readonly #beamGeometry = new PlaneGeometry(1, 1);
-  readonly #rings = new Set<{ decal: RuneDecal; elapsed: number; grow: number }>();
+  readonly #rings = new Set<Grower>();
+  // Cone sectors by opening angle (whole degrees): drawings of one angle share a geometry.
+  readonly #coneGeometries = new Map<number, CircleGeometry>();
   readonly #clock = { value: 0 };
   #beams = 0;
   readonly #direction = new Vector3();
@@ -96,9 +133,24 @@ export class SpellVfxView implements SpellVfxSurfaces {
     return this.#rings.size > 0 || this.#beams > 0;
   }
 
-  /** Rings and beams currently drawn (for the e2e probe). */
+  /** Rings (and cones) and beams currently drawn (for the e2e probe). */
   get drawn(): { rings: number; beams: number } {
     return { rings: this.#rings.size, beams: this.#beams };
+  }
+
+  /** Frees what is shared between drawings; the owner closes the drawings themselves first. */
+  dispose(): void {
+    for (const geometry of this.#coneGeometries.values()) geometry.dispose();
+    this.#coneGeometries.clear();
+    this.#beamGeometry.dispose();
+  }
+
+  #size(live: Grower): void {
+    live.object.scale.setScalar(
+      live.base *
+        ringScale(live.elapsed, live.grow, this.#reduced()) *
+        pulseDip(live.pulseAge, this.#reduced()),
+    );
   }
 
   /** A rune ring on the ground whose plane reaches `radius` metres. */
@@ -113,13 +165,82 @@ export class SpellVfxView implements SpellVfxSurfaces {
     });
     decal.mesh.position.set(centre.x, centre.y + 0.03, centre.z);
     this.#scene.add(decal.mesh);
-    const live = { decal, elapsed: 0, grow: ring.growSeconds };
+    const live: Grower = {
+      object: decal.mesh,
+      base: 1,
+      grow: ring.growSeconds,
+      elapsed: 0,
+      pulseAge: Infinity,
+    };
     this.#rings.add(live);
-    decal.mesh.scale.setScalar(ringScale(0, ring.growSeconds, this.#reduced()));
+    this.#size(live);
     return {
+      pulse: () => {
+        live.pulseAge = 0;
+      },
       close: () => {
         this.#rings.delete(live);
         decal.dispose();
+      },
+    };
+  }
+
+  /** A flat sector on the ground whose far edge is exactly `length` metres from the apex. */
+  openCone(spec: {
+    apex: Vec3;
+    direction: Vec3;
+    length: number;
+    halfAngle: number;
+    ring: RingSpec;
+  }): ConeDrawing {
+    const { apex, direction, length, halfAngle, ring } = spec;
+    const degrees = Math.max(1, Math.round((halfAngle * 180) / Math.PI));
+    let geometry = this.#coneGeometries.get(degrees);
+    if (geometry === undefined) {
+      const half = (degrees * Math.PI) / 180;
+      geometry = new CircleGeometry(1, CONE_SEGMENTS, -half, half * 2);
+      geometry.rotateX(-Math.PI / 2); // lie flat: the sector's axis is +x
+      this.#coneGeometries.set(degrees, geometry);
+    }
+    const material = new ShaderMaterial({
+      vertexShader: CONE_VERTEX,
+      fragmentShader: CONE_FRAGMENT,
+      uniforms: {
+        uColor: { value: new Color().setHex(hexNumber(ring.tint), 'srgb-linear') },
+        uAlpha: { value: Math.min(ring.intensity, 1) },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    material.toneMapped = false;
+    const mesh = new Mesh(geometry, material);
+    mesh.name = 'spell:cone';
+    mesh.renderOrder = 9;
+    mesh.position.set(apex.x, apex.y + 0.03, apex.z);
+    mesh.rotation.y = Math.atan2(-direction.z, direction.x); // +x turned onto the direction
+    this.#scene.add(mesh);
+    const live: Grower = {
+      object: mesh,
+      base: length,
+      grow: ring.growSeconds,
+      elapsed: 0,
+      pulseAge: Infinity,
+    };
+    this.#rings.add(live);
+    this.#size(live);
+    return {
+      pulse: () => {
+        live.pulseAge = 0;
+      },
+      close: () => {
+        this.#rings.delete(live);
+        mesh.removeFromParent();
+        material.dispose(); // the geometry is shared: dispose() frees it
       },
     };
   }
@@ -189,10 +310,10 @@ export class SpellVfxView implements SpellVfxSurfaces {
   /** Grows the rings and runs the beams' shared clock. Does nothing with none drawn. */
   update(seconds: number): void {
     this.#clock.value += seconds;
-    const reduced = this.#reduced();
     for (const ring of this.#rings) {
       ring.elapsed += seconds;
-      ring.decal.mesh.scale.setScalar(ringScale(ring.elapsed, ring.grow, reduced));
+      ring.pulseAge += seconds;
+      this.#size(ring);
     }
   }
 }

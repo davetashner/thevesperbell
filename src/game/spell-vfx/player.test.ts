@@ -3,6 +3,7 @@ import { loadGameContent } from '@content/game-content';
 import type { EntityId, Vec3 } from '@sim/index';
 import type { VfxAnchorResolver, VfxSpawnOptions } from '../vfx/index.ts';
 import type { BeamDrawing, BeamSpec, RingSpec, SpellVfxSurfaces } from '@render/spell-vfx/rules';
+import type { AreaPlan } from './shapes.ts';
 import { NO_SPELL_VFX, SpellVfxLibrary } from './library.ts';
 import { SpellVfxPlayer } from './player.ts';
 
@@ -30,7 +31,20 @@ function rig() {
   ]);
   const spawned: { effect: string; options: VfxSpawnOptions }[] = [];
   const stopped: number[] = [];
-  const rings: { centre: Vec3; radius: number; ring: RingSpec; closed: boolean }[] = [];
+  const rings: {
+    centre: Vec3;
+    radius: number;
+    ring: RingSpec;
+    closed: boolean;
+    pulses: number;
+  }[] = [];
+  const cones: {
+    apex: Vec3;
+    length: number;
+    halfAngle: number;
+    closed: boolean;
+    pulses: number;
+  }[] = [];
   const beams: { spec: BeamSpec; starts: Vec3[]; ends: Vec3[]; closed: boolean }[] = [];
   const anchors: VfxAnchorResolver = (entity, socket) => {
     const position = places.get(entity);
@@ -38,9 +52,14 @@ function rig() {
   };
   const surfaces: SpellVfxSurfaces = {
     openRing: (spec) => {
-      const live = { ...spec, closed: false };
+      const live = { ...spec, closed: false, pulses: 0 };
       rings.push(live);
-      return { close: () => (live.closed = true) };
+      return { pulse: () => live.pulses++, close: () => (live.closed = true) };
+    },
+    openCone: (spec) => {
+      const live = { ...spec, closed: false, pulses: 0 };
+      cones.push(live);
+      return { pulse: () => live.pulses++, close: () => (live.closed = true) };
     },
     openBeam: (spec) => {
       const live = { spec, starts: [] as Vec3[], ends: [] as Vec3[], closed: false };
@@ -67,7 +86,7 @@ function rig() {
     anchors,
     surfaces,
   });
-  return { player, places, spawned, stopped, rings, beams };
+  return { player, places, spawned, stopped, rings, cones, beams };
 }
 
 describe('spell VFX player (mw-e29.10)', () => {
@@ -164,6 +183,73 @@ describe('spell VFX player (mw-e29.10)', () => {
     expect(beams[0]?.starts).toEqual([]);
   });
 
+  it('AC-1: a ring plan opens the ring at its radius and pulses it', () => {
+    const { player, rings } = rig();
+    const plan: AreaPlan = { kind: 'ring', centre: { x: 1, y: 0, z: 1 }, radius: 3 };
+    const area = player.shape(FULL, plan);
+    area?.pulse();
+    area?.pulse();
+    expect(rings[0]).toMatchObject({ radius: 3, centre: plan.centre, pulses: 2 });
+    area?.stop();
+    expect(rings[0]?.closed).toBe(true);
+  });
+
+  it('AC-2: a cone plan opens a cone of its length and angle, motes over its reach', () => {
+    const { player, cones, spawned } = rig();
+    const plan: AreaPlan = {
+      kind: 'cone',
+      apex: { x: 0, y: 0, z: 0 },
+      direction: { x: 0, y: 0, z: -1 },
+      length: 6,
+      halfAngle: 0.5,
+    };
+    const area = player.shape(FULL, plan);
+    area?.pulse();
+    expect(cones[0]).toMatchObject({ length: 6, halfAngle: 0.5, pulses: 1 });
+    expect(spawned[0]?.options.scale).toBe(6);
+    area?.stop();
+    expect(cones[0]?.closed).toBe(true);
+  });
+
+  it('AC-4: a wall plan draws a strip as wide as the wall along its length, steady on a tick', () => {
+    const { player, beams } = rig();
+    const area = player.shape(FULL, {
+      kind: 'strip',
+      from: { x: 0, y: 0.1, z: 0 },
+      to: { x: 0, y: 0.1, z: -5 },
+      width: 2,
+    });
+    area?.pulse();
+    expect(beams[0]?.spec.width).toBe(2);
+    expect(beams[0]?.ends).toEqual([{ x: 0, y: 0.1, z: -5 }]);
+    area?.stop();
+    expect(beams[0]?.closed).toBe(true);
+  });
+
+  it('AC-3: a beam path draws a drawing per run, retraces them, and closes them all', () => {
+    const { player, beams, spawned, stopped } = rig();
+    const at = (x: number, z: number): Vec3 => ({ x, y: 1, z });
+    const path = player.beamPath(FULL, [
+      { from: at(0, 0), to: at(0, -5) },
+      { from: at(0, -5), to: at(4, -5) },
+    ]);
+    expect(beams).toHaveLength(2);
+    expect(beams[1]?.ends).toEqual([at(4, -5)]);
+    path?.retrace([{ from: at(0, 0), to: at(0, -8) }]); // fewer runs: the spare closes
+    expect(beams[1]?.closed).toBe(true);
+    expect(beams[0]?.ends.at(-1)).toEqual(at(0, -8));
+    path?.retrace([
+      { from: at(0, 0), to: at(0, -2) },
+      { from: at(0, -2), to: at(2, -2) },
+      { from: at(2, -2), to: at(2, 3) },
+    ]);
+    expect(beams).toHaveLength(4); // more runs: two open (the closed one is not reused)
+    expect(spawned.every((s) => 'position' in s.options)).toBe(true); // the end flare, on the last run
+    path?.stop();
+    expect(beams.every((b) => b.closed)).toBe(true);
+    expect(stopped.length).toBe(spawned.length);
+  });
+
   it('a summon plays its effect and reports how long the body dissolves', () => {
     const { player, spawned } = rig();
     const summoned = player.summon(FULL, { position: { x: 0, y: 0, z: -3 } });
@@ -174,6 +260,9 @@ describe('spell VFX player (mw-e29.10)', () => {
   it('AC-4: a spell missing a slot skips it without error and spawns nothing', () => {
     const { player, spawned, rings, beams } = rig();
     const none = NO_SPELL_VFX;
+    const plan: AreaPlan = { kind: 'ring', centre: { x: 0, y: 0, z: 0 }, radius: 1 };
+    expect(player.shape(none, plan)).toBeUndefined();
+    expect(player.beamPath(none, [])).toBeUndefined();
     const at = { entity: CASTER };
     expect(player.castWindup(none, at)).toBeUndefined();
     expect(player.castRelease(none, at)).toBeUndefined();
