@@ -11,8 +11,12 @@ guard post at the town end of the bridge by day and night and turns away hooliga
   on a crate (`watch-brazier`) on the west. `guard-post` marks the middle of the way.
 - **Who.** Three guards stand at the post facing the bridge: two of the day watch
   (`npc-watchman-day`, tag `watch-day`) and one of the night watch (`npc-watchman-night`,
-  tag `watch-night`). All belong to the `bridge-watch` faction and use the `watchman` behaviour
-  (a leashed shopkeeper-style stand: keep watch, glance round, turn to look at whoever they notice).
+  tag `watch-night`). All belong to the `bridge-watch` faction and use the `watchman` behaviour (mw-e09.24): each
+  follows a scene route on the lane's baked navmesh. `day-1` loops the lane (`day-patrol`), `day-2` holds the
+  bridge-end post (`gate-post`, a one-waypoint route that scans) and the night guard ping-pongs the lane
+  (`night-patrol`). They walk over to look at a noise nobody is in mind for, look around, and go back to the
+  route; the player (or anyone they already have in mind) in sight does not draw them off it; struck from the unseen they hurry to look, search and calm down.
+  They never hunt a friendly traveller on sight, and have no combat state.
   Spawns are tagged `watch:day` / `watch:night`.
 - **Factions.** `bridge-watch` is friendly to the player, allies with itself and the townsfolk, and
   hostile (mutual) to the `unaligned` faction, which is every creature without a faction today,

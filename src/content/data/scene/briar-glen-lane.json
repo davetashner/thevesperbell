@@ -807,12 +807,14 @@
       "tags": ["guard", "watch:day"],
       "yaw": 180,
       "creature": "npc-watchman-day",
-      "leash": {
-        "radius": 1.5
-      },
       "presence": {
         "phases": ["dawn", "day", "dusk"]
-      }
+      },
+      "routine": [
+        {
+          "route": "day-patrol"
+        }
+      ]
     },
     {
       "id": "npc-watchman-day-2",
@@ -820,12 +822,14 @@
       "tags": ["guard", "watch:day"],
       "yaw": 180,
       "creature": "npc-watchman-day",
-      "leash": {
-        "radius": 1.5
-      },
       "presence": {
         "phases": ["dawn", "day", "dusk"]
-      }
+      },
+      "routine": [
+        {
+          "route": "gate-post"
+        }
+      ]
     },
     {
       "id": "npc-watchman-night-1",
@@ -833,12 +837,14 @@
       "tags": ["guard", "watch:night"],
       "yaw": 180,
       "creature": "npc-watchman-night",
-      "leash": {
-        "radius": 1.5
-      },
       "presence": {
         "phases": ["dusk", "night"]
-      }
+      },
+      "routine": [
+        {
+          "route": "night-patrol"
+        }
+      ]
     },
     {
       "id": "riverbank-path",
@@ -1178,6 +1184,73 @@
       "max": [-18, 1, 6.75],
       "scene": "deepworks",
       "spawn": "arrive-from-briar-glen-lane"
+    }
+  ],
+  "waypoints": [
+    {
+      "id": "watch-gate-west",
+      "at": [-2.5, 0, 2.5],
+      "dwellS": 5,
+      "look": 180,
+      "scanArc": 90,
+      "scanS": 8
+    },
+    {
+      "id": "watch-lane-west",
+      "at": [-2, 0, 11],
+      "dwellS": 3,
+      "look": 0
+    },
+    {
+      "id": "watch-lane-east",
+      "at": [2, 0, 11],
+      "dwellS": 3,
+      "look": 0
+    },
+    {
+      "id": "watch-gate-east",
+      "at": [2.5, 0, 2.5],
+      "look": 180,
+      "scanArc": 90,
+      "scanS": 10
+    },
+    {
+      "id": "night-gate",
+      "at": [4.25, 0, 3.25],
+      "dwellS": 6,
+      "look": 180,
+      "scanArc": 80,
+      "scanS": 8
+    },
+    {
+      "id": "night-mid",
+      "at": [1, 0, 10],
+      "dwellS": 2
+    },
+    {
+      "id": "night-far",
+      "at": [1, 0, 22],
+      "dwellS": 4,
+      "look": 0,
+      "scanArc": 120,
+      "scanS": 8
+    }
+  ],
+  "routes": [
+    {
+      "id": "day-patrol",
+      "kind": "loop",
+      "waypoints": ["watch-gate-west", "watch-lane-west", "watch-lane-east"]
+    },
+    {
+      "id": "gate-post",
+      "kind": "post",
+      "waypoints": ["watch-gate-east"]
+    },
+    {
+      "id": "night-patrol",
+      "kind": "ping-pong",
+      "waypoints": ["night-gate", "night-mid", "night-far"]
     }
   ]
 }

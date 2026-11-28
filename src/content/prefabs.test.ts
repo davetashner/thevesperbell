@@ -22,6 +22,12 @@ const prefabSource = (
   return { path: base.path, text: JSON.stringify(edited) };
 };
 
+/** Whether a scene's JSON places prefab `id` directly (not through another prefab). */
+function scenePlacesPrefab(text: string, id: string): boolean {
+  const scene = JSON.parse(text) as { prefabs?: readonly { prefab?: string }[] };
+  return (scene.prefabs ?? []).some((p) => p.prefab === id);
+}
+
 /** A scene of one floor and the given prefab instances, with the sources replacing shipped files. */
 function loadWith(
   prefabs: readonly Record<string, unknown>[],
@@ -38,18 +44,22 @@ function loadWith(
     }),
   };
   const replaced = new Set(replace.map((s) => s.path));
+  const shipped = gameContentSources().filter((s) => !replaced.has(s.path));
+  // Every shipped scene that places the bell prefab itself goes, with its navmesh, so the edited
+  // bell is only checked against the scene under test (no list of scene names to keep up to date).
+  const placesBell = new Set(
+    shipped
+      .filter((s) => /\/scene\/[^/]+\.json$/.test(s.path) && scenePlacesPrefab(s.text, 'bell'))
+      .map((s) => s.path.replace(/^.*\/scene\//, '')),
+  );
   try {
     loadContent(
       contentTypes,
       [
-        ...gameContentSources().filter(
-          (s) =>
-            !replaced.has(s.path) &&
-            !s.path.endsWith('/scene/prefab-gallery.json') &&
-            // The stealth course places the bell prefab too (mw-e09.15), and its navmesh goes with it.
-            !s.path.endsWith('/scene/stealth-course.json') &&
-            !s.path.endsWith('/navmesh/stealth-course.json'),
-        ),
+        ...shipped.filter((s) => {
+          const [, kind, file] = /\/(scene|navmesh)\/([^/]+)$/.exec(s.path) ?? [];
+          return kind === undefined || file === undefined || !placesBell.has(file);
+        }),
         ...replace,
         scene,
       ],

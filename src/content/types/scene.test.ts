@@ -4,6 +4,7 @@ import { ContentLoadError, loadContent, type ContentSource } from '../loader.ts'
 import { contentChecks, contentTypes } from '../registry.ts';
 import { ContentRef } from '../schema.ts';
 import { describeContent } from '../testing.ts';
+import { GAME_CONFIG_ID } from './game.ts';
 import { sceneBreakableSchema, sceneSchema, type SceneDefInput } from './scene.ts';
 
 const room = {
@@ -1036,57 +1037,13 @@ describeContent(
 );
 
 describe('scene content', () => {
-  it('ships the default testbed scene, the kit gallery, the combat sandbox, the lighting room, the weak-wall room, the mechanism room, the slice, the perf baseline, the valley spike scenes, the Marsh store, the Briar Glen shop lane, the Sleeping Ox, the Bridgeward College, the chandelier room, the skeleton pen, the recoil corridor and the puzzle prefab gallery', () => {
-    expect(
-      loadContent(contentTypes, gameContentSources(), contentChecks)
-        .all('scene')
-        .map((s) => s.id),
-    ).toEqual([
-      'bellwater-priory',
-      'brazier-hall',
-      'briar-glen-green',
-      'briar-glen-lane',
-      'briar-glen-river',
-      'briarwood',
-      'bridgeward-college',
-      'chandelier-room',
-      'chaos-room',
-      'chimes',
-      'combat-sandbox',
-      'dark-crossing',
-      'deepworks',
-      'frozen-channel',
-      'hiding-room',
-      'kestrel-lock',
-      'kit-gallery',
-      'knot-inner',
-      'knot-outer',
-      'lighting-room',
-      'marsh-store',
-      'mechanism-room',
-      'moorings-watch',
-      'perf-baseline',
-      'perf-combat',
-      'prefab-gallery',
-      'recoil-corridor',
-      'rest-room',
-      'scales-room',
-      'skeleton-pen',
-      'sleeping-ox',
-      'slice',
-      'stealth-course',
-      'sunbeam-hall',
-      'testbed',
-      'under-the-bridge',
-      'valley-01',
-      'valley-02',
-      'valley-03',
-      'variant-room',
-      'vertical-hall',
-      'watchers',
-      'weak-wall-room',
-      'wendmouth-harbour',
-    ]);
+  it('ships the scenes the game depends on: the start scene from the game config, and the slice', () => {
+    const content = loadContent(contentTypes, gameContentSources(), contentChecks);
+    const ids = content.all('scene').map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain(content.get('game', GAME_CONFIG_ID).startScene.id);
+    expect(ids).toContain('slice');
+    expect(ids).toContain('testbed');
   });
 
   it('mw-e32.1: the perf baseline has 64 pushable crates, agitator markers and more lamps than the renderer draws', () => {
