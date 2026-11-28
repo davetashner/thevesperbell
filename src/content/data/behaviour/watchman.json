@@ -1,10 +1,11 @@
 {
   "$schema": "../behaviour.schema.json",
   "id": "watchman",
-  "notes": "A Bridge Watch guard's post (mw-ju8.12): he stands at the post (the spawn point, held by a leash), keeps an eye on the bridge, and walks back if anything moves him. When he notices someone he turns to look at them for a few seconds (Suspicious here only means \"noticed a traveller\") and goes back to watching. Struck from the unseen he is startled for a few seconds and settles again. He has no combat state and no attacks yet: the Watch's hostility to monsters is in the bridge-watch faction and waits on creatures targeting creatures. No shift schedule: the day and night watch are two sets of guards who both stand at the post (mw-e27.12 may replace that with real shifts).",
+  "notes": "A Bridge Watch guard (mw-ju8.12, patrols mw-e09.24): he walks the scene route his spawn names (a loop, a ping-pong or a post that scans: the post guard is a route of one waypoint, held for good), so one behaviour serves the guard who stands the bridge end and the ones who walk the lane. When he notices someone (Suspicious) or hears a noise he turns, walks over to look at it, looks around, forgets it and goes back to his route, resuming at the waypoint he can reach soonest. Struck from the unseen he is Alerted: he turns to where the blow came from and hurries there, then searches the last place he saw them (Searching) and calms down to his route again. He has no combat state and no attacks yet: the Watch's hostility to monsters is in the bridge-watch faction and waits on creatures targeting creatures, and he never turns on a friendly traveller on sight (the course-guard hunts on sight; the watch only investigates). Day and night watch are two sets of guards on shifts by the game clock (presence phases).",
   "tuning": {
-    "alertedTimeoutS": 6,
-    "suspiciousTimeoutS": 5
+    "suspiciousTimeoutS": 12,
+    "searchingTimeoutS": 15,
+    "alertedTimeoutS": 15
   },
   "thinkHz": 10,
   "inertia": 0.1,
@@ -28,7 +29,7 @@
           }
         }
       ],
-      "activities": ["home", "keep-watch"]
+      "activities": ["patrol"]
     },
     "suspicious": {
       "timeoutS": {
@@ -41,67 +42,115 @@
           "when": {
             "event": "damaged-by-unseen"
           }
+        },
+        {
+          "to": "unaware",
+          "when": {
+            "done": "seek"
+          }
+        },
+        {
+          "to": "searching",
+          "when": {
+            "failed": "seek"
+          }
         }
       ],
-      "activities": ["greet"]
+      "activities": ["seek"]
+    },
+    "searching": {
+      "timeoutS": {
+        "tuning": "searchingTimeoutS"
+      },
+      "onTimeout": "unaware",
+      "postAlert": true,
+      "transitions": [],
+      "activities": ["search"]
     },
     "alerted": {
       "timeoutS": {
         "tuning": "alertedTimeoutS"
       },
-      "onTimeout": "unaware",
-      "activities": ["steady"]
-    }
-  },
-  "activities": {
-    "home": {
-      "weight": 2,
-      "considerations": [
+      "onTimeout": "searching",
+      "transitions": [
         {
-          "input": "fromPost",
-          "curve": {
-            "kind": "step",
-            "at": 0.5,
-            "below": 0,
-            "above": 1
+          "to": "searching",
+          "when": {
+            "done": "hunt"
+          }
+        },
+        {
+          "to": "searching",
+          "when": {
+            "failed": "hunt"
           }
         }
       ],
+      "activities": ["hunt"]
+    }
+  },
+  "activities": {
+    "patrol": {
       "steps": [
         {
-          "do": "move-to",
-          "target": "post",
-          "within": 0.5,
+          "do": "follow-route",
+          "dwellS": 3,
           "gait": "walk"
         }
       ]
     },
-    "steady": {
-      "steps": [
-        {
-          "do": "wait",
-          "seconds": 1
-        }
-      ]
-    },
-    "greet": {
+    "seek": {
       "steps": [
         {
           "do": "look-at",
           "target": "stimulus",
-          "seconds": 4
+          "seconds": 1
+        },
+        {
+          "do": "move-to",
+          "target": "stimulus",
+          "within": 4,
+          "gait": "walk"
+        },
+        {
+          "do": "look-around",
+          "seconds": 3
+        },
+        {
+          "do": "forget-stimulus"
         }
       ]
     },
-    "keep-watch": {
+    "search": {
       "steps": [
         {
-          "do": "wait",
-          "seconds": 8
+          "do": "move-to",
+          "target": "lkp",
+          "within": 1,
+          "gait": "walk"
         },
         {
           "do": "look-around",
           "seconds": 4
+        }
+      ]
+    },
+    "hunt": {
+      "steps": [
+        {
+          "do": "look-at",
+          "target": "lkp",
+          "seconds": 1
+        },
+        {
+          "do": "move-to",
+          "target": "lkp",
+          "within": 1,
+          "gait": "run"
+        },
+        {
+          "do": "look-around",
+          "seconds": 3
         }
       ]
     }
