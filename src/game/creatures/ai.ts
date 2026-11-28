@@ -365,7 +365,7 @@ export function factionTargets(
   let tick = -1;
   let list: readonly EntityId[] = [];
   return () => {
-    if (tick === world.tick && list.length > 0) return list;
+    if (tick === world.tick) return list;
     tick = world.tick;
     const alive: EntityId[] = [player];
     if (world.isRegistered(CreatureComponent)) {

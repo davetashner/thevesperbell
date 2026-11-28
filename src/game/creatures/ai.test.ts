@@ -126,6 +126,8 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
 
   it('mw-e11.28: without factions, perception targets the player alone', () => {
     expect(playerOnly(7)()).toEqual([7]);
+    // The game's AI installs it when a player is given and no factions are.
+    expect(aiWorld(7 as EntityId).ai.behaviours.size).toBeGreaterThan(0);
   });
 
   it('awareness resolves only the player’s source to a target', () => {
@@ -312,9 +314,21 @@ describe('who a creature may target (mw-e11.28)', () => {
     world.step();
     expect(targets(world)).toEqual([player, a, b, dead]);
     giveCombatant(world, b, { health: 10 });
+    world.step();
+    expect(targets(world)).toEqual([player, a, b, dead]); // alive with health: still offered
     new DamageModel().apply(world, b, { amounts: { pierce: 99 }, instigator: null });
     world.step();
     expect(targets(world)).toEqual([player, a, dead]);
+  });
+
+  it('AC-5: with no creatures registered the player alone is offered; a creature with no health counts as alive', () => {
+    const bare = new World<never>({ seed: 1, hz: 60 });
+    const you = bare.spawn();
+    expect(factionTargets(bare, you)(bare)).toEqual([you]);
+    bare.register(CreatureComponent);
+    const thing = bare.spawn();
+    bare.add(thing, CreatureComponent, { definition: 'forgotten' } as never);
+    expect(factionTargets(bare, you)(bare)).toEqual([you, thing]);
   });
 
   it('AC-6: a creature that has died is no longer there to be remembered; the player still is', () => {
