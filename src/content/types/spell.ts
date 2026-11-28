@@ -335,6 +335,9 @@ const effectSchema = z
   })
   .describe('One effect op; ops apply in list order.');
 
+/** The schema of one spell effect op (a miscast outcome's effects reuse it, e06.13). */
+export const spellEffectSchema = effectSchema;
+
 const deliverySchema = z
   .discriminatedUnion(
     'kind',

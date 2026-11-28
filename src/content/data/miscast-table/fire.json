@@ -1,0 +1,128 @@
+{
+  "$schema": "../miscast-table.schema.json",
+  "id": "miscast-fire",
+  "school": "fire",
+  "notes": "Fire misfires smell of scorched hair: a hiss, a flare, and whatever was dry nearby going up.",
+  "outcomes": [
+    {
+      "id": "smoke-puff",
+      "weight": 5,
+      "bands": ["low"],
+      "effects": [],
+      "vfxCue": "vfx-miscast-fire-smoke-puff",
+      "sfxCue": "sfx-miscast-fire-smoke-puff",
+      "notes": "A harmless cough of smoke; the player grins and tries again."
+    },
+    {
+      "id": "sparks",
+      "weight": 3,
+      "bands": ["low", "mid"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "heat",
+          "intensity": 200,
+          "radius": 1.5,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 35
+        }
+      ],
+      "vfxCue": "vfx-miscast-fire-sparks",
+      "sfxCue": "sfx-miscast-fire-sparks",
+      "notes": "Sparks spit at the feet and may light dry straw."
+    },
+    {
+      "id": "heat-burst",
+      "weight": 4,
+      "bands": ["mid", "high"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "heat",
+          "intensity": 600,
+          "radius": 3,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        {
+          "op": "damage",
+          "amounts": {
+            "fire": 6
+          },
+          "poiseDamage": 0,
+          "staminaDamage": 0,
+          "impulse": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "impactForce": 0,
+          "tags": ["miscast", "fire"]
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 55
+        }
+      ],
+      "vfxCue": "vfx-miscast-fire-heat-burst",
+      "sfxCue": "sfx-miscast-fire-heat-burst",
+      "notes": "A burst of heat at the feet that ignites flammable things in reach: step back from the bookshelf."
+    },
+    {
+      "id": "flare-up",
+      "weight": 2,
+      "bands": ["high"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "heat",
+          "intensity": 900,
+          "radius": 3.5,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        {
+          "op": "damage",
+          "amounts": {
+            "fire": 15
+          },
+          "poiseDamage": 0,
+          "staminaDamage": 0,
+          "impulse": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "impactForce": 0,
+          "tags": ["miscast", "fire"]
+        },
+        {
+          "op": "status",
+          "status": "burning",
+          "duration": 3,
+          "stacks": 1
+        },
+        {
+          "op": "force",
+          "mode": "push",
+          "impulse": 150,
+          "duration": 0
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 70
+        }
+      ],
+      "vfxCue": "vfx-miscast-fire-flare-up",
+      "sfxCue": "sfx-miscast-fire-flare-up",
+      "notes": "A roaring flare that singes the caster and sets the room alight; the water barrel is now the plan."
+    }
+  ]
+}
