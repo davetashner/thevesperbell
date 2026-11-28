@@ -66,8 +66,9 @@ describe('spell VFX testbed (mw-e29.10)', () => {
       surfaces: {
         openRing: (spec) => {
           rings.push(spec.radius);
-          return { close: () => undefined };
+          return { pulse: () => undefined, close: () => undefined };
         },
+        openCone: () => ({ pulse: () => undefined, close: () => undefined }),
         openBeam: () => ({
           setEnds: (start) => beamStarts.push({ ...start }),
           close: () => undefined,
@@ -125,7 +126,8 @@ describe('spell VFX testbed (mw-e29.10)', () => {
       vfx: { spawn: () => 1, stop: () => undefined },
       anchors: () => undefined,
       surfaces: {
-        openRing: () => ({ close: () => undefined }),
+        openRing: () => ({ pulse: () => undefined, close: () => undefined }),
+        openCone: () => ({ pulse: () => undefined, close: () => undefined }),
         openBeam: () => ({ setEnds: () => undefined, close: () => undefined }),
       },
     });

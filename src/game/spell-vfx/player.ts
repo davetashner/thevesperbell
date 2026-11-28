@@ -8,10 +8,11 @@
 // frame): per beam, two anchor reads and one `setEnds`. With no beam alive it does nothing. Every
 // other slot is event-driven. VFX never feeds back into the sim: anchors are read only.
 
-import type { BeamDrawing, SpellVfxSurfaces } from '@render/spell-vfx/rules';
+import type { BeamDrawing, BeamSpec, SpellVfxSurfaces } from '@render/spell-vfx/rules';
 import type { EntityId, Vec3 } from '@sim/index';
 import type { VfxAnchorResolver, VfxHandle, VfxSpawnOptions } from '../vfx/index.ts';
 import type { ResolvedEffect, ResolvedSpellVfx, ResolvedSummon } from './library.ts';
+import type { AreaPlan } from './shapes.ts';
 
 /** Where a slot plays: on an entity (optionally one of its sockets), or at a point. */
 export type SpellVfxTarget =
@@ -27,6 +28,14 @@ export interface SpellVfxSpawner {
 export interface SpellVfxPlaying {
   stop(): void;
 }
+
+/** A running area drawing that can also pulse (a persistent volume ticked). */
+export interface SpellVfxPulsing extends SpellVfxPlaying {
+  pulse(): void;
+}
+
+/** Brightness of a wall's strip drawn from its ring spec (a strip has no intensity of its own). */
+const STRIP_ALPHA = 0.5;
 
 interface LiveBeam {
   readonly drawing: BeamDrawing;
@@ -128,16 +137,94 @@ export class SpellVfxPlayer {
   }
 
   /** The area ring (and its motes) at `centre`, its edge exactly `radius` metres out. */
-  area(vfx: ResolvedSpellVfx, centre: Vec3, radius: number): SpellVfxPlaying | undefined {
+  area(vfx: ResolvedSpellVfx, centre: Vec3, radius: number): SpellVfxPulsing | undefined {
     const ring = vfx.area;
     if (ring === undefined) return undefined;
     const drawing = this.#surfaces.openRing({ centre, radius, ring });
     // Motes spread over the whole radius: the effect's spawn radius is 1 m before scaling.
     const motes = this.#particles(ring.motes, { position: centre }, { scale: radius });
     return {
+      pulse: () => {
+        drawing.pulse();
+      },
       stop: () => {
         drawing.close();
         motes?.stop();
+      },
+    };
+  }
+
+  /**
+   * An area drawn from its plan (mw-e06.26), in the area slot's look: a ring, a cone or a wall's
+   * strip. Undefined when the spell has no area slot.
+   */
+  shape(vfx: ResolvedSpellVfx, plan: AreaPlan): SpellVfxPulsing | undefined {
+    const ring = vfx.area;
+    if (ring === undefined) return undefined;
+    switch (plan.kind) {
+      case 'ring':
+        return this.area(vfx, plan.centre, plan.radius);
+      case 'cone': {
+        const drawing = this.#surfaces.openCone({ ...plan, ring });
+        const motes = this.#particles(ring.motes, { position: plan.apex }, { scale: plan.length });
+        return {
+          pulse: () => {
+            drawing.pulse();
+          },
+          stop: () => {
+            drawing.close();
+            motes?.stop();
+          },
+        };
+      }
+      case 'strip': {
+        const spec: BeamSpec = {
+          tint: ring.tint,
+          width: plan.width,
+          alpha: STRIP_ALPHA,
+          scrollSpeed: 0,
+          pulseHz: ring.pulseHz,
+        };
+        const drawing = this.#surfaces.openBeam(spec);
+        drawing.setEnds(plan.from, plan.to);
+        return {
+          // A strip has no ring to dip; it holds steady while its volume ticks.
+          pulse: () => undefined,
+          stop: () => {
+            drawing.close();
+          },
+        };
+      }
+    }
+  }
+
+  /**
+   * A traced beam (mw-e06.26): one drawing per straight run, so a bounce is drawn as the bend it is,
+   * and the end flare at the last run's end. `retrace` moves the same drawings to a new path (a
+   * run more or fewer opens or closes one).
+   */
+  beamPath(
+    vfx: ResolvedSpellVfx,
+    runs: readonly { readonly from: Vec3; readonly to: Vec3 }[],
+  ): (SpellVfxPlaying & { retrace(next: typeof runs): void }) | undefined {
+    const spec = vfx.beam;
+    if (spec === undefined) return undefined;
+    const drawings: BeamDrawing[] = [];
+    let flare: SpellVfxPlaying | undefined;
+    const lay = (path: typeof runs): void => {
+      while (drawings.length < path.length) drawings.push(this.#surfaces.openBeam(spec));
+      while (drawings.length > path.length) drawings.pop()?.close();
+      path.forEach((run, i) => drawings[i]?.setEnds(run.from, run.to));
+      flare?.stop();
+      const last = path.at(-1);
+      flare = last && this.#particles(spec.end, { position: last.to });
+    };
+    lay(runs);
+    return {
+      retrace: lay,
+      stop: () => {
+        for (const drawing of drawings.splice(0)) drawing.close();
+        flare?.stop();
       },
     };
   }

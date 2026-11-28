@@ -458,7 +458,7 @@ import {
 } from '@sim/index';
 import { installLatencyProbe } from '@tools/perf/latency-probe';
 import type { AnimDemo, ArrowDemo, SpellVfxDemo, VfxDemo } from '@tools/dev-kit';
-import { SpellVfxLibrary, SpellVfxPlayer } from '@game/spell-vfx/index';
+import { ShapeVfxDirector, SpellVfxLibrary, SpellVfxPlayer } from '@game/spell-vfx/index';
 import { SpellVfxView } from '@render/spell-vfx/index';
 import { SpellDemoFigures } from '@render/spell-vfx/demo';
 import {
@@ -1306,6 +1306,25 @@ function startRenderer(
       anchors: (entity, socket) => spellDemo?.anchor(entity, socket) ?? vfxAnchor(entity),
       surfaces: spellView,
     });
+    // Area, cone, beam and volume deliveries (mw-e06.26) drawn from their sim events. A crossing
+    // swaps this scene out, so it closes every drawing and stops listening with the page scope.
+    const spellsById = new Map(content.all('spell').map((spell) => [spell.id, spell] as const));
+    const shapeVfx = new ShapeVfxDirector({
+      events: world.events,
+      player: spellPlayer,
+      spells: (id) => spellsById.get(id),
+      resolve: (spell) => spellLibrary.resolve(spell.vfx),
+      // Only the player's facing is known to the view: it is the camera's heading.
+      facing: (caster) => {
+        if (caster !== player?.entity) return undefined;
+        const q = camera.quaternion;
+        return { x: -2 * (q.x * q.z + q.w * q.y), y: 0, z: -(1 - 2 * (q.x * q.x + q.y * q.y)) };
+      },
+    });
+    scope.onDispose(() => {
+      shapeVfx.dispose();
+      spellView.dispose();
+    });
     let spellDemoFigures: SpellDemoFigures | undefined;
     let publishedSpellVfx = '';
     if (dev !== undefined && spellDemoSteps !== undefined) {
@@ -1698,6 +1717,7 @@ function startRenderer(
           if (json !== publishedSpellVfx) root.dataset['spellVfx'] = publishedSpellVfx = json;
         }
         spellPlayer.update(); // live beams follow their cast sockets; nothing with none alive
+        shapeVfx.update(Math.max(0, elapsedMs) / 1000); // hold timers of the shape drawings
         if (spellView.active) spellView.update(Math.max(0, elapsedMs) / 1000);
         elements.update(camera.position);
         gasClouds.update(elapsedMs / 1000, camera.position);

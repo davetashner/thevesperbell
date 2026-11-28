@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Spell areas, cones, walls and reflecting beams now show on screen: a ring or cone of the spell's true size where it strikes, a beam drawn along every bounce, and a lingering patch that pulses each time it hurts (still in reduced motion, with no pulse). [mw-e06.26]
 - Spells can now strike whole areas (spheres, cones, walls and ground patches, with falloff and cover from walls) and fire beams that bounce off mirrors, polished things and other reflective surfaces; volumes can pulse on a set interval. [mw-e06.7]
 - While the knight blocks, his sword arm keeps its low-ready carry pose instead of dropping with the shield, so the blade no longer hangs low. [mw-e04.41]
 - Blink, a new arcane spell: step up to 6 m to a point in sight, never into a wall, and fall if there is no floor there; the tome "Blink: A Step Between" teaches it. [mw-e06.12]
