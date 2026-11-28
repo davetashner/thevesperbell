@@ -34,7 +34,7 @@ const HZ = 60;
 
 type Phase = 'day' | 'night';
 
-function lane(phase: Phase) {
+function lane(phase: Phase, standAt = 'arrive-from-deepworks') {
   const game = createGameWorld<unknown>(RAPIER, { seed: 1, hz: HZ, scene: SCENE, phase });
   const sim = game.world as unknown as World<never>;
   const changes: AlertStateChange[] = [];
@@ -64,7 +64,7 @@ function lane(phase: Phase) {
     }),
   );
   registerBuiltins(registry);
-  registry.execute('tp arrive-from-deepworks');
+  registry.execute(`tp ${standAt}`);
   game.world.step(queue.drain());
   const where = (e: EntityId) => {
     const p = game.world.get(e, PlacementComponent);
@@ -77,7 +77,7 @@ function lane(phase: Phase) {
       game.world.step();
     }
   };
-  return { game, sim, guards, where, run, changes };
+  return { game, sim, guards, where, run, changes, queue, registry };
 }
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) =>
@@ -210,5 +210,24 @@ describe('the Bridge Watch patrols (mw-e09.24)', () => {
     expect(states).toContain('searching');
     expect(states).not.toContain('combat');
     expect(brainOf(s.sim, guard)?.state).toBe('unaware');
+  });
+  it('AC-7: a player in plain sight of a patrolling guard does not draw him off his route', () => {
+    // The player stands just inside the lane at the bridge end (arrive-from-valley-03), a few metres
+    // from the guard at the gate and in his sight, as a traveller who has just crossed the bridge.
+    const s = lane('night', 'arrive-from-valley-03');
+    const [guard] = s.guards;
+    if (guard === undefined) throw new Error('no guard');
+    let seen = false;
+    let furthestFromLine = 0;
+    let reachedFar = false;
+    s.run(90, () => {
+      const p = s.where(guard);
+      seen ||= brainOf(s.sim, guard)?.blackboard.targetVisible === true;
+      furthestFromLine = Math.max(furthestFromLine, Math.abs(p.x - 1));
+      reachedFar ||= dist(p, { x: 1, z: 22 }) < 1;
+    });
+    expect(seen, 'he saw the player').toBe(true);
+    expect(reachedFar, 'he still walked to the far end').toBe(true);
+    expect(furthestFromLine, 'never left the route to trail the player').toBeLessThan(5);
   });
 });
