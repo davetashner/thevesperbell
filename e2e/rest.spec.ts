@@ -72,7 +72,11 @@ test('AC-7: the player lights the campfire and rests 8 h: the clock reads +8 h, 
   await expect(app).toHaveAttribute('data-rest-ui', /"open":false.*"ok":true,"hours":8/);
   await expect(app).toHaveAttribute('data-rest', /"kind":"campfire".*"point":"rest-campfire"/);
   const woke = await data<Clock>(page, 'clock');
-  expect(woke).toMatchObject({ day: 1, minute: 360 + 8 * 60 });
+  // The rest moved the clock 8 h; a slow runner can let a minute or two of ordinary play pass
+  // before this read (CI read 841 once), so the minute is 8 h on, plus at most a few.
+  expect(woke?.day).toBe(1);
+  expect(woke?.minute).toBeGreaterThanOrEqual(360 + 8 * 60);
+  expect(woke?.minute).toBeLessThanOrEqual(360 + 8 * 60 + 5);
   await expect(page.getByTestId('clock-hud')).toHaveText(woke?.text ?? '');
   // Health is full.
   const health = page.locator('[role="meter"][aria-label="Health"]');
