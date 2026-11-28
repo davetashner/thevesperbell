@@ -1,7 +1,7 @@
 import * as RAPIER from '@dimforge/rapier3d-deterministic';
 import { describe, expect, it, vi } from 'vitest';
 import { loadScenarios } from './files';
-import { runScenario, ScenarioFailure } from './runner';
+import { comboReplayScenario, runScenario, ScenarioFailure } from './runner';
 import type { Scenario, ScenarioOutcome } from './schema';
 
 vi.setConfig({ testTimeout: 120_000 });
@@ -36,6 +36,23 @@ function problemsOf(outcomes: ScenarioOutcome[], extra: Partial<Scenario> = {}):
 }
 
 describe('scenario runner (mw-e03.27)', () => {
+  it('refuses a cast or a stand when the world has no player yet', () => {
+    const driveAt = (input: Scenario['inputs'][number]) =>
+      comboReplayScenario(RAPIER, { ...bale, inputs: [input], outcomes: [] }).drive({
+        tick: 1,
+        world: {} as never,
+        rng: {} as never,
+      });
+    expect(() => driveAt({ tick: 1, cast: { spell: 'thunderclap' } })).toThrow(/no player to cast/);
+    expect(() => driveAt({ tick: 1, stand: [0, 0, 0] })).toThrow(/no player to move/);
+  });
+
+  it('teaches a caster its spells and keeps the usual mana when none is given', () => {
+    expect(
+      problemsOf([], { setup: { ...bale.setup, caster: { spells: ['thunderclap'] } }, ticks: 2 }),
+    ).toEqual([]);
+  });
+
   it('reads properties, plates and existence, and every comparison', () => {
     expect(
       problemsOf([
