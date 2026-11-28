@@ -9,7 +9,10 @@
 //
 // One program per feature set: every preset parameter is a uniform shared by all stylized materials
 // (switching preset never recompiles), and the cache key adds only whether a mask is bound and the
-// optional extension's key. A subclass rather than an onBeforeCompile on an instance, so clone() (the
+// optional extension's key. A plain MeshStandardMaterial left beside it doubles every feature set
+// it shares (one stylized program, one plain), and each costs a compile stall when a scene loads (a
+// second one whenever the light pool grows), which software GL pays dearly for; so world materials
+// (greybox, props, doors, items, creatures, NPC models) all use this one. A subclass rather than an onBeforeCompile on an instance, so clone() (the
 // element looks clone materials) keeps the stylized lighting and its own wetness.
 //
 // Scene swaps: a swap's releaseUploads() disposes these materials and the shared LUT texture on the

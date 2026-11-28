@@ -19,7 +19,6 @@ import {
   Group,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
   MirroredRepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
@@ -27,6 +26,7 @@ import {
 } from 'three';
 import type { Vec3 } from '@sim/index';
 import { readGlbMesh } from '../models/glb';
+import { StylizedMaterial, stylizeMaterial } from '../materials/index.ts';
 
 /** Leaf colours by material; anything else reads as the greybox interactive blue. */
 const LEAF_COLOURS: Readonly<Record<string, number>> = {
@@ -43,20 +43,20 @@ const DOOR_ART: Readonly<Record<string, string>> = {
 };
 
 let box: BoxGeometry | undefined;
-const materials = new Map<number, MeshStandardMaterial>();
+const materials = new Map<number, StylizedMaterial>();
 
-function materialFor(colour: number): MeshStandardMaterial {
+function materialFor(colour: number): StylizedMaterial {
   let material = materials.get(colour);
   if (material === undefined) {
-    material = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.85 });
+    material = new StylizedMaterial({ color: new Color(colour), roughness: 0.85 });
     materials.set(colour, material);
   }
   return material;
 }
 
 /** A face material showing the door front at `url`, mirrored left to right when `mirrored`. */
-function artMaterial(url: string, colour: number, mirrored: boolean): MeshStandardMaterial {
-  const face = new MeshStandardMaterial({ color: new Color(0xffffff), roughness: 0.85 });
+function artMaterial(url: string, colour: number, mirrored: boolean): StylizedMaterial {
+  const face = new StylizedMaterial({ color: new Color(0xffffff), roughness: 0.85 });
   new TextureLoader().load(
     url,
     (texture) => {
@@ -78,9 +78,9 @@ function artMaterial(url: string, colour: number, mirrored: boolean): MeshStanda
 }
 
 /** The six face materials of a leaf of `material` whose box extends toward `side` (±1) from its pivot. */
-const leafFaces = new Map<string, MeshStandardMaterial[]>();
+const leafFaces = new Map<string, StylizedMaterial[]>();
 
-function facesFor(material: string, side: number): MeshStandardMaterial[] {
+function facesFor(material: string, side: number): StylizedMaterial[] {
   const key = `${material}:${String(side)}`;
   let faces = leafFaces.get(key);
   if (faces === undefined) {
@@ -165,7 +165,7 @@ async function dressLeaf(
     geometry.scale(size.x / w, size.y / h, thick / d);
     geometry.translate(centre.x, centre.y, centre.z);
     geometry.computeVertexNormals();
-    const mesh = new Mesh(geometry, glb.material);
+    const mesh = new Mesh(geometry, stylizeMaterial(glb.material));
     mesh.name = 'door-leaf-model';
     mesh.castShadow = true;
     mesh.receiveShadow = true;
