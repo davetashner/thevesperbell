@@ -129,6 +129,7 @@ export function propBodies(content: Pick<GameContent, 'get' | 'has'>): PropBodyL
       material: prop.body.material.id,
       weight: prop.mass,
       flammable: prop.flammable,
+      ...(prop.unstable !== undefined && { unstable: prop.unstable }),
     };
     return body;
   };

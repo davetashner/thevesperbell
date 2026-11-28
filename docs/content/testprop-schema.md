@@ -11,6 +11,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `name` | string | required | Display name for debug overlays. |
 | `mass` | number > 0 | required | Mass in kilograms. |
 | `flammable` | boolean | required | World property: fire can ignite it. |
+| `unstable` | number > 0 | — | World property `unstable` (mw-e08.26): the force of one push, blast or quake, in joules, that shakes the prop loose when it hangs or sits precariously. Omitted: nothing shakes it loose. |
 | `tags` | list of string | `[]` | Free-form tags for grey-box scenes. |
 | `breaksInto` | ref → testprop | — | Id of the testprop left when this one breaks. |
 | `body` | object | — | Makes the prop a movable physics object; without one it stays put. |

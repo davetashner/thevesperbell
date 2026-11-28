@@ -4,6 +4,7 @@
   "name": "Hanging section of tunnel roof",
   "mass": 70,
   "flammable": false,
+  "unstable": 120,
   "tags": ["hanging"],
   "body": {
     "size": [1.5, 1, 1.25],
