@@ -21,6 +21,7 @@ describe('tagged surface regions (mw-1jm)', () => {
       'kestrel-lock',
       'marsh-store',
       'sleeping-ox',
+      'stealth-course',
       'under-the-bridge',
       'wendmouth-harbour',
     ]);

@@ -511,3 +511,40 @@ test.describe('wendmouth-harbour at high', () => {
     });
   });
 });
+
+// The stealth grey-box course (mw-e09.15 AC-4: eight stations and seven guards on their routes, all
+// active) at the High preset, viewed from the patrol yard (station 7). Reference machine only.
+test.describe('stealth-course at high', () => {
+  test.use({
+    viewport: PRESETS.high.viewport,
+    deviceScaleFactor: PRESETS.high.deviceScaleFactor,
+  });
+  test('AC-4: the patrol yard view at high: frame time p95 ≤ 16.7 ms over 1,800 frames', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout((FRAME_CAP_S + 120) * 1_000);
+    await instrument(page);
+    const sample = await sampleFrames(page, {
+      scene: 'stealth-course',
+      spawn: 'station-7',
+      preset: 'high',
+      capS: FRAME_CAP_S,
+      minSamples: SAMPLE_FRAMES,
+      viewport: PRESETS.high.label,
+    });
+    console.log(describeLongTasks('stealth-course high sampling', sample.longTasks));
+    await enforce(testInfo, 'reference', {
+      browser: browserName(page),
+      frames: sample.run,
+      measurements: [
+        ...frameMeasurements(sample),
+        {
+          metric: 'longTasksOver200ms',
+          value: sample.longTasks.over200,
+          scene: 'stealth-course',
+          preset: 'high',
+        },
+      ],
+    });
+  });
+});

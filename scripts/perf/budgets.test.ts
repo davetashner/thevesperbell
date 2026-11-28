@@ -64,6 +64,7 @@ describe('perf budgets (mw-e32.1)', () => {
       ['reference', 'knot-outer', 'high', 0],
       ['reference', 'knot-inner', 'high', 0],
       ['reference', 'wendmouth-harbour', 'high', 0],
+      ['reference', 'stealth-course', 'high', 0],
       ['reference', 'perf-combat', 'high', 0],
       ['reference', 'perf-combat', 'low', 0],
     ]);
