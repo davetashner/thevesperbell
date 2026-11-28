@@ -1,0 +1,11 @@
+{
+  "$schema": "../insight-rule.schema.json",
+  "id": "puddle-arc",
+  "title": "Water carries the bolt",
+  "text": "The bolt did not stop where I aimed it. Wet stone, wet boots, a puddle by the door: all of it answered. Lightning does not choose a target. It chooses a road, and water is a road.",
+  "trigger": {
+    "stimulus": "charge",
+    "target": [{ "property": "wetness", "atLeast": 0.5 }]
+  },
+  "grants": { "kind": "verb", "id": "arc-through-water" }
+}

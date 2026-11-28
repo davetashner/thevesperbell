@@ -1097,6 +1097,7 @@ function startRenderer(
           spells: content.all('spell'),
           statuses: content.all('status'),
           miscastTables: content.all('miscast-table'),
+          insightRules: content.all('insight-rule'),
           damage: combat.damage,
           collision: new RapierCollisionWorld(physics),
           invulnerable: invulnerabilityRule(combat.moves),
