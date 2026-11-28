@@ -33,8 +33,8 @@ const WITH_AREA = {
 } as unknown as ResolvedSpellVfx;
 const SILENT = NO_SPELL_VFX;
 
-function rig(options: { facing?: (caster: EntityId) => Vec3 | undefined; refuse?: boolean } = {}) {
-  const { refuse = false, ...rest } = options;
+function rig(options: { refuse?: boolean } = {}) {
+  const { refuse = false } = options;
   const events = new EventBus();
   const shapes: { plan: AreaPlan; pulses: number; stopped: boolean }[] = [];
   const paths: { runs: { from: Vec3; to: Vec3 }[]; retraces: number; stopped: boolean }[] = [];
@@ -63,10 +63,17 @@ function rig(options: { facing?: (caster: EntityId) => Vec3 | undefined; refuse?
     player,
     spells: (id) => SPELLS[id],
     resolve: (entry) => (entry === SPELLS['quiet'] ? SILENT : WITH_AREA),
-    ...rest,
   });
-  const hit = (spellId: string, target: EntityId | null, point: Vec3) => {
-    events.emit(SpellHit, { tick: 1, caster: CASTER, spell: spellId, delivery: 9, target, point });
+  const hit = (spellId: string, target: EntityId | null, point: Vec3, facing?: Vec3) => {
+    events.emit(SpellHit, {
+      tick: 1,
+      caster: CASTER,
+      spell: spellId,
+      delivery: 9,
+      target,
+      point,
+      ...(facing === undefined ? {} : { facing }),
+    });
     events.flush();
   };
   return { events, director, shapes, paths, hit };
@@ -90,19 +97,37 @@ describe('shape VFX director (mw-e06.26)', () => {
     expect(shapes).toHaveLength(0);
   });
 
-  it('AC-2: an aoe cone draws along the caster facing, flattened; with none it aims north', () => {
-    const faced = rig({ facing: () => ({ x: 2, y: 5, z: 0 }) });
-    faced.hit('frost', null, at(0, 0));
-    expect(faced.shapes[0]?.plan).toMatchObject({
+  it('AC-2: an aoe cone draws along the facing its hit carries, flattened, whoever cast it', () => {
+    const { shapes, hit } = rig();
+    hit('frost', null, at(0, 0), { x: 1, y: 0, z: 0 });
+    expect(shapes[0]?.plan).toMatchObject({
       kind: 'cone',
       direction: { x: 1, y: 0, z: 0 },
       length: 6,
     });
-    const halfAngle = faced.shapes[0]?.plan.kind === 'cone' ? faced.shapes[0].plan.halfAngle : 0;
+    const halfAngle = shapes[0]?.plan.kind === 'cone' ? shapes[0].plan.halfAngle : 0;
     expect(halfAngle).toBeCloseTo(Math.PI / 6);
-    const blind = rig();
-    blind.hit('frost', null, at(0, 0));
-    expect(blind.shapes[0]?.plan).toMatchObject({ direction: { x: 0, y: 0, z: -1 } });
+  });
+
+  it('AC-3: an NPC caster 7 casting frost draws its cone along its own facing, not north', () => {
+    const { shapes, events } = rig();
+    events.emit(SpellHit, {
+      tick: 1,
+      caster: 7,
+      spell: 'frost',
+      delivery: 9,
+      target: null,
+      point: at(2, 2),
+      facing: { x: 0, y: 0, z: 1 },
+    });
+    events.flush();
+    expect(shapes[0]?.plan).toMatchObject({ direction: { x: 0, y: 0, z: 1 } });
+  });
+
+  it('AC-4: a cone hit with no facing (an older event) falls back to north', () => {
+    const { shapes, hit } = rig();
+    hit('frost', null, at(0, 0));
+    expect(shapes[0]?.plan).toMatchObject({ direction: { x: 0, y: 0, z: -1 } });
   });
 
   it('a player that declines to draw leaves nothing held', () => {

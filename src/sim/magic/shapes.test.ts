@@ -16,12 +16,14 @@ import {
   registerWorldProperties,
   scaleEffect,
   SpellBeamTraced,
+  SpellHit,
   setPlacementCentre,
   stimulusSystem,
   World,
   type CastCommand,
   type EntityId,
   type SpellBeamTracedInfo,
+  type SpellHitInfo,
   type Vec3,
 } from '@sim/index';
 import { DAMAGE_COMPONENTS, giveCombatant } from '../combat/damage';
@@ -403,6 +405,71 @@ describe('effect scaling (mw-e06.7)', () => {
     ]);
     expect(readProperty(s.world, near, 'temperature')).toBeGreaterThan(
       readProperty(s.world, far, 'temperature'),
+    );
+  });
+});
+
+describe('aim carried on the point hit (mw-e06.27)', () => {
+  const cone = aoeOf({ kind: 'cone', length: 6, angle: 60 });
+  const wall = aoeOf({ kind: 'line', length: 6, width: 2, height: 2 });
+
+  /** Casts as `caster` toward `aim` and returns the SpellHit events of the cast. */
+  function hitsOf(s: ReturnType<typeof setup>, caster: EntityId, delivery: Delivery, aim: Vec3) {
+    const seen: SpellHitInfo[] = [];
+    const off = s.world.events.on(SpellHit, (hit) => seen.push(hit));
+    s.cast(delivery, [wound(1)], v(99, 0, 99)); // sets spell 't'
+    seen.length = 0;
+    s.pipeline.cast(s.world, { caster, spell: 't', source: 'free', aim });
+    s.world.step();
+    off();
+    return seen;
+  }
+
+  it('AC-1: a cone from the player carries the horizontal heading it picked targets by', () => {
+    const s = setup();
+    const seen = hitsOf(s, s.caster, cone, v(3, 4, 0));
+    expect(seen[0]).toMatchObject({ target: null, facing: { x: 1, y: 0, z: 0 } });
+  });
+
+  it('AC-2: a wall from the player carries its heading, and it is the one targets are judged by', () => {
+    const s = setup();
+    const ahead = s.at(v(0.4, 0.5, -3));
+    const seen = hitsOf(s, s.caster, wall, v(0, 0, -5));
+    expect(seen[0]?.facing).toEqual({ x: 0, y: 0, z: -1 });
+    expect(seen.map((h) => h.target)).toContain(ahead);
+  });
+
+  it('AC-3: a non-player caster far from the origin carries its own heading, not north', () => {
+    const s = setup();
+    const npc = s.at(v(20, 0, 20));
+    const coneSeen = hitsOf(s, npc, cone, v(20, 0, 30));
+    const wallSeen = hitsOf(s, npc, wall, v(10, 0, 20));
+    expect(coneSeen[0]?.facing).toEqual({ x: 0, y: 0, z: 1 });
+    expect(wallSeen[0]?.facing).toEqual({ x: -1, y: 0, z: 0 });
+  });
+
+  it('AC-4: the cone hits what its carried facing points at', () => {
+    const s = setup();
+    const npc = s.at(v(20, 0, 20));
+    const front = s.at(v(20, 0, 23));
+    const behind = s.at(v(20, 0, 17));
+    s.cast(cone, [wound(10)], v(99, 0, 99), false); // registers spell 't'
+    s.pipeline.cast(s.world, { caster: npc, spell: 't', source: 'free', aim: v(20, 0, 30) });
+    s.world.step();
+    expect(s.health(front)).toBeLessThan(100);
+    expect(s.health(behind)).toBe(100);
+  });
+
+  it('AC-5: a sphere and a decal carry no facing, and neither does a target hit', () => {
+    const s = setup();
+    s.at(v(1));
+    const sphere = hitsOf(s, s.caster, aoeOf({ kind: 'sphere', radius: 4 }), v(1));
+    expect(sphere.every((h) => h.facing === undefined)).toBe(true);
+    const decal = hitsOf(s, s.caster, aoeOf({ kind: 'decal', radius: 2 }), v(1));
+    expect(decal.every((h) => h.facing === undefined)).toBe(true);
+    const coneSeen = hitsOf(s, s.caster, cone, v(1));
+    expect(coneSeen.filter((h) => h.target !== null).every((h) => h.facing === undefined)).toBe(
+      true,
     );
   });
 });

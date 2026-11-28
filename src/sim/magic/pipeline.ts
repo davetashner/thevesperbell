@@ -286,7 +286,12 @@ export class SpellPipeline {
   ): void {
     const base = { tick: world.tick, caster: state.caster, spell: spell.id, delivery };
     for (const hit of hits) {
-      world.events.emit(SpellHit, { ...base, target: hit.target, point: hit.point });
+      world.events.emit(SpellHit, {
+        ...base,
+        target: hit.target,
+        point: hit.point,
+        ...(hit.facing === undefined ? {} : { facing: hit.facing }),
+      });
       const ctx: OpContext = {
         world,
         caster: state.caster,

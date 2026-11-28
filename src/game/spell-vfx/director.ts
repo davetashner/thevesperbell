@@ -37,8 +37,6 @@ export interface ShapeVfxOptions {
   readonly spells: (id: string) => SpellEntry | undefined;
   /** A spell's resolved `vfx` block. */
   readonly resolve: (spell: SpellEntry) => ResolvedSpellVfx;
-  /** Where `caster` faces, to aim a cone or wall; undefined (or none) aims north like the sim. */
-  readonly facing?: (caster: EntityId) => Vec3 | undefined;
 }
 
 interface Held {
@@ -66,7 +64,7 @@ export class ShapeVfxDirector {
     this.#off.push(
       events.on(SpellHit, (hit) => {
         this.#lastSpell.set(hit.caster, hit.spell);
-        if (hit.target === null) this.#instant(hit.spell, hit.caster, hit.point);
+        if (hit.target === null) this.#instant(hit.spell, hit.point, hit.facing);
       }),
       events.on(SpellBeamTraced, (traced) => {
         const live = this.#beams.get(traced.delivery);
@@ -106,12 +104,12 @@ export class ShapeVfxDirector {
     return this.#volumes.size + this.#held.size;
   }
 
-  #instant(spellId: string, caster: EntityId, centre: Vec3): void {
+  #instant(spellId: string, centre: Vec3, facing: Vec3 | undefined): void {
     const spell = this.#options.spells(spellId);
     if (spell?.delivery.kind !== 'aoe') return;
     const vfx = this.#options.resolve(spell);
     if (vfx.area === undefined) return; // the spell has no area slot
-    const plan = planArea(spell.delivery.shape, centre, this.#options.facing?.(caster));
+    const plan = planArea(spell.delivery.shape, centre, facing);
     const playing = this.#options.player.shape(vfx, plan);
     if (playing === undefined) return;
     this.#held.add({ playing, left: AREA_HOLD_SECONDS + vfx.area.growSeconds });

@@ -34,6 +34,8 @@ export interface SpellHitInfo {
   /** The entity reached, or null for a bare point (a volume or summon site). */
   readonly target: EntityId | null;
   readonly point: Vec3;
+  /** An aoe cone or wall's point hit only: the horizontal unit direction it was aimed along. */
+  readonly facing?: Vec3;
 }
 export const SpellHit = defineEvent<SpellHitInfo>('SpellHit');
 
