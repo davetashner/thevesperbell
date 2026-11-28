@@ -2193,6 +2193,18 @@ function startRenderer(
         const hero = player.entity;
         const spellbook = magic;
         givePlayerMagic(world, hero, content.get('class', 'knight').stats.mana);
+        // The perf-combat stress scene (mw-e32.13): the scripted fight casts for the player.
+        const start = playerStart(loaded.layout.spawns)?.position;
+        const fight =
+          start === undefined
+            ? undefined
+            : dev?.sceneFight(scene.id, hero, start, loaded.layout.spawns, world.clock.hz);
+        if (dev !== undefined && fight !== undefined) {
+          dev.prepareFight(world, hero);
+          afterStep.push(() => {
+            for (const cast of fight.commandsFor(world.tick)) commands.push(cast);
+          });
+        }
         const caster = new SpellCaster({
           world,
           caster: hero,

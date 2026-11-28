@@ -1,0 +1,14 @@
+{
+  "$schema": "../navmesh.schema.json",
+  "id": "perf-combat",
+  "version": 1,
+  "source": "870582d7",
+  "settings": { "cellSize": 0.125, "agentRadius": 0.35, "agentHeight": 1.8, "stepHeight": 0.4, "maxSlope": 45, "maxJump": 2, "maxDrop": 4 },
+  "origin": [-10.25, -10.25],
+  "polys": [
+    [6, 6, 158, 158, 0, 0, 0, 0, -1]
+  ],
+  "portals": [],
+  "links": [],
+  "doors": []
+}

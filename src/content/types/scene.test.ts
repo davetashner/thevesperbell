@@ -1066,6 +1066,7 @@ describe('scene content', () => {
       'mechanism-room',
       'moorings-watch',
       'perf-baseline',
+      'perf-combat',
       'prefab-gallery',
       'recoil-corridor',
       'rest-room',
