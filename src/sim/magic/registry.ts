@@ -123,6 +123,8 @@ export interface DeliveryContext<K extends SpellDeliveryKind = SpellDeliveryKind
 export interface DeliveryHit {
   readonly target: EntityId | null;
   readonly point: Vec3;
+  /** Share of full strength the hit lands with, 0..1 (an area's falloff); absent = 1. */
+  readonly magnitude?: number;
 }
 
 /**
