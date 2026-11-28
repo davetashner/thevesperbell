@@ -4,6 +4,10 @@
   "name": "Iron chandelier",
   "mass": 30,
   "flammable": false,
+  "unstable": 60,
   "tags": ["hanging"],
-  "body": { "size": [0.8, 0.4, 0.8], "material": "iron" }
+  "body": {
+    "size": [0.8, 0.4, 0.8],
+    "material": "iron"
+  }
 }

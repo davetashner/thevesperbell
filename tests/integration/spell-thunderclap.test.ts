@@ -49,7 +49,7 @@ const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
 const profiles = breakableProfiles(content);
 const lookup = (id: string) => content.all('status').find((s) => s.id === id);
 
-/** What a chandelier-room hung chandelier needs to be shaken loose: a threshold (a follow-up bead). */
+/** What a chandelier needs to be shaken loose: the shipped prop's threshold (mw-e08.26). */
 const CHANDELIER_GIVE = 60;
 
 function room() {
@@ -212,6 +212,8 @@ describe('Thunderclap: what the shockwave does to the world (mw-e08.8)', () => {
   it('AC-3: the same chandelier with no unstable property stays hung, however loud the room', () => {
     const r = room();
     const chandelier = r.id('chandelier');
+    // The shipped chandelier is unstable (mw-e08.26); give it a frame that does not give.
+    assignProperty(r.sim, chandelier, 'unstable', 1e9);
     r.stand(v(-4, 0.2, 0));
     const start = r.sim.get(chandelier, PhysicsObjectComponent)?.position.y ?? 0;
     r.cast();

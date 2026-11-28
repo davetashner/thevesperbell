@@ -23,6 +23,13 @@ export const testPropSchema = z.strictObject({
   name: z.string().min(1).describe('Display name for debug overlays.'),
   mass: z.number().positive().describe('Mass in kilograms.'),
   flammable: z.boolean().describe('World property: fire can ignite it.'),
+  unstable: z
+    .number()
+    .positive()
+    .optional()
+    .describe(
+      'World property `unstable` (mw-e08.26): the force of one push, blast or quake, in joules, that shakes the prop loose when it hangs or sits precariously. Omitted: nothing shakes it loose.',
+    ),
   tags: z.array(z.string()).default([]).describe('Free-form tags for grey-box scenes.'),
   breaksInto: ref('testprop').optional().describe('Id of the testprop left when this one breaks.'),
   body: testPropBodySchema

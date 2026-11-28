@@ -53,6 +53,8 @@ export interface PropBody {
   readonly weight: number;
   /** Overrides the material's `flammable` when given. */
   readonly flammable?: boolean;
+  /** Force of one push, blast or quake (J) that shakes it loose from what holds it (mw-e08.26). */
+  readonly unstable?: number;
 }
 
 /** Prop id → its body, or undefined when the prop is not movable. */
@@ -186,6 +188,7 @@ export function addPropPhysics(
     material: body.material,
     weight: body.weight,
     ...(body.flammable !== undefined && { flammable: body.flammable }),
+    ...(body.unstable !== undefined && { unstable: body.unstable }),
     ...extra,
   };
   const { weight, friction, impactAbsorb } = resolveProperties(materials, init);
