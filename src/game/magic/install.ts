@@ -27,6 +27,7 @@ import {
   SpellLearning,
   type SpellLearner,
   installSpellProjectiles,
+  installSpellShapes,
   installSpells,
   installRemoteHold,
   installSpellDisplace,
@@ -105,6 +106,8 @@ export function installGameMagic<TInput>(
     ...(options.water !== undefined && { water: options.water }),
   });
   installSpellVolumes(world, pipeline);
+  // Area and beam deliveries (mw-e06.7): Thunderclap's shockwave and every spell shaped like it.
+  installSpellShapes(pipeline, options.sight === undefined ? {} : { sight: options.sight });
   installSpellDisplace(world, pipeline, {
     collision: options.collision,
     ...(options.sight !== undefined && { sight: options.sight }),

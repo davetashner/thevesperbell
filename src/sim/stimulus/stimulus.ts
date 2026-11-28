@@ -22,7 +22,7 @@
 //   integrate; a breakable's structure takes the shove too (mw-e03.11: a blast brings an old wall
 //   down). A force with a `maxWeight` (a shield bash's 60 kg, mw-e04.14) moves nothing heavier: such
 //   an entity resists — `ImpactResisted`, no impulse, and it is not among the stimulus's hits.
-// - blunt / slash / pierce [J]: impact energy on entities with `hp` or `fragile`, reported as hits
+// - blunt / slash / pierce [J]: impact energy on entities with `hp`, `fragile` or `unstable`, reported as hits
 //   for breakables to consume.
 // - gas [concentration], light [light units]: no entity targets; they act on the element field and
 //   light field, which read them from `stimulusResolved`.
@@ -369,7 +369,11 @@ function isTarget(world: World<never>, effect: TargetEffect, entity: EntityId): 
         readProperty(world, entity, 'weight') > 0
       );
     case 'impact':
-      return hasProperty(world, entity, 'hp') || hasProperty(world, entity, 'fragile');
+      return (
+        hasProperty(world, entity, 'hp') ||
+        hasProperty(world, entity, 'fragile') ||
+        hasProperty(world, entity, 'unstable')
+      );
   }
 }
 

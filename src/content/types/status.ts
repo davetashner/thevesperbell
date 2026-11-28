@@ -28,6 +28,7 @@ export const STATUS_MODIFIER_STATS = [
   'damageDealt',
   'damageTaken',
   'visibility',
+  'hearing',
 ] as const;
 export type StatusModifierStat = (typeof STATUS_MODIFIER_STATS)[number];
 

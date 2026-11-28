@@ -1,0 +1,44 @@
+{
+  "$schema": "../spell.schema.json",
+  "id": "thunderclap",
+  "name": "Thunderclap",
+  "school": "storm",
+  "tier": 2,
+  "next": [],
+  "cost": { "mana": 40 },
+  "castTime": 0.8,
+  "cooldown": 10,
+  "delivery": {
+    "kind": "aoe",
+    "shape": { "kind": "sphere", "radius": 8 },
+    "origin": "caster",
+    "range": 0,
+    "lineOfSight": true,
+    "falloff": "linear"
+  },
+  "effects": [
+    {
+      "op": "force",
+      "mode": "push",
+      "impulse": 900,
+      "duration": 0
+    },
+    {
+      "op": "stimulus",
+      "element": "blunt",
+      "intensity": 400,
+      "radius": 0,
+      "contact": true,
+      "duration": 0,
+      "falloff": "none"
+    },
+    { "op": "status", "status": "deafened", "duration": 5, "stacks": 1 },
+    { "op": "noise", "phase": "release", "loudness": 100 },
+    { "op": "noise", "phase": "impact", "loudness": 0 }
+  ],
+  "tags": ["storm", "shockwave", "noisy", "area"],
+  "vfxCue": "vfx-spell-thunderclap-wave",
+  "sfxCue": "sfx-spell-thunderclap-boom",
+  "bookId": "thunderclap",
+  "flags": { "tooUseful": false, "castWhileMoving": false, "allowOvercast": false }
+}

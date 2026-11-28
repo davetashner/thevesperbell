@@ -344,6 +344,33 @@ describe('spell forces (mw-e06.8)', () => {
     expect(b.reactions.find((r) => r.entity === rook)?.reaction).not.toBe('knockdown');
   });
 
+  it('mw-e08.8: a combatant never given the pushable property still takes a one-shot shove as poise damage, but is anchored against a sustained lift', () => {
+    const a = arena();
+    a.steps(2);
+    // A creature as the game spawns it: poise and reactions, no pushable or liftable property.
+    const goblin = spawnCharacter(a.world, v(0, SKIN, 0));
+    giveCombatant(a.world, goblin, { health: 100, poise: 40 });
+    giveHitReactions(a.world, goblin);
+    a.steps(1);
+    expect(run(a, force('push', 700), goblin, v(-1, 0, 0))).toMatchObject({ mode: 'push' });
+    a.steps(2);
+    expect(a.resisted).toEqual([]);
+    expect(a.reactions.find((r) => r.entity === goblin)?.reaction).toBe('knockdown');
+    // A sustained lift would steer it by a weight it does not have as a property: still refused.
+    const lifted: ForceOp = { ...force('lift', 100), duration: 1 };
+    expect(run(a, lifted, goblin, v(0, 0, 0))).toMatchObject({ resisted: true });
+    a.steps(1);
+    expect(a.resisted).toMatchObject([{ target: goblin, reason: 'anchored' }]);
+    // A thing with no poise, no pushable and no liftable property is anchored against any shove.
+    const post = a.world.spawn();
+    addProperties(a.world, post, { weight: 50 });
+    addPhysicsObject(a.world, post, {
+      shape: { kind: 'sphere', radius: 0.25 },
+      position: v(3, 0.25, 0),
+    });
+    expect(run(a, force('push', 700), post, v(0, 0, 0))).toMatchObject({ resisted: true });
+  });
+
   it('AC-4: a lift on an anchored (neither pushable nor liftable) or over-heavy object leaves it on the ground and fires ForceResisted', () => {
     const a = arena();
     a.steps(2);

@@ -10,7 +10,7 @@ state hash with a golden; a broken combo names its scenario and what the player 
 New combos found in playtests are added as a file in `tests/scenarios/`; `pnpm scenarios:bless`
 records the golden hash and `pnpm scenarios:docs` regenerates this page.
 
-14 scenarios.
+15 scenarios.
 
 | Scenario | Id | Elements and mechanisms |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ records the golden hash and `pnpm scenarios:docs` regenerates this page.
 | [Burn the rope, the chandelier falls](#rope-burns-chandelier-falls) | `rope-burns-chandelier-falls` | fire, rope, support |
 | [A soaked crate will not burn](#soaked-crate-refuses-to-burn) | `soaked-crate-refuses-to-burn` | fire, water, wetness |
 | [Straw burns away; wood leaves charcoal](#straw-burns-away-wood-chars) | `straw-burns-away-wood-chars` | fire, material, fuel |
+| [A Thunderclap shakes the chandelier loose onto the plate](#thunderclap-drops-the-chandelier) | `thunderclap-drops-the-chandelier` | storm, force, unstable, rope, weight, plate, noise |
 | [Water puts a burning crate out](#water-douses-burning-crate) | `water-douses-burning-crate` | fire, water, extinguish |
 | [Charge runs through a puddle into a soaked crate](#wet-charge-chain) | `wet-charge-chain` | charge, water, wetness, conduction |
 | [A soaked crate holds the fire back for a while](#wet-crate-delays-the-fire) | `wet-crate-delays-the-fire` | fire, water, spread, wetness, timing |
@@ -228,6 +229,27 @@ Outcomes:
 - tick 900: The haystack has burnt away entirely. (`alive` of fire-haystack eq false)
 - tick 900: The crate is still there. (`alive` of fire-crate-2 eq true)
 - tick 900: The crate is blackened, charred wood. (`material` of fire-crate-2 eq charred)
+
+## A Thunderclap shakes the chandelier loose onto the plate
+
+<a id="thunderclap-drops-the-chandelier"></a>
+
+You stand beside the pressure plate and cast Thunderclap. The shockwave is loud, and it rattles the chandelier on its rope: the rope itself holds, but the chandelier is shaken off it, falls, and the plate clicks down under its weight.
+
+Setup: The chandelier's rope plus the plate directly under it. The chandelier is set loose by 60 J, as a hanging thing that sits precariously would be; the player knows Thunderclap and has the mana for it.
+- before the first tick: unstable of combo-chandelier is 60
+- the player knows thunderclap and has 100 mana
+
+Inputs:
+- tick 5: the player stands at (7.2, 0.2, -2)
+- tick 20: the player casts thunderclap
+
+Outcomes:
+- tick 25: The chandelier still hangs while the spell is being cast. (`suspended` of combo-chandelier eq true)
+- tick 25: The plate is up while the chandelier hangs above it. (`plate.active` of combo-plate-chandelier eq false)
+- tick 400: The chandelier is shaken off its rope and falls. (`suspended` of combo-chandelier eq false)
+- tick 400: The rope is not cut: the shock shook the chandelier off it, not the rope through. (`alive` of combo-rope eq true)
+- tick 400: The plate is pressed down by the fallen chandelier. (`plate.active` of combo-plate-chandelier eq true)
 
 ## Water puts a burning crate out
 

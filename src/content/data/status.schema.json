@@ -70,7 +70,8 @@
               "gravityScale",
               "damageDealt",
               "damageTaken",
-              "visibility"
+              "visibility",
+              "hearing"
             ],
             "description": "Stat changed."
           },

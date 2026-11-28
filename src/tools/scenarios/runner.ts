@@ -8,7 +8,11 @@ import { z } from 'zod';
 import {
   blastCommand,
   describeOutcome,
+  giveMana,
+  isCastCommand,
   isDebugCommand,
+  learnSpell,
+  manaOf,
   PhysicsObjectComponent,
   PlacementComponent,
   PlateComponent,
@@ -17,6 +21,8 @@ import {
   readProperty,
   recordScenario,
   stimCommand,
+  teleportCommand,
+  type CastCommand,
   type DebugCommand,
   type EntityId,
   type RapierModule,
@@ -45,7 +51,12 @@ export class ScenarioFailure extends Error {
   }
 }
 
-const commandSchema = z.custom<DebugCommand>(isDebugCommand);
+/** What a scenario sends the world: debug commands and the player's casts. */
+type ScenarioCommand = DebugCommand | CastCommand;
+
+const commandSchema = z.custom<ScenarioCommand>(
+  (input) => isDebugCommand(input) || isCastCommand(input),
+);
 
 const COMPARE: Readonly<Record<ScenarioOutcome['op'], (a: Reading, b: Reading) => boolean>> = {
   eq: (a, b) => a === b,
@@ -68,16 +79,17 @@ export function comboReplayScenario(
   rapier: RapierModule,
   scenario: Scenario,
   problems: string[] = [],
-): ReplayScenario<DebugCommand> {
+): ReplayScenario<ScenarioCommand> {
   let ids = new Map<string, EntityId>();
   let tags = new Map<string, readonly string[]>();
+  let player: EntityId | undefined;
   const entity = (name: string): EntityId => {
     const found = ids.get(name);
     if (found === undefined) throw new Error(`scenario "${scenario.id}": no spawn "${name}"`);
     return found;
   };
   const place = (
-    world: World<DebugCommand>,
+    world: World<ScenarioCommand>,
     at: string | readonly [number, number, number],
   ): Vec3 => {
     if (typeof at !== 'string') return { x: at[0], y: at[1], z: at[2] };
@@ -90,7 +102,7 @@ export function comboReplayScenario(
     if ('spawn' in target) return [entity(target.spawn)];
     return [...tags].filter(([, t]) => t.includes(target.tag)).map(([name]) => entity(name));
   };
-  const read = (world: World<DebugCommand>, id: EntityId, reading: string): Reading => {
+  const read = (world: World<ScenarioCommand>, id: EntityId, reading: string): Reading => {
     if (reading === 'alive') return world.isAlive(id);
     if (!world.isAlive(id)) return 'gone';
     switch (reading) {
@@ -108,7 +120,7 @@ export function comboReplayScenario(
         ) as Reading;
     }
   };
-  const check = (world: World<DebugCommand>, outcome: ScenarioOutcome): void => {
+  const check = (world: World<ScenarioCommand>, outcome: ScenarioOutcome): void => {
     const found = targets(outcome);
     const readings = found.map((id) => read(world, id, outcome.reading));
     const holds = readings.map((r) => COMPARE[outcome.op](r, outcome.value));
@@ -121,8 +133,8 @@ export function comboReplayScenario(
         `The player should see: ${outcome.sees}`,
     );
   };
-  const commandsAt = (world: World<DebugCommand>, tick: number): DebugCommand[] => {
-    const out: DebugCommand[] = [];
+  const commandsAt = (world: World<ScenarioCommand>, tick: number): ScenarioCommand[] => {
+    const out: ScenarioCommand[] = [];
     if (tick === 0) {
       for (const s of scenario.setup.properties) {
         out.push(propertyCommand(entity(s.target), s.property, s.value));
@@ -135,6 +147,12 @@ export function comboReplayScenario(
       } else if ('blast' in input) {
         const b = input.blast;
         out.push(blastCommand(place(world, b.at), b.radius, b.intensity));
+      } else if ('cast' in input) {
+        if (player === undefined) throw new Error(`scenario "${scenario.id}": no player to cast`);
+        out.push({ type: 'cast', caster: player, spell: input.cast.spell });
+      } else if ('stand' in input) {
+        if (player === undefined) throw new Error(`scenario "${scenario.id}": no player to move`);
+        out.push(teleportCommand(player, place(world, input.stand)));
       } else {
         out.push(propertyCommand(entity(input.set.target), input.set.property, input.set.value));
       }
@@ -147,7 +165,7 @@ export function comboReplayScenario(
     ticks: scenario.ticks,
     command: commandSchema,
     create: (options) => {
-      const game = createGameWorld<DebugCommand>(rapier, {
+      const game = createGameWorld<ScenarioCommand>(rapier, {
         seed: options.seed,
         hz: options.hz,
         scene: scenario.scene,
@@ -155,6 +173,16 @@ export function comboReplayScenario(
       });
       ids = new Map(game.scene.spawns.map(({ entity: id, spawn }) => [spawn.id, id]));
       tags = new Map(game.scene.spawns.map(({ spawn }) => [spawn.id, spawn.tags]));
+      player = game.player;
+      const { caster } = scenario.setup;
+      if (caster !== undefined) {
+        const sim = game.world as unknown as World<never>;
+        const pool = manaOf(sim, game.player)?.profile;
+        if (caster.mana !== undefined && pool !== undefined) {
+          giveMana(sim, game.player, { ...pool, max: caster.mana });
+        }
+        for (const spell of caster.spells) learnSpell(sim, game.player, spell);
+      }
       return game.world;
     },
     drive: ({ tick, world }) => {
