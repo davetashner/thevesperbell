@@ -1,0 +1,15 @@
+{
+  "$schema": "../insight-rule.schema.json",
+  "id": "rime-brittle",
+  "title": "Rime makes wood brittle",
+  "text": "Dry timber shrugs at frost. Soaked timber does not: the water in it turns to glass, and glass breaks. Soak it first, then chill it, and a single knock will do the rest.",
+  "trigger": {
+    "stimulus": "cold",
+    "target": [
+      { "property": "wetness", "atLeast": 0.5 },
+      { "property": "flammable", "is": true }
+    ],
+    "change": { "property": "frozen", "to": true }
+  },
+  "grants": { "kind": "variant", "id": "frost-brittle" }
+}

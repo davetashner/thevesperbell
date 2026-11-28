@@ -6,6 +6,7 @@
 
 import {
   CapabilitiesComponent,
+  InsightsComponent,
   DispositionComponent,
   NavRouteComponent,
   PlayerClassComponent,
@@ -48,6 +49,7 @@ export const ON_DEMAND_COMPONENTS = Object.freeze([
   PuzzleStateComponent,
   PuzzleCriticalComponent,
   DispositionComponent,
+  InsightsComponent,
 ]);
 
 /** What the game's sections need from the running build. */
