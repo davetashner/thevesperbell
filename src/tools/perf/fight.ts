@@ -71,15 +71,15 @@ export class FightScript {
       out.push({ type: 'cast', caster: this.caster, spell: 'thunderclap' });
     }
     if (tick % this.emberPeriod === 0) {
-      const at = this.aims[(tick / this.emberPeriod) % this.aims.length];
-      if (at !== undefined) {
-        out.push({
-          type: 'cast',
-          caster: this.caster,
-          spell: 'ember',
-          aim: { x: at.x - this.from.x, y: 0.4, z: at.z - this.from.z },
-        });
-      }
+      // Total lookup (the index is always in range: the list is non-empty, checked above).
+      const index = (tick / this.emberPeriod) % this.aims.length;
+      const at = this.aims.reduce((pick, aim, i) => (i === index ? aim : pick), this.from);
+      out.push({
+        type: 'cast',
+        caster: this.caster,
+        spell: 'ember',
+        aim: { x: at.x - this.from.x, y: 0.4, z: at.z - this.from.z },
+      });
     }
     return out;
   }

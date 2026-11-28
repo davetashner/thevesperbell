@@ -20,7 +20,10 @@ import { createGameWorld } from '@tools/replay/testbed-player-scenario';
 import { FIGHT_SCENE, prepareFight, sceneFight } from '@tools/perf/fight';
 
 const HZ = 60;
+// 21 s: past the first Thunderclap (6 s) with the creatures in melee, which is the part that must replay.
 const TICKS = 21 * HZ;
+// A whole scene stepped three times: 15 s unloaded, 80 s on a loaded runner under coverage.
+const SUITE_TIMEOUT_MS = 240_000;
 
 const command = z.object({
   type: z.literal('cast'),
@@ -55,44 +58,52 @@ const scenario: ReplayScenario<CastCommand> = {
 };
 
 describe('perf-combat scripted fight (mw-e32.13)', () => {
-  it('AC-3: the scripted fight replays to identical state hashes, twice', ({ task }) => {
-    markExercised(task, 'scene', FIGHT_SCENE);
-    markExercised(task, 'spell', 'ember');
-    markExercised(task, 'spell', 'thunderclap');
-    const { fight } = fightGame(7);
-    const replay = recordScenario(scenario, {
-      seed: 7,
-      hz: HZ,
-      ticks: TICKS,
-      buildSha: 'test',
-      contentHash: 'test',
-      checkpointInterval: 60,
-      inputs: (tick) => fight.commandsFor(tick),
-    });
-    const first = playReplay(replay, scenario);
-    const second = playReplay(replay, scenario);
-    expect(first.status).toBe('passed');
-    expect(second.status).toBe('passed');
-    if (first.status !== 'passed' || second.status !== 'passed') return;
-    expect(first.finalHash).toBe(second.finalHash);
-    expect(first.finalHash).toBe(replay.finalHash);
-    expect(first.checkpoints).toBeGreaterThanOrEqual(TICKS / 60);
-  }, 120_000);
+  it(
+    'AC-3: the scripted fight replays to identical state hashes, twice',
+    ({ task }) => {
+      markExercised(task, 'scene', FIGHT_SCENE);
+      markExercised(task, 'spell', 'ember');
+      markExercised(task, 'spell', 'thunderclap');
+      const { fight } = fightGame(7);
+      const replay = recordScenario(scenario, {
+        seed: 7,
+        hz: HZ,
+        ticks: TICKS,
+        buildSha: 'test',
+        contentHash: 'test',
+        checkpointInterval: 60,
+        inputs: (tick) => fight.commandsFor(tick),
+      });
+      const first = playReplay(replay, scenario);
+      const second = playReplay(replay, scenario);
+      expect(first.status).toBe('passed');
+      expect(second.status).toBe('passed');
+      if (first.status !== 'passed' || second.status !== 'passed') return;
+      expect(first.finalHash).toBe(second.finalHash);
+      expect(first.finalHash).toBe(replay.finalHash);
+      expect(first.checkpoints).toBeGreaterThanOrEqual(TICKS / 60);
+    },
+    SUITE_TIMEOUT_MS,
+  );
 
-  it('the hashes cover a real fight: twelve creatures, both spells cast, and the hash moves', () => {
-    const { game, fight } = fightGame(7);
-    const { world } = game;
-    expect(world.query(CreatureComponent).ids()).toHaveLength(12);
-    const casts: string[] = [];
-    world.events.on(SpellCast, (c) => casts.push(c.spell));
-    const hashes = new Set<string>();
-    for (let tick = 0; tick < TICKS; tick++) {
-      world.step([...fight.commandsFor(world.tick)]);
-      if (tick % 120 === 0) hashes.add(hashWorld(world));
-    }
-    expect(casts.filter((s) => s === 'ember').length).toBeGreaterThanOrEqual(10);
-    // The creatures reach the caster by the second Thunderclap and can stagger it out of the wind-up.
-    expect(casts.filter((s) => s === 'thunderclap').length).toBeGreaterThanOrEqual(1);
-    expect(hashes.size).toBe(Math.ceil(TICKS / 120));
-  }, 120_000);
+  it(
+    'the hashes cover a real fight: twelve creatures, both spells cast, and the hash moves',
+    () => {
+      const { game, fight } = fightGame(7);
+      const { world } = game;
+      expect(world.query(CreatureComponent).ids()).toHaveLength(12);
+      const casts: string[] = [];
+      world.events.on(SpellCast, (c) => casts.push(c.spell));
+      const hashes = new Set<string>();
+      for (let tick = 0; tick < TICKS; tick++) {
+        world.step([...fight.commandsFor(world.tick)]);
+        if (tick % 120 === 0) hashes.add(hashWorld(world));
+      }
+      expect(casts.filter((s) => s === 'ember').length).toBeGreaterThanOrEqual(10);
+      // The creatures reach the caster by the second Thunderclap and can stagger it out of the wind-up.
+      expect(casts.filter((s) => s === 'thunderclap').length).toBeGreaterThanOrEqual(1);
+      expect(hashes.size).toBe(Math.ceil(TICKS / 120));
+    },
+    SUITE_TIMEOUT_MS,
+  );
 });
