@@ -2,7 +2,8 @@
 // (runtime.ts: timeouts, transitions from the behaviour's table, AlertStateChanged on every move);
 // this file turns world events into what it reads:
 //
-// - Damage from an unseen source. A creature with a brain that takes a hit from anyone but the
+// - Damage from an unseen source. A creature with a brain that takes a hit from another entity (an
+//   instigator; environmental damage such as a torch has none and does not alert) but not the
 //   target it sees right now gets a `damaged-by-unseen` event (behaviours send it to Alerted, never
 //   Combat: content validation forbids that, since the attacker is unknown). It does not learn who
 //   shot it or from where: its last-known position becomes a guess `unseenAttackerM` metres back
@@ -47,9 +48,11 @@ export function installAlertTriggers(
   return world.events.on(DamageApplied, ({ target: agent, packet, died }) => {
     const brain = getIf(world, agent, BrainComponent);
     if (brain === undefined || died) return;
+    // Only a creature's blow is an unseen attacker: a torch, fall or trap has no instigator, and
+    // nobody hurts itself into an alert (mw-e11.27).
+    if (packet.instigator === null || packet.instigator === agent) return;
     const board = brain.blackboard;
-    const seen =
-      board.targetVisible && packet.instigator !== null && packet.instigator === board.target;
+    const seen = board.targetVisible && packet.instigator === board.target;
     if (seen) return;
     queueAiEvent(world, agent, 'damaged-by-unseen');
     const here = getIf(world, agent, PlacementComponent);

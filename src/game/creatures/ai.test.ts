@@ -7,6 +7,10 @@ import {
   FakeSightWorld,
   MINUTE_FACT,
   giveBrain,
+  giveCombatant,
+  BrainComponent,
+  DamageApplied,
+  DamageModel,
   NavRouteComponent,
   placeEntity,
   placeRope,
@@ -62,6 +66,48 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
     expect(port?.(world)).toBe(13.5);
     world.facts.set(MINUTE_FACT, 22 * 60);
     expect(port?.(world)).toBe(22);
+  });
+
+  it('mw-e11.27 AC-1: a creature hit by an attacker it cannot see is alerted in a world the game installs', () => {
+    const { world } = aiWorld();
+    const guard = world.spawn();
+    placeEntity(world, guard, { x: 0, y: 0, z: 0 });
+    giveBrain(world, guard, { behaviour: 'forgotten' });
+    giveCombatant(world, guard, { health: 50 });
+    new DamageModel().apply(world, guard, { amounts: { pierce: 1 }, instigator: world.spawn() });
+    world.step();
+    expect(world.get(guard, BrainComponent)?.events).toContain('damaged-by-unseen');
+    // A torch (no instigator) does not alert.
+    const other = world.spawn();
+    giveBrain(world, other, { behaviour: 'forgotten' });
+    giveCombatant(world, other, { health: 50 });
+    new DamageModel().apply(world, other, { amounts: { fire: 1 }, instigator: null });
+    world.step();
+    expect(world.get(other, BrainComponent)?.events).not.toContain('damaged-by-unseen');
+  });
+
+  it('mw-e11.27 AC-2: the alert triggers are installed once per world, and a rebuilt world gets its own', () => {
+    const listeners = (world: World<never>) => {
+      let n = 0;
+      const on = world.events.on.bind(world.events);
+      world.events.on = (type: unknown, fn: never) => {
+        if (type === DamageApplied) n++;
+        return on(type as never, fn);
+      };
+      return () => n;
+    };
+    for (let rebuild = 0; rebuild < 2; rebuild++) {
+      const world = registerCreatureComponents(new World<never>({ seed: 1, hz: 60 }));
+      const count = listeners(world);
+      installCreatureAi(world, new Map(), {
+        content,
+        player: undefined,
+        light: { levelAt: () => 1 },
+        sight: new FakeSightWorld(),
+        navigation: straightLineNavigation,
+      });
+      expect(count()).toBe(1);
+    }
   });
 
   it('awareness resolves only the player’s source to a target', () => {
