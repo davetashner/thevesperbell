@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- A creature hit by an arrow or blow from someone it cannot see is now alerted and hunts toward the shot, instead of carrying on as if nothing happened. [mw-e11.27]
 - The Bridge Watch in Briar Glen now patrols: one day guard walks a loop of the lane, the night guard walks it end to end and back, and the other day guard watches from the bridge-end post; they walk over to look at unexplained noises, then return to their rounds, and keep walking past a traveller in plain sight. [mw-e09.24]
 - Chandeliers and the supply tunnel's hanging roof section now shake loose from their ropes when a Thunderclap lands near them, but not from walking, sword blows or stray arrows. [mw-e08.26]
 - Added a debug combat stress room (`?scene=perf-combat`): twelve Forgotten, thirty props and a scripted fight of Ember and Thunderclap, for measuring frame time in the heaviest moment of play. [mw-e32.13]
