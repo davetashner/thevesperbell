@@ -93,6 +93,39 @@ test('perf-baseline: software-rendered frame time and long tasks that are not fr
   });
 });
 
+test('perf-combat: software-rendered frame time in the scripted fight, recorded for the comparison with main', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout((FRAME_CAP_S + 120) * 1_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const sample = await sampleFrames(page, {
+    scene: 'perf-combat',
+    capS: FRAME_CAP_S,
+    minSamples: 300,
+    viewport: '1280×720 @1x',
+  });
+  console.log(
+    `[perf] perf-combat ${String(sample.run.frame.count)} frames on ${sample.run.renderer}: ` +
+      `p50 ${sample.run.frame.p50.toFixed(2)} / p95 ${sample.run.frame.p95.toFixed(2)} ms`,
+  );
+  console.log(describeLongTasks('perf-combat sampling', sample.longTasks));
+  // Like perf-baseline: no absolute frame budget on GPU-less runners (the mw-e32.13 budgets are
+  // reference mode); the frame times and long tasks are recorded for the report.
+  await enforce(testInfo, 'ci', {
+    browser: browserName(page),
+    frames: sample.run,
+    measurements: [
+      ...frameMeasurements(sample),
+      { metric: 'longTasksOver200ms', value: sample.longTasks.over200, scene: 'perf-combat' },
+      {
+        metric: 'nonFrameLongTasksOver200ms',
+        value: sample.longTasks.nonFrameOver200,
+        scene: 'perf-combat',
+      },
+    ],
+  });
+});
+
 test('AC-4: JS heap and long tasks over 5 minutes idle in the testbed', async ({
   page,
 }, testInfo) => {
