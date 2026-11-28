@@ -175,7 +175,9 @@ function aoe(options: SpellShapeOptions, scan: BodyScan) {
       }
     };
 
-    const hits: DeliveryHit[] = [{ target: null, point: centre }];
+    const hits: DeliveryHit[] = [
+      needsAim ? { target: null, point: centre, facing: flat } : { target: null, point: centre },
+    ];
     for (const other of scan.all(world)) {
       if (other.id === request.caster) continue;
       const m = magnitude(other.at);

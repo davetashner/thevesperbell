@@ -166,7 +166,6 @@ describe('new spell shapes drawn from sim events, headless (mw-e06.26)', () => {
       player: base.player,
       spells: (id) => SPELLS[id],
       resolve: () => BLOCK,
-      facing: () => ({ x: 1, y: 0, z: 0 }),
     });
     const hit = (spell: string, point: Vec3) => {
       events.emit(SpellHit, {
@@ -176,6 +175,7 @@ describe('new spell shapes drawn from sim events, headless (mw-e06.26)', () => {
         delivery: 3,
         target: null,
         point,
+        facing: { x: 1, y: 0, z: 0 },
       });
       events.flush();
     };
@@ -187,7 +187,7 @@ describe('new spell shapes drawn from sim events, headless (mw-e06.26)', () => {
     return new Box3().setFromObject(object).getSize(new Vector3());
   };
 
-  it('AC-2: a frost cone is drawn 6 m long, 60 degrees wide, pointing where the caster faces', () => {
+  it('AC-2: a frost cone is drawn 6 m long, 60 degrees wide, pointing where the hit says it was aimed', () => {
     const { scene, view, hit } = shapes();
     hit('frost', { x: 2, y: 0, z: 2 });
     const [cone] = named(scene, 'spell:cone') as Mesh[];

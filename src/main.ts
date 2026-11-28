@@ -1314,12 +1314,6 @@ function startRenderer(
       player: spellPlayer,
       spells: (id) => spellsById.get(id),
       resolve: (spell) => spellLibrary.resolve(spell.vfx),
-      // Only the player's facing is known to the view: it is the camera's heading.
-      facing: (caster) => {
-        if (caster !== player?.entity) return undefined;
-        const q = camera.quaternion;
-        return { x: -2 * (q.x * q.z + q.w * q.y), y: 0, z: -(1 - 2 * (q.x * q.x + q.y * q.y)) };
-      },
     });
     scope.onDispose(() => {
       shapeVfx.dispose();
