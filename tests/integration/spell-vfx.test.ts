@@ -4,11 +4,23 @@
 import { Box3, Scene, Vector3, type Mesh, type Object3D, type WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { loadGameContent } from '@content/game-content';
-import { SpellVfxLibrary, SpellVfxPlayer } from '@game/spell-vfx/index';
+import { ShapeVfxDirector, SpellVfxLibrary, SpellVfxPlayer } from '@game/spell-vfx/index';
 import { VfxSystem } from '@game/vfx/index';
 import { MagicMaterials } from '@render/magic-materials/index';
 import { SpellVfxView } from '@render/spell-vfx/index';
-import type { EntityId, Vec3 } from '@sim/index';
+import {
+  EventBus,
+  SpellBeamTraced,
+  SpellCast,
+  SpellHit,
+  SpellVolumeExpired,
+  SpellVolumeSpawned,
+  SpellVolumeTicked,
+  type EntityId,
+  type Vec3,
+} from '@sim/index';
+import type { SpellEntry } from '@content/index';
+import { PULSE_DEPTH } from '@render/spell-vfx/rules';
 
 const content = loadGameContent();
 const library = new SpellVfxLibrary(content.all('spell-vfx-template'), content.all('vfx-effect'));
@@ -135,5 +147,157 @@ describe('spell VFX slots, headless (mw-e29.10)', () => {
     places.set(CASTER, { x: 0, y: 1, z: 0 });
     player.beam(BLOCK, { entity: CASTER }, { position: { x: 0, y: 1, z: 0 } });
     expect(named(scene, 'spell:beam')[0]?.visible).toBe(false);
+  });
+});
+
+describe('new spell shapes drawn from sim events, headless (mw-e06.26)', () => {
+  const entry = (delivery: unknown): SpellEntry => ({ id: 's', delivery }) as unknown as SpellEntry;
+  const SPELLS: Record<string, SpellEntry> = {
+    nova: entry({ kind: 'aoe', shape: { kind: 'sphere', radius: 4 } }),
+    frost: entry({ kind: 'aoe', shape: { kind: 'cone', length: 6, angle: 60 } }),
+    ray: entry({ kind: 'beam' }),
+  };
+
+  function shapes(reducedMotion = false) {
+    const base = stage(reducedMotion);
+    const events = new EventBus();
+    const director = new ShapeVfxDirector({
+      events,
+      player: base.player,
+      spells: (id) => SPELLS[id],
+      resolve: () => BLOCK,
+    });
+    const hit = (spell: string, point: Vec3) => {
+      events.emit(SpellHit, {
+        tick: 1,
+        caster: CASTER,
+        spell,
+        delivery: 3,
+        target: null,
+        point,
+        facing: { x: 1, y: 0, z: 0 },
+      });
+      events.flush();
+    };
+    return { ...base, events, director, hit };
+  }
+
+  const sizeOf = (object: Object3D): Vector3 => {
+    object.updateMatrixWorld(true);
+    return new Box3().setFromObject(object).getSize(new Vector3());
+  };
+
+  it('AC-2: a frost cone is drawn 6 m long, 60 degrees wide, pointing where the hit says it was aimed', () => {
+    const { scene, view, hit } = shapes();
+    hit('frost', { x: 2, y: 0, z: 2 });
+    const [cone] = named(scene, 'spell:cone') as Mesh[];
+    if (cone === undefined) throw new Error('no cone was drawn');
+    view.update(1); // grown
+    const size = sizeOf(cone);
+    expect(size.x).toBeCloseTo(6, 5); // the reach, along +x
+    expect(size.z).toBeCloseTo(2 * 6 * Math.sin(Math.PI / 6), 1); // the chord of a 60 degree arc
+    expect(size.y).toBeCloseTo(0, 6);
+    const middle = new Box3().setFromObject(cone).getCenter(new Vector3());
+    expect(middle.x).toBeGreaterThan(2); // opens away from the apex, toward +x
+    expect(middle.z).toBeCloseTo(2, 5);
+  });
+
+  it('AC-3: a beam bouncing twice is drawn as three runs and all close after its hold', () => {
+    const { scene, view, events, director } = shapes();
+    const at = (x: number, z: number): Vec3 => ({ x, y: 1.2, z });
+    const white = { x: 1, y: 1, z: 1 };
+    const run = (from: Vec3, to: Vec3) => ({ from, to, intensity: 1, colour: white });
+    events.emit(SpellBeamTraced, {
+      tick: 1,
+      caster: CASTER,
+      delivery: 11,
+      width: 0.1,
+      segments: [run(at(0, 0), at(0, -6)), run(at(0, -6), at(4, -6)), run(at(4, -6), at(4, 0))],
+      end: 'range',
+      bounces: 2,
+    });
+    events.emit(SpellCast, {
+      tick: 1,
+      caster: CASTER,
+      spell: 'ray',
+      source: 'known',
+      delivery: 11,
+      deliveryKind: 'beam',
+    });
+    events.flush();
+    expect(named(scene, 'spell:beam')).toHaveLength(3);
+    expect(view.drawn.beams).toBe(3);
+    director.update(1);
+    expect(view.drawn.beams).toBe(0);
+    expect(named(scene, 'spell:beam')).toEqual([]);
+  });
+
+  it('AC-4: a volume ring lingers at its radius, dips once per tick and closes on expiry', () => {
+    const { scene, view, events, director, hit } = shapes();
+    hit('nova', { x: 0, y: 0, z: 0 });
+    director.update(10); // the instant ring is done
+    events.emit(SpellVolumeSpawned, {
+      tick: 1,
+      volume: 40,
+      caster: CASTER,
+      element: 'heat',
+      shape: { kind: 'sphere', center: { x: 5, y: 0, z: 5 }, radius: 3 },
+    });
+    events.flush();
+    const [ring] = named(scene, 'magic:rune-decal');
+    if (ring === undefined) throw new Error('no ring was drawn');
+    view.update(1);
+    expect(sizeOf(ring).x).toBeCloseTo(6, 5);
+    events.emit(SpellVolumeTicked, { tick: 2, volume: 40, caster: CASTER });
+    events.flush();
+    view.update(0); // takes the dip at once
+    expect(sizeOf(ring).x).toBeCloseTo(6 * (1 - PULSE_DEPTH), 5); // inward only
+    view.update(1);
+    expect(sizeOf(ring).x).toBeCloseTo(6, 5); // settled back, never past its radius
+    events.emit(SpellVolumeExpired, { tick: 9, volume: 40, caster: CASTER });
+    events.flush();
+    expect(view.drawn.rings).toBe(0);
+  });
+
+  it('AC-5: in reduced motion the volume ring is full size at once and never dips', () => {
+    const { scene, view, events, director, hit } = shapes(true);
+    hit('nova', { x: 0, y: 0, z: 0 });
+    director.update(10);
+    events.emit(SpellVolumeSpawned, {
+      tick: 1,
+      volume: 40,
+      caster: CASTER,
+      element: 'heat',
+      shape: { kind: 'sphere', center: { x: 0, y: 0, z: 0 }, radius: 3 },
+    });
+    events.emit(SpellVolumeTicked, { tick: 2, volume: 40, caster: CASTER });
+    events.flush();
+    const [ring] = named(scene, 'magic:rune-decal');
+    if (ring === undefined) throw new Error('no ring was drawn');
+    expect(sizeOf(ring).x).toBeCloseTo(6, 5);
+    view.update(0);
+    expect(sizeOf(ring).x).toBeCloseTo(6, 5);
+  });
+
+  it('AC-6: disposing mid-flight (an area swap) frees every drawing, and later events draw nothing', () => {
+    const { scene, view, events, director, hit } = shapes();
+    hit('nova', { x: 0, y: 0, z: 0 });
+    hit('frost', { x: 0, y: 0, z: 0 });
+    events.emit(SpellVolumeSpawned, {
+      tick: 1,
+      volume: 41,
+      caster: CASTER,
+      element: 'heat',
+      shape: { kind: 'sphere', center: { x: 0, y: 0, z: 0 }, radius: 2 },
+    });
+    events.flush();
+    expect(view.drawn.rings).toBe(3);
+    director.dispose();
+    view.dispose();
+    expect(view.drawn).toEqual({ rings: 0, beams: 0 });
+    expect(named(scene, 'magic:rune-decal')).toEqual([]);
+    expect(named(scene, 'spell:cone')).toEqual([]);
+    hit('nova', { x: 0, y: 0, z: 0 });
+    expect(view.drawn.rings).toBe(0);
   });
 });

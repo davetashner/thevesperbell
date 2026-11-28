@@ -28,6 +28,7 @@ import { PlacementComponent } from '../stimulus/placement';
 import type { Vec3 } from '../stimulus/shapes';
 import { entitySource, perceived, type Percept, type PerceptionReport } from './percept';
 import {
+  HEARING_LOSS_DB,
   PerceptionAgentComponent,
   perceptionBudgetUnits,
   perceptionSystem,
@@ -488,6 +489,43 @@ describe('perception: hearing (mw-e11.5)', () => {
     expect(world.get(guard, NoiseListenerComponent)).toBeUndefined();
     step(1);
     expect(world.get(guard, NoiseListenerComponent)).toBeUndefined();
+  });
+
+  it('mw-e08.8: hearing loss narrows an agent’s range and raises its threshold, so it misses what it would hear', () => {
+    const scale = { value: 1 };
+    const heard: number[] = [];
+    const s = setup({
+      trace: { heard: (_, h) => heard.push(h.level) },
+      hearingScale: () => scale.value,
+    });
+    installNoisePropagation(s.world, { graph: GRAPH });
+    const guard = addAgent(s.world, HUMANOID, LISTENER);
+    s.step(1);
+    expect(s.world.get(guard, NoiseListenerComponent)).toEqual(HEARING);
+    // A quarter of its hearing: a quarter of the range, 45 dB deafer.
+    scale.value = 0.25;
+    s.step(1);
+    expect(s.world.get(guard, NoiseListenerComponent)).toEqual({
+      thresholdDb: HEARING.thresholdDb + 0.75 * HEARING_LOSS_DB,
+      range: HEARING.range * 0.25,
+    });
+    // The same noise, heard at full hearing and not at a quarter of it (10 m is past 25 × 0.25 m).
+    const noise = { position: SOURCE, loudness: 100, kind: 'spell', source: null } as const;
+    emitNoise(s.world, noise);
+    s.step();
+    expect(heard).toEqual([]);
+    scale.value = 1;
+    s.step(1);
+    emitNoise(s.world, noise);
+    s.step();
+    expect(heard).toHaveLength(1);
+    // No hearing left: nothing is heard however loud, and a scale out of range is clamped.
+    scale.value = -3;
+    s.step(1);
+    expect(s.world.get(guard, NoiseListenerComponent)).toEqual({
+      thresholdDb: HEARING.thresholdDb + HEARING_LOSS_DB,
+      range: 0,
+    });
   });
 
   it('an agent hears only once perception has set it up', () => {

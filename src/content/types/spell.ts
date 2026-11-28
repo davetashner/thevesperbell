@@ -292,6 +292,11 @@ const opSchemas = [
         .nonnegative()
         .describe('Amount per second at full falloff, in the element’s unit.'),
       duration: positiveSeconds.describe('Seconds the volume lasts.'),
+      tickInterval: positiveSeconds
+        .optional()
+        .describe(
+          'Seconds between applications (each carries intensity × tickInterval); absent = every sim tick. A 3 s volume with a 0.5 s interval ticks exactly 6 times.',
+        ),
       falloff,
       gas: contentId.optional().describe('Gas type id; required for (and only for) element "gas".'),
     })
@@ -419,9 +424,19 @@ const deliverySchema = z
           lineOfSight: z
             .boolean()
             .default(false)
-            .describe('Only targets with line of sight to the centre are affected.'),
+            .describe(
+              'Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked.',
+            ),
+          falloff: z
+            .enum(['linear', 'none'])
+            .default('none')
+            .describe(
+              'Magnitude by distance from the centre (sphere, decal), the apex (cone) or the axis (line): linear is 100% at the centre and 0% at the rim; none is 100% throughout.',
+            ),
         })
-        .describe('An instant area of effect (e06.7); persistent areas are spawnVolume ops.'),
+        .describe(
+          'An instant area of effect (e06.7): the effects apply to every creature and thing the shape selects, scaled by falloff; persistent areas are spawnVolume ops.',
+        ),
       z
         .strictObject({
           kind: z.literal('beam'),

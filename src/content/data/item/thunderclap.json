@@ -1,0 +1,28 @@
+{
+  "$schema": "../item.schema.json",
+  "id": "thunderclap",
+  "category": "book",
+  "name": "Thunderclap: The Struck Hour",
+  "description": "A slim folio bound in slate-grey cloth, its cover scorched in a ring around a single clenched fist. The margins are full of broken glass drawn in pen.",
+  "notes": "The tome that teaches the Thunderclap spell (mw-e08.8). Item id equals the spell id so the cover art id is ui-book-cover-thunderclap. Licensed storm magic, uncommon. Study time is 90 minutes: longer than the first-step tomes because the spell is a tier 2 area effect. Base value 260 sits above the Blink tome (220): it is louder and rougher, but not tooUseful.",
+  "icon": "icon-item-thunderclap-01",
+  "value": 260,
+  "weightClass": "light",
+  "book": {
+    "title": "Thunderclap: The Struck Hour",
+    "author": "Ysolde Marrow",
+    "kind": "tome",
+    "school": "storm",
+    "teaches": { "kind": "spell", "spell": "thunderclap" },
+    "pages": [
+      { "textKey": "book.thunderclap.page-1" },
+      { "textKey": "book.thunderclap.page-2" },
+      { "textKey": "book.thunderclap.page-3" }
+    ],
+    "language": "common",
+    "comprehensionDifficulty": 0.4,
+    "studyMinutes": 90,
+    "legality": "licensed",
+    "rarity": "uncommon"
+  }
+}

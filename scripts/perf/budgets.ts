@@ -54,6 +54,7 @@ export const PERF_METRICS = {
   /** Frame interval percentiles in a scene, ms. */
   frameP50Ms: 'ms',
   frameP95Ms: 'ms',
+  frameP99Ms: 'ms',
 } as const;
 
 export type PerfMetric = keyof typeof PERF_METRICS;

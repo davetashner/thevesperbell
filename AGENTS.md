@@ -63,6 +63,7 @@ The repo is developed on the owner's laptop (10 cores), which they use during th
   - formatting: `pnpm format:check` before pushing (cheap; CI's lint job runs it and `lint:changed` does not)
   - `pnpm prechecks` before pushing (sign-off, no `.beads/` edits, CHANGELOG, prettier, stale content outputs, shard table; `--body <file>` also checks `Closes` ids)
   - tests: `pnpm vitest run <the test files you touched>`, not `pnpm test` / `pnpm test:coverage`
+  - coverage: before pushing, measure every `src/` or `scripts/` file you changed with `pnpm vitest run --coverage.enabled --coverage.reporter=text --coverage.include=<file>…` over its unit tests and the integration tests that exercise it. CI fails `src/sim`, `scripts/` and glue/tools files below 100% branches; a file missing from the text report is fully covered (three PRs on 2026-11-28 lost a CI round to this).
   - e2e: `E2E_PORT=<free port> pnpm e2e <the specs you touched>`, never the whole suite
   - no `pnpm perf`, `pnpm bench`, `pnpm content:coverage` or repeated `pnpm build`; CI runs them
   - `pnpm world:validate`, `pnpm nav:check` and `pnpm nav:bake` for the scenes you changed are light and fine

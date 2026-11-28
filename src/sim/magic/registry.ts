@@ -123,6 +123,13 @@ export interface DeliveryContext<K extends SpellDeliveryKind = SpellDeliveryKind
 export interface DeliveryHit {
   readonly target: EntityId | null;
   readonly point: Vec3;
+  /** Share of full strength the hit lands with, 0..1 (an area's falloff); absent = 1. */
+  readonly magnitude?: number;
+  /**
+   * The horizontal unit direction a cone or wall was aimed along, the one it judged targets by;
+   * only on an aoe cone or line's point hit (render draws the sector or strip facing it).
+   */
+  readonly facing?: Vec3;
 }
 
 /**

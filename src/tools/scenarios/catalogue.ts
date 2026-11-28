@@ -20,6 +20,10 @@ function describeInput(input: ScenarioInput): string {
     const b = input.blast;
     return `${when}: force blast of ${String(b.intensity)} at ${at(b.at)} (radius ${String(b.radius)} m)`;
   }
+  if ('cast' in input) {
+    return `${when}: the player casts ${input.cast.spell}`;
+  }
+  if ('stand' in input) return `${when}: the player stands at ${at(input.stand)}`;
   return `${when}: set ${input.set.property} of ${input.set.target} to ${String(input.set.value)}`;
 }
 
@@ -65,6 +69,11 @@ export function renderCatalogue(scenarios: readonly Scenario[]): string {
       ...s.setup.properties.map(
         (p) => `- before the first tick: ${p.property} of ${p.target} is ${String(p.value)}`,
       ),
+      ...(s.setup.caster === undefined
+        ? []
+        : [
+            `- the player knows ${s.setup.caster.spells.join(', ')} and has ${String(s.setup.caster.mana ?? 'their usual')} mana`,
+          ]),
       '',
       'Inputs:',
       ...s.inputs.map((i) => `- ${describeInput(i)}`),

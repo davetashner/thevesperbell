@@ -101,6 +101,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `delivery.onExpire[].element` | `"heat"` \| `"cold"` \| `"water"` \| `"charge"` \| `"force"` \| `"gas"` \| `"light"` \| `"blunt"` \| `"slash"` \| `"pierce"` | required | Stimulus element the volume emits while it lasts. |
 | `delivery.onExpire[].intensity` | number ≥ 0 | required | Amount per second at full falloff, in the element’s unit. |
 | `delivery.onExpire[].duration` | number > 0 | required | Seconds the volume lasts. |
+| `delivery.onExpire[].tickInterval` | number > 0 | — | Seconds between applications (each carries intensity × tickInterval); absent = every sim tick. A 3 s volume with a 0.5 s interval ticks exactly 6 times. |
 | `delivery.onExpire[].op` | `"light"` | required |  |
 | `delivery.onExpire[].intensity` | number > 0 | required | Light output (a torch is about 100). |
 | `delivery.onExpire[].radius` | number > 0 | required | Reach, metres. |
@@ -124,7 +125,8 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `delivery.shape.radius` | number > 0 | required | Radius of the ground patch, metres. |
 | `delivery.origin` | `"caster"` \| `"aim"` | `"caster"` | Centred on the caster or the aim point. |
 | `delivery.range` | number ≥ 0 | `0` | Farthest aim point from the caster, metres (0 for caster-centred areas). |
-| `delivery.lineOfSight` | boolean | `false` | Only targets with line of sight to the centre are affected. |
+| `delivery.lineOfSight` | boolean | `false` | Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked. |
+| `delivery.falloff` | `"linear"` \| `"none"` | `"none"` | Magnitude by distance from the centre (sphere, decal), the apex (cone) or the axis (line): linear is 100% at the centre and 0% at the rim; none is 100% throughout. |
 | `delivery.kind` | `"beam"` | required |  |
 | `delivery.length` | number > 0 | required | Beam reach, metres. |
 | `delivery.width` | number > 0 | required | Beam width, metres. |
@@ -200,6 +202,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `effects[].element` | `"heat"` \| `"cold"` \| `"water"` \| `"charge"` \| `"force"` \| `"gas"` \| `"light"` \| `"blunt"` \| `"slash"` \| `"pierce"` | required | Stimulus element the volume emits while it lasts. |
 | `effects[].intensity` | number ≥ 0 | required | Amount per second at full falloff, in the element’s unit. |
 | `effects[].duration` | number > 0 | required | Seconds the volume lasts. |
+| `effects[].tickInterval` | number > 0 | — | Seconds between applications (each carries intensity × tickInterval); absent = every sim tick. A 3 s volume with a 0.5 s interval ticks exactly 6 times. |
 | `effects[].op` | `"light"` | required |  |
 | `effects[].intensity` | number > 0 | required | Light output (a torch is about 100). |
 | `effects[].radius` | number > 0 | required | Reach, metres. |

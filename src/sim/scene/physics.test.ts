@@ -94,6 +94,13 @@ describe('scene physics (mw-e03.39)', () => {
     expect(rested?.position.y).toBeCloseTo(0.3, 2); // on the floor, whose top is at y = 0
   });
 
+  it('AC-1: a prop body may carry an unstable threshold, which becomes the world property (mw-e08.26)', () => {
+    const loose = setup(() => ({ ...CRATE, unstable: 60 }));
+    expect(readProperty(loose.world, crateOf(loose), 'unstable')).toBe(60);
+    const plain = setup();
+    expect(readProperty(plain.world, crateOf(plain), 'unstable')).toBeGreaterThan(1e5);
+  });
+
   it('AC-1: a prop body may override its material’s flammability; unmovable props stay put', () => {
     const damp = setup(() => ({ ...CRATE, flammable: false }));
     expect(readProperty(damp.world, crateOf(damp), 'flammable')).toBe(false);

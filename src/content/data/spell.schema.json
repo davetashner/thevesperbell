@@ -759,6 +759,11 @@
                         "exclusiveMinimum": 0,
                         "description": "Seconds the volume lasts."
                       },
+                      "tickInterval": {
+                        "description": "Seconds between applications (each carries intensity × tickInterval); absent = every sim tick. A 3 s volume with a 0.5 s interval ticks exactly 6 times.",
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
                       "falloff": {
                         "default": "linear",
                         "description": "Intensity falloff inside the shape (stimulus API): linear to the rim, or none.",
@@ -994,8 +999,17 @@
             },
             "lineOfSight": {
               "default": false,
-              "description": "Only targets with line of sight to the centre are affected.",
+              "description": "Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked.",
               "type": "boolean"
+            },
+            "falloff": {
+              "default": "none",
+              "description": "Magnitude by distance from the centre (sphere, decal), the apex (cone) or the axis (line): linear is 100% at the centre and 0% at the rim; none is 100% throughout.",
+              "type": "string",
+              "enum": [
+                "linear",
+                "none"
+              ]
             }
           },
           "required": [
@@ -1003,7 +1017,7 @@
             "shape"
           ],
           "additionalProperties": false,
-          "description": "An instant area of effect (e06.7); persistent areas are spawnVolume ops."
+          "description": "An instant area of effect (e06.7): the effects apply to every creature and thing the shape selects, scaled by falloff; persistent areas are spawnVolume ops."
         },
         {
           "type": "object",
@@ -1623,6 +1637,11 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "description": "Seconds the volume lasts."
+              },
+              "tickInterval": {
+                "description": "Seconds between applications (each carries intensity × tickInterval); absent = every sim tick. A 3 s volume with a 0.5 s interval ticks exactly 6 times.",
+                "type": "number",
+                "exclusiveMinimum": 0
               },
               "falloff": {
                 "default": "linear",

@@ -39,6 +39,7 @@ import {
   type FizzleStage,
 } from './events';
 import { builtInOps } from './ops';
+import { scaleEffect } from './scale';
 import { updateStatuses, type StatusLookup } from './statuses';
 import type { CastRequest, DeliveryHit, DeliveryRegistry, OpContext, OpRegistry } from './registry';
 
@@ -285,7 +286,12 @@ export class SpellPipeline {
   ): void {
     const base = { tick: world.tick, caster: state.caster, spell: spell.id, delivery };
     for (const hit of hits) {
-      world.events.emit(SpellHit, { ...base, target: hit.target, point: hit.point });
+      world.events.emit(SpellHit, {
+        ...base,
+        target: hit.target,
+        point: hit.point,
+        ...(hit.facing === undefined ? {} : { facing: hit.facing }),
+      });
       const ctx: OpContext = {
         world,
         caster: state.caster,
@@ -296,7 +302,7 @@ export class SpellPipeline {
         statuses: this.statuses,
       };
       effects.forEach((op, index) => {
-        const detail = this.ops.require(op.op)(ctx, op);
+        const detail = this.ops.require(op.op)(ctx, scaleEffect(op, hit.magnitude ?? 1));
         if (detail === undefined) return;
         world.events.emit(SpellEffectApplied, {
           ...base,

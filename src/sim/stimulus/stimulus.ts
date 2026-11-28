@@ -22,7 +22,7 @@
 //   integrate; a breakable's structure takes the shove too (mw-e03.11: a blast brings an old wall
 //   down). A force with a `maxWeight` (a shield bash's 60 kg, mw-e04.14) moves nothing heavier: such
 //   an entity resists — `ImpactResisted`, no impulse, and it is not among the stimulus's hits.
-// - blunt / slash / pierce [J]: impact energy on entities with `hp` or `fragile`, reported as hits
+// - blunt / slash / pierce [J]: impact energy on entities with `hp`, `fragile` or `unstable`, reported as hits
 //   for breakables to consume.
 // - gas [concentration], light [light units]: no entity targets; they act on the element field and
 //   light field, which read them from `stimulusResolved`.
@@ -308,8 +308,20 @@ function queueOf(world: World<never>): readonly [EntityId, StimulusQueue] {
 }
 
 /** Sort key: the canonical encoding as a string of code units 0–255, so `<` is byte order. */
-const contentKey = (entry: PendingStimulus): string =>
-  String.fromCharCode(...encodeCanonical(entry));
+const contentKey = (entry: PendingStimulus): string => {
+  let key = KEY_CACHE.get(entry);
+  if (key === undefined) {
+    key = String.fromCharCode(...encodeCanonical(entry));
+    KEY_CACHE.set(entry, key);
+  }
+  return key;
+};
+/**
+ * Keys by entry object: queue entries are never mutated (a change makes a new entry), and every
+ * `applyStimulus` re-sorts the whole queue, so without this each of a tick's n stimuli re-encoded
+ * the n already queued (volumes and beams queue dozens a tick).
+ */
+const KEY_CACHE = new WeakMap<PendingStimulus, string>();
 
 /** Canonical order: by tick applied, then by encoded content (identical entries are interchangeable). */
 function canonicalOrder(entries: readonly PendingStimulus[]): PendingStimulus[] {
@@ -357,7 +369,11 @@ function isTarget(world: World<never>, effect: TargetEffect, entity: EntityId): 
         readProperty(world, entity, 'weight') > 0
       );
     case 'impact':
-      return hasProperty(world, entity, 'hp') || hasProperty(world, entity, 'fragile');
+      return (
+        hasProperty(world, entity, 'hp') ||
+        hasProperty(world, entity, 'fragile') ||
+        hasProperty(world, entity, 'unstable')
+      );
   }
 }
 

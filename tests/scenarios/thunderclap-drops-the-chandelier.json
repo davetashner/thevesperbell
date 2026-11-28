@@ -1,0 +1,89 @@
+{
+  "id": "thunderclap-drops-the-chandelier",
+  "title": "A Thunderclap shakes the chandelier loose onto the plate",
+  "description": "You stand beside the pressure plate and cast Thunderclap. The shockwave is loud, and it rattles the chandelier on its rope: the rope itself holds, but the chandelier is shaken off it, falls, and the plate clicks down under its weight.",
+  "tags": ["storm", "force", "unstable", "rope", "weight", "plate", "noise"],
+  "scene": "chaos-room",
+  "setup": {
+    "props": "The chandelier's rope plus the plate directly under it. The chandelier is set loose by 60 J, as a hanging thing that sits precariously would be; the player knows Thunderclap and has the mana for it.",
+    "properties": [
+      {
+        "target": "combo-chandelier",
+        "property": "unstable",
+        "value": 60
+      }
+    ],
+    "caster": {
+      "spells": ["thunderclap"],
+      "mana": 100
+    }
+  },
+  "inputs": [
+    {
+      "tick": 5,
+      "stand": [7.2, 0.2, -2]
+    },
+    {
+      "tick": 20,
+      "cast": {
+        "spell": "thunderclap"
+      }
+    }
+  ],
+  "outcomes": [
+    {
+      "tick": 25,
+      "target": {
+        "spawn": "combo-chandelier"
+      },
+      "reading": "suspended",
+      "op": "eq",
+      "value": true,
+      "sees": "The chandelier still hangs while the spell is being cast."
+    },
+    {
+      "tick": 25,
+      "target": {
+        "spawn": "combo-plate-chandelier"
+      },
+      "reading": "plate.active",
+      "op": "eq",
+      "value": false,
+      "sees": "The plate is up while the chandelier hangs above it."
+    },
+    {
+      "tick": 400,
+      "target": {
+        "spawn": "combo-chandelier"
+      },
+      "reading": "suspended",
+      "op": "eq",
+      "value": false,
+      "sees": "The chandelier is shaken off its rope and falls."
+    },
+    {
+      "tick": 400,
+      "target": {
+        "spawn": "combo-rope"
+      },
+      "reading": "alive",
+      "op": "eq",
+      "value": true,
+      "sees": "The rope is not cut: the shock shook the chandelier off it, not the rope through."
+    },
+    {
+      "tick": 400,
+      "target": {
+        "spawn": "combo-plate-chandelier"
+      },
+      "reading": "plate.active",
+      "op": "eq",
+      "value": true,
+      "sees": "The plate is pressed down by the fallen chandelier."
+    }
+  ],
+  "ticks": 401,
+  "golden": {
+    "finalHash": "aff66421"
+  }
+}

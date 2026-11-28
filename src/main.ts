@@ -103,6 +103,7 @@ import { createServiceCatalog, SERVICES_SERVICE } from '@sim/services';
 import { SCENE_SERVICE } from '@sim/logic/travel-kinds';
 import type { ServiceDef } from '@content/types/service';
 import type { QuestDef } from '@content/types/quest';
+import { startRestUi } from '@game/rest/rest';
 import { startShopUi } from '@game/shop/shop-window';
 import { DUEL_BEHAVIOUR, startDuelUi } from '@game/duel/duel';
 import { ContestController } from '@game/contest/controller';
@@ -132,6 +133,7 @@ import {
 import { hintReadout, PuzzleWatch, sceneHost, startPuzzles } from '@game/puzzles/index';
 import { createCapabilityRegistry, createUnlockBook } from '@game/capabilities';
 import { createStudyRules } from '@game/items/book-study';
+import { BookReaderController } from '@game/items/book-reader';
 import { aimScroll, createScrollRules, type ScrollAim } from '@game/items/scroll-read';
 import {
   applyClass,
@@ -457,7 +459,7 @@ import {
 } from '@sim/index';
 import { installLatencyProbe } from '@tools/perf/latency-probe';
 import type { AnimDemo, ArrowDemo, SpellVfxDemo, VfxDemo } from '@tools/dev-kit';
-import { SpellVfxLibrary, SpellVfxPlayer } from '@game/spell-vfx/index';
+import { ShapeVfxDirector, SpellVfxLibrary, SpellVfxPlayer } from '@game/spell-vfx/index';
 import { SpellVfxView } from '@render/spell-vfx/index';
 import { SpellDemoFigures } from '@render/spell-vfx/demo';
 import {
@@ -1309,6 +1311,19 @@ function startRenderer(
       anchors: (entity, socket) => spellDemo?.anchor(entity, socket) ?? vfxAnchor(entity),
       surfaces: spellView,
     });
+    // Area, cone, beam and volume deliveries (mw-e06.26) drawn from their sim events. A crossing
+    // swaps this scene out, so it closes every drawing and stops listening with the page scope.
+    const spellsById = new Map(content.all('spell').map((spell) => [spell.id, spell] as const));
+    const shapeVfx = new ShapeVfxDirector({
+      events: world.events,
+      player: spellPlayer,
+      spells: (id) => spellsById.get(id),
+      resolve: (spell) => spellLibrary.resolve(spell.vfx),
+    });
+    scope.onDispose(() => {
+      shapeVfx.dispose();
+      spellView.dispose();
+    });
     let spellDemoFigures: SpellDemoFigures | undefined;
     let publishedSpellVfx = '';
     if (dev !== undefined && spellDemoSteps !== undefined) {
@@ -1701,6 +1716,7 @@ function startRenderer(
           if (json !== publishedSpellVfx) root.dataset['spellVfx'] = publishedSpellVfx = json;
         }
         spellPlayer.update(); // live beams follow their cast sockets; nothing with none alive
+        shapeVfx.update(Math.max(0, elapsedMs) / 1000); // hold timers of the shape drawings
         if (spellView.active) spellView.update(Math.max(0, elapsedMs) / 1000);
         elements.update(camera.position);
         gasClouds.update(elapsedMs / 1000, camera.position);
@@ -2182,6 +2198,18 @@ function startRenderer(
         const hero = player.entity;
         const spellbook = magic;
         givePlayerMagic(world, hero, content.get('class', 'knight').stats.mana);
+        // The perf-combat stress scene (mw-e32.13): the scripted fight casts for the player.
+        const start = playerStart(loaded.layout.spawns)?.position;
+        const fight =
+          start === undefined
+            ? undefined
+            : dev?.sceneFight(scene.id, hero, start, loaded.layout.spawns, world.clock.hz);
+        if (dev !== undefined && fight !== undefined) {
+          dev.prepareFight(world, hero);
+          afterStep.push(() => {
+            for (const cast of fight.commandsFor(world.tick)) commands.push(cast);
+          });
+        }
         const caster = new SpellCaster({
           world,
           caster: hero,
@@ -2416,6 +2444,29 @@ function startRenderer(
         magic === undefined
           ? undefined
           : createScrollRules(content, magic.pipeline, consumables.items.inventory);
+      // Opening a book from the pack (mw-e07.9): the two-page reader with a Study button, over the pack.
+      // #app[data-book-reader] (open/closed) is the e2e's readout.
+      const bookReader =
+        player === undefined
+          ? undefined
+          : new BookReaderController({
+              ui,
+              world,
+              player: player.entity,
+              content,
+              study,
+              submit: (command) => {
+                commands.push(command);
+              },
+              matchMedia: (q) => globalThis.matchMedia(q),
+              onChange: (open) => {
+                root.dataset['bookReader'] = open ? 'open' : 'closed';
+              },
+            });
+      root.dataset['bookReader'] = 'closed';
+      afterStep.push(() => {
+        bookReader?.afterStep();
+      });
       inventoryUi = startInventoryUi({
         ui,
         world,
@@ -2425,6 +2476,11 @@ function startRenderer(
         ...(scrolls !== undefined && { scrolls }),
         giver: { inventory: consumables.items.inventory, known: (id) => itemIds.has(id) },
         scrollAim: (id) => scrollAim?.(id),
+        ...(bookReader !== undefined && {
+          openBook: (instanceId) => {
+            bookReader.open(instanceId);
+          },
+        }),
         player: player?.entity,
         submit: (command) => {
           commands.push(command);
@@ -2492,6 +2548,26 @@ function startRenderer(
         });
         afterStep.push(() => {
           shop.afterStep();
+        });
+        // Resting (mw-e27.13): a rest point's `rest` verb opens the rest menu (durations plus the rest
+        // actions other systems register); the HUD shows the game clock. Refused while an autosave
+        // safety veto objects or something hostile is near. #app[data-rest-ui] and #app[data-clock]
+        // are the e2e's readouts.
+        const restUi = startRestUi({
+          ui,
+          world,
+          content,
+          player: player.entity,
+          safety: () => safety.active()[0]?.reason ?? null,
+          toast: (text) => {
+            shop.toast(text);
+          },
+          publish: (key, value) => {
+            root.dataset[key] = value;
+          },
+        });
+        afterStep.push(() => {
+          restUi.afterStep();
         });
         // First-blood duels (mw-e39.35): Tereza's dialogue asks for one, the first hit either side lands
         // ends it (nobody is hurt), and the result facts her dialogue reads are written.

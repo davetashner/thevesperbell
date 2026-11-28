@@ -50,6 +50,25 @@ describe('emergence catalogue doc (mw-e03.27)', () => {
     expect(doc).toContain('all of the `ident` spawns ne true');
   });
 
+  it('describes a caster with and without a mana override, a cast and a stand', () => {
+    const casting = (mana: number | undefined): Scenario => ({
+      ...scenario,
+      setup: {
+        ...scenario.setup,
+        caster: { spells: ['thunderclap'], ...(mana === undefined ? {} : { mana }) },
+      },
+      inputs: [
+        { tick: 1, stand: [1, 0, 2] },
+        { tick: 2, cast: { spell: 'thunderclap' } },
+      ],
+    });
+    const usual = renderCatalogue([casting(undefined)]);
+    expect(usual).toContain('- the player knows thunderclap and has their usual mana');
+    expect(usual).toContain('tick 1: the player stands at (1, 0, 2)');
+    expect(usual).toContain('tick 2: the player casts thunderclap');
+    expect(renderCatalogue([casting(80)])).toContain('has 80 mana');
+  });
+
   it('lists every scenario in the index', () => {
     const doc = renderCatalogue(loadScenarios());
     for (const s of loadScenarios()) expect(doc).toContain(`(#${s.id})`);

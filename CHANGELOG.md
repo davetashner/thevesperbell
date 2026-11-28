@@ -10,10 +10,20 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Chandeliers and the supply tunnel's hanging roof section now shake loose from their ropes when a Thunderclap lands near them, but not from walking, sword blows or stray arrows. [mw-e08.26]
+- Added a debug combat stress room (`?scene=perf-combat`): twelve Forgotten, thirty props and a scripted fight of Ember and Thunderclap, for measuring frame time in the heaviest moment of play. [mw-e32.13]
+- A cone or wall of magic cast by anyone now draws pointing the way it actually struck, not toward the player's camera or due north. [mw-e06.27]
+- Spell areas, cones, walls and reflecting beams now show on screen: a ring or cone of the spell's true size where it strikes, a beam drawn along every bounce, and a lingering patch that pulses each time it hurts (still in reduced motion, with no pulse). [mw-e06.26]
+- Spells can now strike whole areas (spheres, cones, walls and ground patches, with falloff and cover from walls) and fire beams that bounce off mirrors, polished things and other reflective surfaces; volumes can pulse on a set interval. [mw-e06.7]
+- While the knight blocks, his sword arm keeps its low-ready carry pose instead of dropping with the shield, so the blade no longer hangs low. [mw-e04.41]
+- Blink, a new arcane spell: step up to 6 m to a point in sight, never into a wall, and fall if there is no floor there; the tome "Blink: A Step Between" teaches it. [mw-e06.12]
+- Thunderclap, a new storm spell: a violent shockwave around you that knocks creatures down, shatters glass, shakes loose what hangs precariously, deafens everyone it reaches for 5 s and is heard far and wide; the tome "Thunderclap: The Struck Hour" teaches it. Creatures can now be knocked off their feet by any spell shove. [mw-e08.8]
 
 ### Added
 
 - One shared painterly material now lights the greybox kit and the textured props: soft banded light, shadows that lean dusk-violet instead of grey or black, a warm rim on silhouettes, and wet things that darken and shine.
+- Rest at campfires, shrines and inn beds: light a campfire, pick how long to rest (until dawn, until dusk or a few hours), and the clock on the HUD moves on, you heal and the world resets what resets on rest; wolves or other trouble can wake you early with part of the healing. Rest is refused while enemies hunt you or the fire is out. [mw-e27.13]
+- Books open into a two-page reader from the pack's new Open action: pages turn in pairs with the arrow keys, Q or the buttons, a torn-out page shows "Pages missing", a book in an unknown tongue reads as runes, and a Study button shows the time left and says why it is blocked when danger is near [mw-e07.9]
 - The Glen Well hides a way down: climb (or drop) down the shaft, pull the loose rung and follow the old tunnel to a flooded cistern under Bellwater Priory. A stone dropped down the well lands twice. [mw-e24.10]
 - The supply tunnel under Mooring's Watch is open: past its collapse it leads into the Deepworks' old galleries. Batter the rubble down, burn or shoot out the rotten prop to drop a step to climb from, or climb the rough face; once past, the shortcut stays open.
 - The priory road out of Market Green's east gate is open: it leads into the Briarwood's west side and on through the trees to the road up to Bellwater Priory. [mw-0qcf]
@@ -618,3 +628,4 @@ check enforces this).
 - A wall or other level piece that burns away (an ivy-covered wall, say) no longer leaves an
   invisible wall behind: you can walk and see through where it stood. The debug console's `tp` now
   moves physics props (crates) too, instead of leaving them where they were.
+- A stealth grey-box course (?scene=stealth-course): eight labelled stations in a row, one for each thing that makes you seen or heard (light, surfaces, doors, climbing, hiding, distractions, guard patrols and the alarm bell), with `tp station-<n>` to jump to any of them. [mw-e09.15]

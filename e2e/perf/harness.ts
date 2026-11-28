@@ -327,5 +327,6 @@ export function frameMeasurements({ run }: FrameSample): Measurement[] {
   return [
     { metric: 'frameP50Ms', value: run.frame.p50, scene: run.scene, ...preset },
     { metric: 'frameP95Ms', value: run.frame.p95, scene: run.scene, ...preset },
+    { metric: 'frameP99Ms', value: run.frame.p99, scene: run.scene, ...preset },
   ];
 }

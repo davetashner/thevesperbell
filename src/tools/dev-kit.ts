@@ -13,6 +13,7 @@ export {
 } from './awareness-demo/index';
 export { bindDebugCameraInput, DebugCamera } from './debug-camera/index';
 export { sceneAgitator } from './perf/agitator';
+export { prepareFight, sceneFight } from './perf/fight';
 export { FramePerfProbe, formatPerfReport, parsePerfParam } from './perf/frame-probe';
 export { parseSpellDemoParam, spellDemoBlocks, SpellVfxDemo } from './spell-vfx-demo/index';
 export { formatVfxStats, parseVfxParam, VfxDemo } from './vfx-demo/index';

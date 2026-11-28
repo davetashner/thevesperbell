@@ -52,6 +52,13 @@ const input = z.union([
     }),
   }),
   z.strictObject({ tick, set: propertySet }),
+  z.strictObject({
+    tick,
+    /** The player casts a spell they know (see `setup.caster`) where they stand. */
+    cast: z.strictObject({ spell: spawnId }),
+  }),
+  /** The player is moved to stand at a point (a cast the same tick would be interrupted by the move). */
+  z.strictObject({ tick, stand: point }),
 ]);
 
 /** What an outcome looks at: one scene spawn by id, or every/any spawn carrying a tag. */
@@ -87,6 +94,13 @@ export const scenarioSchema = z
       /** Why the scene is arranged this way (which props and stations the scenario uses). */
       props: text,
       properties: z.array(propertySet),
+      /** What the player has learned and how much mana they have, for scenarios with a `cast` input. */
+      caster: z
+        .strictObject({
+          spells: z.array(spawnId).min(1),
+          mana: z.number().positive().max(1000).optional(),
+        })
+        .optional(),
     }),
     inputs: z.array(input).min(1),
     outcomes: z.array(outcome).min(1),

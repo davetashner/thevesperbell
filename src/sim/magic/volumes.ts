@@ -10,6 +10,10 @@
 // height, raised half its height; decal (a ground patch) → a box of the patch's radius, 1 m tall.
 // Capsules and boxes are the stimulus API's shapes; a wall's corners are rounded, a decal is square.
 //
+// Cadence. With a `tickInterval` the volume applies every that many seconds (each application carries
+// intensity × interval, so the total is the same) and emits SpellVolumeTicked; a 3 s volume ticking
+// every 0.5 s applies at 0, 0.5 … 2.5 s: exactly 6 times. Without one it applies every sim tick.
+//
 // Order. Add the volume system before `stimulusSystem` so a tick's emissions resolve in the same
 // tick. Volumes are visited in ascending entity id, and the stimulus queue is order-independent, so
 // replays agree whatever the spawn order.
@@ -35,6 +39,8 @@ export interface SpellVolume {
   /** Ticks it still emits; at 0 it is gone. */
   readonly ticksLeft: number;
   readonly gas?: string;
+  /** Applies every `interval` sim ticks, `wait` ticks from the next; absent = every tick. */
+  readonly cadence?: { readonly interval: number; readonly wait: number };
 }
 export const SpellVolumeComponent = defineComponent<SpellVolume>('magic.volume');
 
@@ -55,6 +61,14 @@ export interface SpellVolumeExpiredInfo {
   readonly caster: EntityId;
 }
 export const SpellVolumeExpired = defineEvent<SpellVolumeExpiredInfo>('SpellVolumeExpired');
+
+/** A tick-interval volume applied its effects (render: pulse); only volumes with a `tickInterval`. */
+export interface SpellVolumeTickedInfo {
+  readonly tick: number;
+  readonly volume: EntityId;
+  readonly caster: EntityId;
+}
+export const SpellVolumeTicked = defineEvent<SpellVolumeTickedInfo>('SpellVolumeTicked');
 
 type VolumeOp = OpOf<'spawnVolume'>;
 
@@ -111,6 +125,9 @@ function spawnVolume(ctx: OpContext, op: VolumeOp) {
     falloff: op.falloff,
     ticksLeft: ticks,
     ...(op.gas === undefined ? {} : { gas: op.gas }),
+    ...(op.tickInterval === undefined
+      ? {}
+      : { cadence: { interval: Math.max(1, Math.round(op.tickInterval * w.clock.hz)), wait: 0 } }),
   };
   const entity = w.spawn();
   w.add(entity, SpellVolumeComponent, volume);
@@ -142,11 +159,23 @@ export function installSpellVolumes<TInput>(world: World<TInput>, pipeline: Spel
           w.events.emit(SpellVolumeExpired, { tick: w.tick, volume: id, caster: volume.caster });
           return;
         }
-        w.set(id, SpellVolumeComponent, { ...volume, ticksLeft: volume.ticksLeft - 1 });
+        const { cadence } = volume;
+        if (cadence === undefined) {
+          w.set(id, SpellVolumeComponent, { ...volume, ticksLeft: volume.ticksLeft - 1 });
+        } else {
+          const { interval, wait } = cadence;
+          w.set(id, SpellVolumeComponent, {
+            ...volume,
+            ticksLeft: volume.ticksLeft - 1,
+            cadence: { interval, wait: wait <= 0 ? interval - 1 : wait - 1 },
+          });
+          if (wait > 0) return;
+          w.events.emit(SpellVolumeTicked, { tick: w.tick, volume: id, caster: volume.caster });
+        }
         applyStimulus(w, {
           shape: volume.shape,
           element: volume.element,
-          intensity: volume.intensity / clock.hz,
+          intensity: ((cadence?.interval ?? 1) * volume.intensity) / clock.hz,
           falloff: volume.falloff,
           source: volume.caster,
           ...(volume.gas === undefined ? {} : { gas: volume.gas }),

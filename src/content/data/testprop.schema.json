@@ -24,6 +24,11 @@
       "type": "boolean",
       "description": "World property: fire can ignite it."
     },
+    "unstable": {
+      "description": "World property `unstable` (mw-e08.26): the force of one push, blast or quake, in joules, that shakes the prop loose when it hangs or sits precariously. Omitted: nothing shakes it loose.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
     "tags": {
       "default": [],
       "description": "Free-form tags for grey-box scenes.",

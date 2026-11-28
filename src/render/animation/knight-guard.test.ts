@@ -8,8 +8,8 @@ import { AnimationController, compileGraph, createPose, type AnimParams } from '
 const content = loadGameContent();
 const graph = compileGraph(content.get('anim-graph', 'greybox-humanoid'), content.all('anim-clip'));
 
-const params = (guard: string): AnimParams => ({
-  values: { locomotion: 'idle', speed: 0, carry: true, guard },
+const params = (guard: string, carry = true): AnimParams => ({
+  values: { locomotion: 'idle', speed: 0, carry, guard },
   timeScale: 1,
   action: null,
 });
@@ -46,14 +46,24 @@ function worldOf(pose: Float64Array, bone: string, local: V3): V3 {
   return point;
 }
 
-/** Where the left hand (the forearm's tip, behind the shield) is after `seconds` of `guard`. */
-function hand(guard: string, seconds = 1.2): V3 {
-  const controller = new AnimationController(graph);
-  for (let t = 0; t < seconds; t += 1 / 60) controller.update(1 / 60, params(guard));
-  const pose = createPose(graph.rig.bones.length);
+/** Where `bone`'s tip (a hand) is after `seconds` of `guard`, on `g`, carrying the sword or not. */
+function tip(
+  bone: string,
+  guard: string,
+  seconds = 1.2,
+  carry = true,
+  g: typeof graph = graph,
+): V3 {
+  const controller = new AnimationController(g);
+  for (let t = 0; t < seconds; t += 1 / 60) controller.update(1 / 60, params(guard, carry));
+  const pose = createPose(g.rig.bones.length);
   controller.evaluate(pose);
-  return worldOf(pose, 'forearm-l', [0, -0.28, 0]);
+  return worldOf(pose, bone, [0, -0.28, 0]);
 }
+
+/** Where the left hand (the forearm's tip, behind the shield) is after `seconds` of `guard`. */
+const hand = (guard: string, seconds = 1.2): V3 => tip('forearm-l', guard, seconds);
+const dist = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 describe('the knight raising his shield (mw-t4s)', () => {
   it('AC-2: held, the shield hand is higher and further forward than at his side', () => {
@@ -76,5 +86,32 @@ describe('the knight raising his shield (mw-t4s)', () => {
     const raising = hand('raising', 0.05);
     const held = hand('held');
     expect(raising[1]).toBeLessThan(held[1]);
+  });
+});
+
+describe('the knight guarding with his sword arm at the carry pose (mw-e04.41)', () => {
+  it('AC-1: the shield hand still rises while the sword is carried', () => {
+    expect(hand('held')[1] - hand('none')[1]).toBeGreaterThan(0.15);
+  });
+
+  it('AC-2: the sword hand stays within 5 cm of its carry pose while guarding', () => {
+    const carried = tip('forearm-r', 'none');
+    for (const guard of ['raising', 'held', 'lowering']) {
+      expect(dist(tip('forearm-r', guard), carried)).toBeLessThan(0.05);
+    }
+  });
+
+  it('AC-3: a Forgotten guard (no carry) still raises its right arm with the shield clips', () => {
+    const none = tip('forearm-r', 'none', 1.2, false);
+    const held = tip('forearm-r', 'held', 1.2, false);
+    expect(dist(held, none)).toBeGreaterThan(0.1);
+    // The carry layer reads none without `carry`, so layer order cannot change the pose.
+    const raw = content.get('anim-graph', 'greybox-humanoid');
+    const byId = (id: string) => raw.layers.filter((l) => l.id === id);
+    // The original order: carry under guard.
+    const layers = [...raw.layers.filter((l) => l.id !== 'carry' && l.id !== 'guard')];
+    layers.splice(1, 0, ...byId('carry'), ...byId('guard'));
+    const swapped = compileGraph({ ...raw, layers }, content.all('anim-clip'));
+    expect(dist(tip('forearm-r', 'held', 1.2, false, swapped), held)).toBeLessThan(1e-9);
   });
 });

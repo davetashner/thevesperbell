@@ -103,6 +103,46 @@ for (const preset of ['high', 'low'] as const) {
   });
 }
 
+// The combat stress scene (mw-e32.13): twelve creatures, 30 props and a scripted fight of Ember and
+// Thunderclap (src/tools/perf/fight.ts), the heaviest real moment of play. AC-1 at High (p95 ≤ 16.7 ms)
+// and AC-2 at Low (1080p; p99 ≤ 33.3 ms, the 30 fps floor in worst-case combat). Run the Low case on the
+// low-tier class machine (Iris Xe or base M1 8 GB); on the M1 Pro it only says the resolution works.
+for (const preset of ['high', 'low'] as const) {
+  test.describe(`perf-combat at ${preset}`, () => {
+    test.use({
+      viewport: PRESETS[preset].viewport,
+      deviceScaleFactor: PRESETS[preset].deviceScaleFactor,
+    });
+    test(`${preset === 'high' ? 'AC-1' : 'AC-2'}: perf-combat at ${preset}: ${preset === 'high' ? 'frame time p95 ≤ 16.7 ms' : 'frame time p99 ≤ 33.3 ms'} over 1,800 frames`, async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout((FRAME_CAP_S + 120) * 1_000);
+      await instrument(page);
+      const sample = await sampleFrames(page, {
+        scene: 'perf-combat',
+        preset,
+        capS: FRAME_CAP_S,
+        minSamples: SAMPLE_FRAMES,
+        viewport: PRESETS[preset].label,
+      });
+      console.log(describeLongTasks(`perf-combat ${preset} sampling`, sample.longTasks));
+      await enforce(testInfo, 'reference', {
+        browser: browserName(page),
+        frames: sample.run,
+        measurements: [
+          ...frameMeasurements(sample),
+          {
+            metric: 'longTasksOver200ms',
+            value: sample.longTasks.over200,
+            scene: 'perf-combat',
+            preset,
+          },
+        ],
+      });
+    });
+  });
+}
+
 // The Briarwood greybox (mw-e25.1 AC-4: 300 × 250 m of placeholder trunks and bramble gates) at the High
 // preset, the same sampling as the valleys. Reference machine only.
 test.describe('briarwood at high', () => {
@@ -465,6 +505,43 @@ test.describe('wendmouth-harbour at high', () => {
           metric: 'longTasksOver200ms',
           value: sample.longTasks.over200,
           scene: 'wendmouth-harbour',
+          preset: 'high',
+        },
+      ],
+    });
+  });
+});
+
+// The stealth grey-box course (mw-e09.15 AC-4: eight stations and seven guards on their routes, all
+// active) at the High preset, viewed from the patrol yard (station 7). Reference machine only.
+test.describe('stealth-course at high', () => {
+  test.use({
+    viewport: PRESETS.high.viewport,
+    deviceScaleFactor: PRESETS.high.deviceScaleFactor,
+  });
+  test('AC-4: the patrol yard view at high: frame time p95 ≤ 16.7 ms over 1,800 frames', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout((FRAME_CAP_S + 120) * 1_000);
+    await instrument(page);
+    const sample = await sampleFrames(page, {
+      scene: 'stealth-course',
+      spawn: 'station-7',
+      preset: 'high',
+      capS: FRAME_CAP_S,
+      minSamples: SAMPLE_FRAMES,
+      viewport: PRESETS.high.label,
+    });
+    console.log(describeLongTasks('stealth-course high sampling', sample.longTasks));
+    await enforce(testInfo, 'reference', {
+      browser: browserName(page),
+      frames: sample.run,
+      measurements: [
+        ...frameMeasurements(sample),
+        {
+          metric: 'longTasksOver200ms',
+          value: sample.longTasks.over200,
+          scene: 'stealth-course',
           preset: 'high',
         },
       ],
