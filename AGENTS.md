@@ -165,3 +165,9 @@ bd prime                # Refresh Beads context
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
+
+## Adding a scene
+
+Adding a scene: new scenes no longer break hand-kept id lists in tests, but still touch these. Run `pnpm nav:bake` for the scene (and `pnpm world:validate`, `pnpm nav:check`). Add a new e2e spec to `e2e/shards.json`. Add the scene to the perf budgets if it is a perf scene. Any test that names scene ids on purpose (for example `src/content/prefabs.test.ts` for scenes placing the bell prefab, or the scene's own routes/connectivity entries) needs the new id if the scene qualifies.
+
+(This note is mirrored in CLAUDE.md, Workflow step 3; AGENTS.md has no Workflow section.)
