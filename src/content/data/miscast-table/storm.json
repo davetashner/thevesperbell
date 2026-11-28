@@ -1,0 +1,111 @@
+{
+  "$schema": "../miscast-table.schema.json",
+  "id": "miscast-storm",
+  "school": "storm",
+  "notes": "Storm magic does not fail quietly: it cracks, jolts and rings the ears.",
+  "outcomes": [
+    {
+      "id": "static-fizz",
+      "weight": 4,
+      "bands": ["low"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "charge",
+          "intensity": 100,
+          "radius": 1.5,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 30
+        }
+      ],
+      "vfxCue": "vfx-miscast-storm-static-fizz",
+      "sfxCue": "sfx-miscast-storm-static-fizz",
+      "notes": "Hair stands up and a small charge crawls over wet things nearby."
+    },
+    {
+      "id": "thunder-crack",
+      "weight": 4,
+      "bands": ["low", "mid", "high"],
+      "effects": [
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 90
+        },
+        {
+          "op": "status",
+          "status": "deafened",
+          "duration": 4,
+          "stacks": 1
+        }
+      ],
+      "vfxCue": "vfx-miscast-storm-thunder-crack",
+      "sfxCue": "sfx-miscast-storm-thunder-crack",
+      "notes": "A loud crack that rings the caster's ears and wakes every guard in earshot."
+    },
+    {
+      "id": "arc-jolt",
+      "weight": 3,
+      "bands": ["mid", "high"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "charge",
+          "intensity": 400,
+          "radius": 2,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        {
+          "op": "damage",
+          "amounts": {
+            "shock": 7
+          },
+          "poiseDamage": 0,
+          "staminaDamage": 0,
+          "impulse": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "impactForce": 0,
+          "tags": ["miscast", "storm"]
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 60
+        }
+      ],
+      "vfxCue": "vfx-miscast-storm-arc-jolt",
+      "sfxCue": "sfx-miscast-storm-arc-jolt",
+      "notes": "A jolt of charge arcs through the caster and anything conductive nearby."
+    },
+    {
+      "id": "stagger-shove",
+      "weight": 3,
+      "bands": ["mid", "high"],
+      "effects": [
+        {
+          "op": "force",
+          "mode": "push",
+          "impulse": 300,
+          "duration": 0
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 50
+        }
+      ],
+      "vfxCue": "vfx-miscast-storm-stagger-shove",
+      "sfxCue": "sfx-miscast-storm-stagger-shove",
+      "notes": "The spell kicks back and throws the caster off their feet."
+    }
+  ]
+}

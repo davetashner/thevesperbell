@@ -1,0 +1,110 @@
+{
+  "$schema": "../miscast-table.schema.json",
+  "id": "miscast-arcane",
+  "school": "arcane",
+  "notes": "Arcane misfires are the quiet kind of wrong: odd hums, stumbles and a shove from nowhere.",
+  "outcomes": [
+    {
+      "id": "odd-hum",
+      "weight": 5,
+      "bands": ["low"],
+      "effects": [],
+      "vfxCue": "vfx-miscast-arcane-odd-hum",
+      "sfxCue": "sfx-miscast-arcane-odd-hum",
+      "notes": "A thin hum and a flicker; nothing happens, and the caster is unsettled."
+    },
+    {
+      "id": "ring-of-force",
+      "weight": 3,
+      "bands": ["low", "mid"],
+      "effects": [
+        {
+          "op": "force",
+          "mode": "push",
+          "impulse": 180,
+          "duration": 0
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 40
+        }
+      ],
+      "vfxCue": "vfx-miscast-arcane-ring-of-force",
+      "sfxCue": "sfx-miscast-arcane-ring-of-force",
+      "notes": "A small ring of force nudges the caster back a step."
+    },
+    {
+      "id": "loud-bang",
+      "weight": 3,
+      "bands": ["mid", "high"],
+      "effects": [
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 75
+        }
+      ],
+      "vfxCue": "vfx-miscast-arcane-loud-bang",
+      "sfxCue": "sfx-miscast-arcane-loud-bang",
+      "notes": "A bang like a dropped tray that carries a long way."
+    },
+    {
+      "id": "dizzying-backlash",
+      "weight": 3,
+      "bands": ["mid", "high"],
+      "effects": [
+        {
+          "op": "status",
+          "status": "slowed",
+          "duration": 5,
+          "stacks": 1
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 45
+        }
+      ],
+      "vfxCue": "vfx-miscast-arcane-dizzying-backlash",
+      "sfxCue": "sfx-miscast-arcane-dizzying-backlash",
+      "notes": "The caster's legs go heavy for a few seconds."
+    },
+    {
+      "id": "backlash",
+      "weight": 2,
+      "bands": ["high"],
+      "effects": [
+        {
+          "op": "damage",
+          "amounts": {
+            "arcane": 8
+          },
+          "poiseDamage": 0,
+          "staminaDamage": 0,
+          "impulse": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "impactForce": 0,
+          "tags": ["miscast", "arcane"]
+        },
+        {
+          "op": "force",
+          "mode": "push",
+          "impulse": 300,
+          "duration": 0
+        },
+        {
+          "op": "noise",
+          "phase": "release",
+          "loudness": 65
+        }
+      ],
+      "vfxCue": "vfx-miscast-arcane-backlash",
+      "sfxCue": "sfx-miscast-arcane-backlash",
+      "notes": "Raw energy throws the caster back, bruised and loud."
+    }
+  ]
+}

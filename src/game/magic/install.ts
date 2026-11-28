@@ -13,13 +13,14 @@
 // else: what it can cast is what it has learned (`learn-spell`, from the console until books and
 // scrolls teach, mw-ju8.17).
 
-import type { GameContent, SpellEntry, StatusEntry } from '@content/index';
+import type { GameContent, MiscastTableEntry, SpellEntry, StatusEntry } from '@content/index';
 import { createCapabilityRegistry } from '../capabilities';
 import {
   DEFAULT_MANA_PROFILE,
   giveMana,
   installCasting,
   installMana,
+  installMiscasts,
   installSpellEmission,
   installSpellHotbar,
   installSpellLearning,
@@ -63,6 +64,8 @@ export interface GameMagicOptions {
   readonly water?: (point: Vec3) => boolean;
   /** How the console's `learn-spell` teaches (see `debugSpellLearner`). */
   readonly learn: SpellLearner;
+  /** Miscast tables, one per school (mw-e06.13); omitted: a botched cast has no outcome. */
+  readonly miscastTables?: readonly MiscastTableEntry[];
   /** Solid colliders that block a tether's line of sight (RapierSightWorld); omitted: none block. */
   readonly sight?: SightWorld;
 }
@@ -100,6 +103,7 @@ export function installGameMagic<TInput>(
   installSpellHotbar(world);
   installMana(world, pipeline);
   const casting = installCasting(world, pipeline);
+  installMiscasts(world, pipeline, options.miscastTables ?? []);
   installSpellProjectiles(world, pipeline, {
     collision: options.collision,
     invulnerable: options.invulnerable,
