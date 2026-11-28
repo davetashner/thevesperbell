@@ -565,7 +565,7 @@ export function createAiOverlay(options: AiOverlayOptions = {}): AiOverlay {
         shownNoises++;
         visual.material.opacity = 0.15 + 0.85 * noise.fade;
         visual.ring.position.set(noise.position.x, noise.position.y + 0.06, noise.position.z);
-        visual.ring.scale.setScalar(Math.max(0.05, noise.radius * (1.15 - 0.15 * noise.fade)));
+        visual.ring.scale.setScalar(Math.max(0.05, noise.radius * (1 - 0.85 * noise.fade)));
       });
       probe.visible = model.probe !== null;
       if (model.probe !== null) {
