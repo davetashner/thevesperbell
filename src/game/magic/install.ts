@@ -40,10 +40,12 @@ import {
   installRemoteHold,
   installSpellDisplace,
   installSpellForces,
+  installSpellSummons,
   installSpellTether,
   installSpellVolumes,
   type CastController,
   type CollisionWorld,
+  type CreatureSpawnOptions,
   type DamageModel,
   type EntityId,
   type InvulnerabilityRule,
@@ -77,6 +79,8 @@ export interface GameMagicOptions {
   readonly insightRules?: readonly InsightRuleEntry[];
   /** Solid colliders that block a tether's line of sight (RapierSightWorld); omitted: none block. */
   readonly sight?: SightWorld;
+  /** The creatures a summon spell can raise (mw-e06.10); omitted: summon ops are not installed. */
+  readonly creatures?: CreatureSpawnOptions;
 }
 
 /** What the game keeps of the installed magic. */
@@ -127,6 +131,9 @@ export function installGameMagic<TInput>(
     ...(options.sight !== undefined && { sight: options.sight }),
   });
   installSpellForces(world);
+  if (options.creatures !== undefined) {
+    installSpellSummons(world, pipeline, { creatures: options.creatures });
+  }
   installRemoteHold(world);
   installSpellEmission(world, pipeline);
   const tether = installSpellTether(world, pipeline, {

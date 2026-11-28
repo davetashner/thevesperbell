@@ -29,6 +29,11 @@ export interface OpContext {
   readonly point: Vec3;
   /** The delivery entity carrying the spell (a damage packet's `source`). */
   readonly delivery: EntityId;
+  /**
+   * The id of the spell being cast, an opaque key for per-spell bookkeeping (a summon's cap). Ops
+   * must not branch on it; absent for ops run outside a cast (a miscast outcome, a status tick).
+   */
+  readonly spell?: string;
   readonly damage: DamageModel;
   /** Status definitions (the status op follows their stack rules). */
   readonly statuses?: StatusLookup;
