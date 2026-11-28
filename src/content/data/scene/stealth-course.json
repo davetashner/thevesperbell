@@ -1,0 +1,1035 @@
+{
+  "$schema": "../scene.schema.json",
+  "id": "stealth-course",
+  "name": "Stealth course",
+  "description": "The stealth grey-box course (mw-e09.15): eight stations in a row, west to east, one per stealth input, each with a placard (a sign spawn tagged input:<name>) and a teleport station (spawn station-<n>; in the debug console `tp station-3` jumps to the door maze start). 1 light hall: four ambient steps from full light to near dark. 2 surface strip: carpet, stone, gravel, creaky wood and shallow water. 3 door maze: an open, a closed and a locked door (the key lies at the start). 4 vertical hall: ladder, rough face and rope up to a 5 m rafter. 5 hiding gallery: wardrobe, haystack and barrel in a watching guard’s view. 6 distraction room: bottles, a pot and a bell to pull a guard off his post. 7 patrol yard: a loop, a ping-pong and a random-walk guard. 8 alarm bell zone: a latching bell and two reserve guards. Reach it with ?scene=stealth-course.",
+  "grid": 1,
+  "camera": {
+    "position": [-12, 14, -14],
+    "target": [0, 0, 0]
+  },
+  "placements": [
+    {
+      "piece": "floor",
+      "at": [0, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [0, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [0, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [12, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [12, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [12, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [24, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [24, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [24, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [36, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [36, 0, 6],
+      "scale": [6, 2.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [36, 0, -6],
+      "scale": [6, 2.5, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [48, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [48, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [48, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [60, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [60, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [60, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [72, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [72, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [72, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [84, 0, 0],
+      "scale": [6, 1, 6]
+    },
+    {
+      "piece": "wall",
+      "at": [84, 0, 6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [84, 0, -6],
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-6, 0, 0],
+      "yaw": 90,
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [90, 0, 0],
+      "yaw": 90,
+      "scale": [6, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [6, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [6, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [6, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [18, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [18, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [18, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [30, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [30, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [30, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [42, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [42, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [42, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [54, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [54, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [54, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [66, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [66, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [66, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [78, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [78, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [78, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [22, 0, -2],
+      "yaw": 90,
+      "scale": [4, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [22, 0, 3],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [22, 0, 5],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [26, 0, -3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [26, 0, 0],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [26, 0, 3.5],
+      "yaw": 90,
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [26.5, 0, -3],
+      "scale": [0.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [28, 0, -3]
+    },
+    {
+      "piece": "wall",
+      "at": [29.5, 0, -3],
+      "scale": [0.5, 1, 1]
+    },
+    {
+      "piece": "platform",
+      "at": [38, 0, 5],
+      "scale": [1.5, 5, 1]
+    },
+    {
+      "piece": "platform",
+      "at": [38, 0, 3.75],
+      "scale": [0.4, 5, 0.25],
+      "purpose": "climbable",
+      "properties": {
+        "climbable": "ladder"
+      }
+    },
+    {
+      "piece": "platform",
+      "at": [36.25, 0, 5],
+      "scale": [0.25, 5, 0.4],
+      "purpose": "climbable",
+      "properties": {
+        "climbable": "rough"
+      }
+    },
+    {
+      "piece": "pillar",
+      "at": [70, 0, -5]
+    },
+    {
+      "piece": "pillar",
+      "at": [74, 0, 5]
+    },
+    {
+      "piece": "pillar",
+      "at": [72, 0, 2]
+    }
+  ],
+  "spawns": [
+    {
+      "id": "station-1",
+      "at": [-4.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:1"]
+    },
+    {
+      "id": "placard-light-hall",
+      "at": [-5.75, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:1", "input:light-hall"]
+    },
+    {
+      "id": "station-2",
+      "at": [7.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:2"]
+    },
+    {
+      "id": "placard-surface-strip",
+      "at": [6.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:2", "input:surface-strip"]
+    },
+    {
+      "id": "station-3",
+      "at": [19.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:3", "door-maze-start"]
+    },
+    {
+      "id": "placard-door-maze",
+      "at": [18.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:3", "input:door-maze"]
+    },
+    {
+      "id": "station-4",
+      "at": [31.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:4"]
+    },
+    {
+      "id": "placard-vertical-hall",
+      "at": [30.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:4", "input:vertical-hall"]
+    },
+    {
+      "id": "station-5",
+      "at": [43.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:5"]
+    },
+    {
+      "id": "placard-hiding-gallery",
+      "at": [42.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:5", "input:hiding-gallery"]
+    },
+    {
+      "id": "station-6",
+      "at": [55.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:6"]
+    },
+    {
+      "id": "placard-distraction-room",
+      "at": [54.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:6", "input:distraction-room"]
+    },
+    {
+      "id": "station-7",
+      "at": [67.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:7"]
+    },
+    {
+      "id": "placard-patrol-yard",
+      "at": [66.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:7", "input:patrol-yard"]
+    },
+    {
+      "id": "station-8",
+      "at": [79.5, 0, 0],
+      "yaw": 90,
+      "tags": ["station", "teleport-station", "station:8"]
+    },
+    {
+      "id": "placard-alarm-bell-zone",
+      "at": [78.25, 1.5, 4.5],
+      "yaw": 90,
+      "tags": ["sign", "placard", "station:8", "input:alarm-bell-zone"]
+    },
+    {
+      "id": "player-start",
+      "at": [-4.5, 0, -2],
+      "tags": ["player-start"]
+    },
+    {
+      "id": "torch-light-hall",
+      "at": [-5.75, 2.25, -2],
+      "tags": ["torch"],
+      "properties": {
+        "flammable": true,
+        "burning": true,
+        "fuel": 86400
+      }
+    },
+    {
+      "id": "maze-door-open",
+      "at": [22, 0, 3],
+      "yaw": 90,
+      "door": {
+        "profile": "wooden-door",
+        "state": "open"
+      }
+    },
+    {
+      "id": "maze-door-closed",
+      "at": [26, 0, 0],
+      "yaw": 90,
+      "door": {
+        "profile": "wooden-door"
+      }
+    },
+    {
+      "id": "maze-door-locked",
+      "at": [28, 0, -3],
+      "door": {
+        "profile": "wooden-door",
+        "lock": "testbed-closet"
+      }
+    },
+    {
+      "id": "maze-key",
+      "at": [20, 0, -4],
+      "item": {
+        "id": "testbed-closet-key"
+      }
+    },
+    {
+      "id": "hall-rope",
+      "at": [33, 0, -2.5],
+      "item": {
+        "id": "climbing-rope"
+      }
+    },
+    {
+      "id": "rafter-hook",
+      "at": [39.75, 5, 5],
+      "tags": ["rope-anchor"],
+      "interact": {
+        "affordances": [
+          {
+            "verb": "climb",
+            "label": "Tie rope",
+            "requires": [
+              {
+                "item": "climbing-rope"
+              }
+            ],
+            "reason": "Needs a climbing rope"
+          },
+          {
+            "verb": "release",
+            "label": "Untie rope"
+          }
+        ],
+        "radius": 0.5
+      }
+    },
+    {
+      "id": "hiding-wardrobe",
+      "at": [52.5, 0, -2],
+      "yaw": 270,
+      "properties": {
+        "material": "wood"
+      },
+      "hiding": {
+        "capacity": 1,
+        "concealment": 1,
+        "size": [0.6, 1.9, 0.9],
+        "look": "wood",
+        "exits": [
+          [0, 0, 0.95],
+          [0.7, 0, 0.95],
+          [-0.7, 0, 0.95]
+        ]
+      }
+    },
+    {
+      "id": "hiding-haystack",
+      "at": [49.5, 0, 3],
+      "yaw": 180,
+      "properties": {
+        "material": "straw"
+      },
+      "hiding": {
+        "capacity": 1,
+        "concealment": 0.9,
+        "size": [1.4, 1, 1.4],
+        "look": "hay",
+        "exits": [
+          [0, 0, 1.2],
+          [1.1, 0, 0.6],
+          [-1.1, 0, 0.6]
+        ]
+      }
+    },
+    {
+      "id": "hiding-barrel",
+      "at": [44.5, 0, 4.25],
+      "yaw": 180,
+      "properties": {
+        "material": "wood"
+      },
+      "hiding": {
+        "capacity": 1,
+        "concealment": 0.85,
+        "peek": false,
+        "size": [0.7, 0.9, 0.7],
+        "look": "wood",
+        "exits": [
+          [0, 0, 0.8],
+          [0.6, 0, 0.6],
+          [-0.6, 0, 0.6]
+        ]
+      }
+    },
+    {
+      "id": "throw-bottle-a",
+      "at": [56.5, 0, -4],
+      "prop": "bottle",
+      "properties": {
+        "liftable": true
+      }
+    },
+    {
+      "id": "throw-bottle-b",
+      "at": [57, 0, -4],
+      "prop": "bottle",
+      "properties": {
+        "liftable": true
+      }
+    },
+    {
+      "id": "throw-pot",
+      "at": [57.5, 0, -4],
+      "prop": "clay-pot",
+      "properties": {
+        "liftable": true
+      }
+    },
+    {
+      "id": "guard-gallery",
+      "at": [44, 0, 0],
+      "yaw": 90,
+      "tags": ["guard", "station:5"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "gallery-post"
+        }
+      ]
+    },
+    {
+      "id": "guard-distraction",
+      "at": [61, 0, -3],
+      "yaw": 0,
+      "tags": ["guard", "station:6"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "distraction-post"
+        }
+      ]
+    },
+    {
+      "id": "guard-yard-loop",
+      "at": [68, 0, -4],
+      "yaw": 90,
+      "tags": ["guard", "station:7"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "yard-loop"
+        }
+      ]
+    },
+    {
+      "id": "guard-yard-pingpong",
+      "at": [68, 0, 0],
+      "yaw": 90,
+      "tags": ["guard", "station:7"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "yard-pingpong"
+        }
+      ]
+    },
+    {
+      "id": "guard-yard-random",
+      "at": [70, 0, 3],
+      "yaw": 0,
+      "tags": ["guard", "station:7"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "yard-random"
+        }
+      ]
+    },
+    {
+      "id": "guard-reserve-a",
+      "at": [82, 0, -4],
+      "yaw": 90,
+      "tags": ["guard", "station:8", "reserve"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "reserve-post-a"
+        }
+      ]
+    },
+    {
+      "id": "guard-reserve-b",
+      "at": [82, 0, 4],
+      "yaw": 90,
+      "tags": ["guard", "station:8", "reserve"],
+      "creature": "course-guard",
+      "routine": [
+        {
+          "route": "reserve-post-b"
+        }
+      ]
+    }
+  ],
+  "waypoints": [
+    {
+      "id": "gallery-post",
+      "at": [44, 0, 0],
+      "look": 90,
+      "scanArc": 100,
+      "scanS": 8
+    },
+    {
+      "id": "distraction-post",
+      "at": [61, 0, -3],
+      "look": 0,
+      "scanArc": 120,
+      "scanS": 8
+    },
+    {
+      "id": "yard-a",
+      "at": [68, 0, -4],
+      "dwellS": 2,
+      "look": 90
+    },
+    {
+      "id": "yard-b",
+      "at": [76, 0, -4],
+      "dwellS": 2
+    },
+    {
+      "id": "yard-c",
+      "at": [76, 0, 4],
+      "dwellS": 2
+    },
+    {
+      "id": "yard-d",
+      "at": [68, 0, 4],
+      "dwellS": 2
+    },
+    {
+      "id": "pp-a",
+      "at": [68, 0, 0],
+      "dwellS": 1.5
+    },
+    {
+      "id": "pp-b",
+      "at": [72, 0, -2],
+      "dwellS": 1.5
+    },
+    {
+      "id": "pp-c",
+      "at": [76, 0, 0],
+      "dwellS": 1.5
+    },
+    {
+      "id": "rand-a",
+      "at": [70, 0, 3],
+      "dwellS": 2
+    },
+    {
+      "id": "rand-b",
+      "at": [74, 0, 3.5],
+      "dwellS": 2
+    },
+    {
+      "id": "rand-c",
+      "at": [74, 0, -1],
+      "dwellS": 2
+    },
+    {
+      "id": "reserve-post-a",
+      "at": [82, 0, -4],
+      "look": 90,
+      "scanArc": 90,
+      "scanS": 8
+    },
+    {
+      "id": "reserve-post-b",
+      "at": [82, 0, 4],
+      "look": 90,
+      "scanArc": 90,
+      "scanS": 8
+    }
+  ],
+  "routes": [
+    {
+      "id": "gallery-post",
+      "kind": "post",
+      "waypoints": ["gallery-post"]
+    },
+    {
+      "id": "distraction-post",
+      "kind": "post",
+      "waypoints": ["distraction-post"]
+    },
+    {
+      "id": "yard-loop",
+      "kind": "loop",
+      "waypoints": ["yard-a", "yard-b", "yard-c", "yard-d"]
+    },
+    {
+      "id": "yard-pingpong",
+      "kind": "ping-pong",
+      "waypoints": ["pp-a", "pp-b", "pp-c"]
+    },
+    {
+      "id": "yard-random",
+      "kind": "random",
+      "waypoints": ["rand-a", "rand-b", "rand-c"],
+      "links": [
+        {
+          "from": "rand-a",
+          "to": "rand-b"
+        },
+        {
+          "from": "rand-b",
+          "to": "rand-c"
+        },
+        {
+          "from": "rand-c",
+          "to": "rand-a"
+        },
+        {
+          "from": "rand-c",
+          "to": "rand-b",
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "reserve-post-a",
+      "kind": "post",
+      "waypoints": ["reserve-post-a"]
+    },
+    {
+      "id": "reserve-post-b",
+      "kind": "post",
+      "waypoints": ["reserve-post-b"]
+    }
+  ],
+  "prefabs": [
+    {
+      "id": "distraction-bell",
+      "prefab": "bell",
+      "at": [64, 0, 4]
+    },
+    {
+      "id": "alarm-bell",
+      "prefab": "bell",
+      "at": [87, 0, 0],
+      "params": {
+        "mode": "latching"
+      }
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "strip-carpet",
+      "min": [6, -1, -6],
+      "max": [8.4, 2, 6],
+      "surface": "carpet"
+    },
+    {
+      "id": "strip-stone",
+      "min": [8.4, -1, -6],
+      "max": [10.8, 2, 6],
+      "surface": "stone"
+    },
+    {
+      "id": "strip-gravel",
+      "min": [10.8, -1, -6],
+      "max": [13.2, 2, 6],
+      "surface": "gravel"
+    },
+    {
+      "id": "strip-creaky-wood",
+      "min": [13.2, -1, -6],
+      "max": [15.6, 2, 6],
+      "surface": "wood-hollow"
+    },
+    {
+      "id": "strip-water",
+      "min": [15.6, -1, -6],
+      "max": [18, 2, 6],
+      "surface": "water-shallow"
+    }
+  ],
+  "light": {
+    "ambient": 0.35,
+    "ambientZones": [
+      {
+        "id": "light-full",
+        "min": [-6, -1, -6],
+        "max": [-3, 4, 6],
+        "level": 0.9
+      },
+      {
+        "id": "light-dim",
+        "min": [-3, -1, -6],
+        "max": [0, 4, 6],
+        "level": 0.5
+      },
+      {
+        "id": "light-low",
+        "min": [0, -1, -6],
+        "max": [3, 4, 6],
+        "level": 0.2
+      },
+      {
+        "id": "light-dark",
+        "min": [3, -1, -6],
+        "max": [6, 4, 6],
+        "level": 0.03
+      },
+      {
+        "id": "gallery-dim",
+        "min": [42, -1, -6],
+        "max": [54, 4, 6],
+        "level": 0.15
+      },
+      {
+        "id": "yard-dusk",
+        "min": [66, -1, -6],
+        "max": [78, 4, 6],
+        "level": 0.3
+      },
+      {
+        "id": "alarm-lit",
+        "min": [78, -1, -6],
+        "max": [90, 4, 6],
+        "level": 0.5
+      }
+    ],
+    "directional": []
+  },
+  "acoustics": {
+    "rooms": [
+      {
+        "id": "light-hall",
+        "min": [-6, 0, -6],
+        "max": [6, 3, 6]
+      },
+      {
+        "id": "surface-strip",
+        "min": [6, 0, -6],
+        "max": [18, 3, 6]
+      },
+      {
+        "id": "maze-a",
+        "min": [18, 0, -6],
+        "max": [22, 3, 6]
+      },
+      {
+        "id": "maze-b",
+        "min": [22, 0, -6],
+        "max": [26, 3, 6]
+      },
+      {
+        "id": "maze-c",
+        "min": [26, 0, -3],
+        "max": [30, 3, 6]
+      },
+      {
+        "id": "maze-closet",
+        "min": [26, 0, -6],
+        "max": [30, 3, -3]
+      },
+      {
+        "id": "vertical-hall",
+        "min": [30, 0, -6],
+        "max": [42, 8, 6]
+      },
+      {
+        "id": "hiding-gallery",
+        "min": [42, 0, -6],
+        "max": [54, 3, 6]
+      },
+      {
+        "id": "distraction-room",
+        "min": [54, 0, -6],
+        "max": [66, 3, 6]
+      },
+      {
+        "id": "patrol-yard",
+        "min": [66, 0, -6],
+        "max": [78, 3, 6]
+      },
+      {
+        "id": "alarm-bell-zone",
+        "min": [78, 0, -6],
+        "max": [90, 3, 6]
+      }
+    ],
+    "portals": [
+      {
+        "id": "p-light-surface",
+        "rooms": ["light-hall", "surface-strip"],
+        "at": [6, 1, 0]
+      },
+      {
+        "id": "p-surface-maze",
+        "rooms": ["surface-strip", "maze-a"],
+        "at": [18, 1, 0]
+      },
+      {
+        "id": "p-maze-a-b",
+        "rooms": ["maze-a", "maze-b"],
+        "at": [22, 1, 3],
+        "door": "maze-door-open"
+      },
+      {
+        "id": "p-maze-b-c",
+        "rooms": ["maze-b", "maze-c"],
+        "at": [26, 1, 0],
+        "door": "maze-door-closed"
+      },
+      {
+        "id": "p-maze-closet",
+        "rooms": ["maze-c", "maze-closet"],
+        "at": [28, 1, -3],
+        "door": "maze-door-locked"
+      },
+      {
+        "id": "p-maze-vertical",
+        "rooms": ["maze-c", "vertical-hall"],
+        "at": [30, 1, 0]
+      },
+      {
+        "id": "p-vertical-gallery",
+        "rooms": ["vertical-hall", "hiding-gallery"],
+        "at": [42, 1, 0]
+      },
+      {
+        "id": "p-gallery-distraction",
+        "rooms": ["hiding-gallery", "distraction-room"],
+        "at": [54, 1, 0]
+      },
+      {
+        "id": "p-distraction-yard",
+        "rooms": ["distraction-room", "patrol-yard"],
+        "at": [66, 1, 0]
+      },
+      {
+        "id": "p-yard-alarm",
+        "rooms": ["patrol-yard", "alarm-bell-zone"],
+        "at": [78, 1, 0]
+      }
+    ]
+  }
+}

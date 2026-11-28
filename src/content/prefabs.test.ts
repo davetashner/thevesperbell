@@ -43,7 +43,12 @@ function loadWith(
       contentTypes,
       [
         ...gameContentSources().filter(
-          (s) => !replaced.has(s.path) && !s.path.endsWith('/scene/prefab-gallery.json'),
+          (s) =>
+            !replaced.has(s.path) &&
+            !s.path.endsWith('/scene/prefab-gallery.json') &&
+            // The stealth course places the bell prefab too (mw-e09.15), and its navmesh goes with it.
+            !s.path.endsWith('/scene/stealth-course.json') &&
+            !s.path.endsWith('/navmesh/stealth-course.json'),
         ),
         ...replace,
         scene,

@@ -626,3 +626,4 @@ check enforces this).
 - A wall or other level piece that burns away (an ivy-covered wall, say) no longer leaves an
   invisible wall behind: you can walk and see through where it stood. The debug console's `tp` now
   moves physics props (crates) too, instead of leaving them where they were.
+- A stealth grey-box course (?scene=stealth-course): eight labelled stations in a row, one for each thing that makes you seen or heard (light, surfaces, doors, climbing, hiding, distractions, guard patrols and the alarm bell), with `tp station-<n>` to jump to any of them. [mw-e09.15]

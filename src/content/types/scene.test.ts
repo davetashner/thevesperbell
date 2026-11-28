@@ -1073,6 +1073,7 @@ describe('scene content', () => {
       'skeleton-pen',
       'sleeping-ox',
       'slice',
+      'stealth-course',
       'sunbeam-hall',
       'testbed',
       'under-the-bridge',
