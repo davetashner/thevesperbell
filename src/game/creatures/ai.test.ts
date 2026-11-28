@@ -127,7 +127,7 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
   it('mw-e11.28: without factions, perception targets the player alone', () => {
     expect(playerOnly(7)()).toEqual([7]);
     // The game's AI installs it when a player is given and no factions are.
-    expect(aiWorld(7 as EntityId).ai.behaviours.size).toBeGreaterThan(0);
+    expect(aiWorld(7).ai.behaviours.size).toBeGreaterThan(0);
   });
 
   it('awareness resolves only the player’s source to a target', () => {
