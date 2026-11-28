@@ -1,0 +1,491 @@
+{
+  "$schema": "../scene.schema.json",
+  "id": "perf-combat",
+  "name": "Perf combat",
+  "description": "The perf budget suite's combat stress scene (mw-e32.13), reached with ?scene=perf-combat: a walled 20 m hall with the player at the south end, twelve Forgotten (brutes, miners, archers and shield-bearers in four rows of three) leashed wide enough to charge, 30 physics props (crates and barrels, some burning, soaked or charged, plus anvils, ice, a trough and a puddle) and four lit braziers. In a debug build the player is undying with a deep mana pool and a scripted fight (src/tools/perf/fight.ts) casts Ember and Thunderclap round-robin at the perf-aim markers, a pure function of the tick, so every run draws the same fight.",
+  "grid": 1,
+  "camera": {
+    "position": [0, 14, -16],
+    "target": [0, 0, 2]
+  },
+  "placements": [
+    {
+      "piece": "floor",
+      "at": [0, 0, 0],
+      "scale": [10, 1, 10]
+    },
+    {
+      "piece": "wall",
+      "at": [0, 0, -10],
+      "scale": [10, 2, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [0, 0, 10],
+      "scale": [10, 2, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-10, 0, 0],
+      "yaw": 90,
+      "scale": [10, 2, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [10, 0, 0],
+      "yaw": 90,
+      "scale": [10, 2, 1]
+    }
+  ],
+  "spawns": [
+    {
+      "id": "player-start",
+      "at": [0, 0, -7],
+      "tags": ["player-start"]
+    },
+    {
+      "id": "fighter-01",
+      "at": [-7.5, 0, 1],
+      "yaw": 180,
+      "creature": "forgotten-brute",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-02",
+      "at": [-1.5, 0, 1],
+      "yaw": 180,
+      "creature": "forgotten-miner",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-03",
+      "at": [4.5, 0, 1],
+      "yaw": 180,
+      "creature": "forgotten-archer",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-04",
+      "at": [-4.5, 0, 3.5],
+      "yaw": 180,
+      "creature": "forgotten-miner",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-05",
+      "at": [1.5, 0, 3.5],
+      "yaw": 180,
+      "creature": "forgotten-archer",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-06",
+      "at": [7.5, 0, 3.5],
+      "yaw": 180,
+      "creature": "forgotten-shield-bearer",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-07",
+      "at": [-7.5, 0, 6],
+      "yaw": 180,
+      "creature": "forgotten-archer",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-08",
+      "at": [-1.5, 0, 6],
+      "yaw": 180,
+      "creature": "forgotten-shield-bearer",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-09",
+      "at": [4.5, 0, 6],
+      "yaw": 180,
+      "creature": "forgotten-brute",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-10",
+      "at": [-4.5, 0, 8.5],
+      "yaw": 180,
+      "creature": "forgotten-shield-bearer",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-11",
+      "at": [1.5, 0, 8.5],
+      "yaw": 180,
+      "creature": "forgotten-brute",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "fighter-12",
+      "at": [7.5, 0, 8.5],
+      "yaw": 180,
+      "creature": "forgotten-miner",
+      "leash": {
+        "radius": 18
+      }
+    },
+    {
+      "id": "aim-1",
+      "at": [-7, 0, 6],
+      "tags": ["perf-aim"]
+    },
+    {
+      "id": "aim-2",
+      "at": [-3.5, 0, 5],
+      "tags": ["perf-aim"]
+    },
+    {
+      "id": "aim-3",
+      "at": [0, 0, 7],
+      "tags": ["perf-aim"]
+    },
+    {
+      "id": "aim-4",
+      "at": [3.5, 0, 5],
+      "tags": ["perf-aim"]
+    },
+    {
+      "id": "aim-5",
+      "at": [7, 0, 6],
+      "tags": ["perf-aim"]
+    },
+    {
+      "id": "aim-6",
+      "at": [0, 0, 3],
+      "tags": ["perf-aim"]
+    },
+    {
+      "id": "prop-01",
+      "at": [-8.5, 0, -3],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "burning": true,
+        "fuel": 300,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-02",
+      "at": [-5, 0, -3],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "wetness": 0.9,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-03",
+      "at": [-1.75, 0, -2.5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "charge": 0.8,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-04",
+      "at": [1.75, 0, -2.5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-05",
+      "at": [5, 0, -3],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "burning": true,
+        "fuel": 300,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-06",
+      "at": [8.5, 0, -3],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "wetness": 0.9,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-07",
+      "at": [-8.5, 0, 4.5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "charge": 0.8,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-08",
+      "at": [-5, 0, 4.5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-09",
+      "at": [-1.75, 0, 5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "burning": true,
+        "fuel": 300,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-10",
+      "at": [1.75, 0, 5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "wetness": 0.9,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-11",
+      "at": [5, 0, 4.5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "charge": 0.8,
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-12",
+      "at": [8.5, 0, 4.5],
+      "prop": "crate",
+      "tags": [],
+      "properties": {
+        "pushable": true
+      }
+    },
+    {
+      "id": "prop-13",
+      "at": [-9, 0, -4.75],
+      "prop": "barrel-oil",
+      "tags": [],
+      "properties": {
+        "burning": true,
+        "fuel": 600
+      }
+    },
+    {
+      "id": "prop-14",
+      "at": [-5.5, 0, -4.75],
+      "prop": "barrel-oil",
+      "tags": []
+    },
+    {
+      "id": "prop-15",
+      "at": [-1.75, 0, -4.75],
+      "prop": "barrel-oil",
+      "tags": []
+    },
+    {
+      "id": "prop-16",
+      "at": [1.75, 0, -4.75],
+      "prop": "barrel-oil",
+      "tags": [],
+      "properties": {
+        "burning": true,
+        "fuel": 600
+      }
+    },
+    {
+      "id": "prop-17",
+      "at": [5.5, 0, -4.75],
+      "prop": "barrel-oil",
+      "tags": []
+    },
+    {
+      "id": "prop-18",
+      "at": [9, 0, -4.75],
+      "prop": "barrel-oil",
+      "tags": []
+    },
+    {
+      "id": "prop-19",
+      "at": [-8, 0, 8.5],
+      "prop": "barrel",
+      "tags": []
+    },
+    {
+      "id": "prop-20",
+      "at": [-2.5, 0, 8.5],
+      "prop": "barrel",
+      "tags": [],
+      "properties": {
+        "wetness": 0.7
+      }
+    },
+    {
+      "id": "prop-21",
+      "at": [2.75, 0, 8.5],
+      "prop": "barrel",
+      "tags": []
+    },
+    {
+      "id": "prop-22",
+      "at": [8.25, 0, 8.5],
+      "prop": "barrel",
+      "tags": [],
+      "properties": {
+        "wetness": 0.7
+      }
+    },
+    {
+      "id": "prop-23",
+      "at": [-4, 0, -1.25],
+      "prop": "anvil",
+      "tags": ["conductive"],
+      "properties": {
+        "charge": 1
+      }
+    },
+    {
+      "id": "prop-24",
+      "at": [0, 0, -1.25],
+      "prop": "anvil",
+      "tags": ["conductive"],
+      "properties": {
+        "charge": 1
+      }
+    },
+    {
+      "id": "prop-25",
+      "at": [4, 0, -1.25],
+      "prop": "anvil",
+      "tags": ["conductive"],
+      "properties": {
+        "charge": 1
+      }
+    },
+    {
+      "id": "prop-26",
+      "at": [9, 0, -2],
+      "prop": "stone-block",
+      "tags": ["ice"],
+      "properties": {
+        "material": "ice",
+        "frozen": true,
+        "weight": 60
+      }
+    },
+    {
+      "id": "prop-27",
+      "at": [-9, 0, -2],
+      "prop": "stone-block",
+      "tags": ["ice"],
+      "properties": {
+        "material": "ice",
+        "frozen": true,
+        "weight": 60
+      }
+    },
+    {
+      "id": "trough",
+      "at": [3, 0, -3.5],
+      "tags": ["water"],
+      "liquid": {
+        "size": [3, 0.5, 1.5],
+        "liquid": "water",
+        "depth": 0.3
+      }
+    },
+    {
+      "id": "puddle",
+      "at": [-3, 0, -3.5],
+      "tags": ["water"],
+      "liquid": {
+        "size": [2, 0.4, 2],
+        "liquid": "water",
+        "depth": 0.2
+      }
+    },
+    {
+      "id": "brazier-1",
+      "at": [-9.25, 0.75, -9.25],
+      "tags": ["brazier"],
+      "lightSource": {
+        "variant": "brazier"
+      }
+    },
+    {
+      "id": "brazier-2",
+      "at": [9.25, 0.75, -9.25],
+      "tags": ["brazier"],
+      "lightSource": {
+        "variant": "brazier"
+      }
+    },
+    {
+      "id": "brazier-3",
+      "at": [-9.25, 0.75, 9.25],
+      "tags": ["brazier"],
+      "lightSource": {
+        "variant": "brazier"
+      }
+    },
+    {
+      "id": "brazier-4",
+      "at": [9.25, 0.75, 9.25],
+      "tags": ["brazier"],
+      "lightSource": {
+        "variant": "brazier"
+      }
+    }
+  ],
+  "light": {
+    "ambient": 0.35,
+    "directional": [
+      {
+        "id": "sun",
+        "direction": [-0.45, -1, 0.3],
+        "level": 0.45,
+        "reach": 60
+      }
+    ]
+  }
+}

@@ -1,8 +1,11 @@
 // mw-e06.7 AC-6: eight persistent volumes and four beams active in a stress scene cost the magic sim
 // ≤ 1.0 ms per tick p95 on the reference machine.
 //
-// The scene follows mw-e32.13's combat scene (the perf-combat scene itself does not exist yet): 12
-// creatures and 30 props on a 7 × 6 grid, two mirrors, and the casters. Four channelled beams are cast
+// The scene follows mw-e32.13's perf-combat scene in what it counts (12 creatures, 30 props) but is a
+// bare-sim stand-in on a 7 × 6 grid, two mirrors, and the casters: the real scene (Rapier, creature AI,
+// scene loader; tests/integration/perf-combat-replay.test.ts) takes seconds to build and step, and this
+// bench times the magic sim alone, with mirrors and four beams cast every tick, which the scripted fight
+// does not do. Four channelled beams are cast
 // again every tick (each traces, bounces off the mirrors, selects what it crosses and applies its
 // effect to each), and eight volumes feed the stimulus API every tick.
 //

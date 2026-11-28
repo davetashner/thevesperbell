@@ -652,6 +652,46 @@
       "scene": "stealth-course",
       "preset": "high",
       "note": "mw-e09.15 AC-4. Same run as the frame budgets: every task of 200 ms or more in the sampling window counts, frame renders included."
+    },
+    {
+      "id": "perf-combat-frame-p95-high",
+      "metric": "frameP95Ms",
+      "mode": "reference",
+      "max": 16.7,
+      "source": "docs/backlog-contract.md §1 Hardware baseline: steady 60 fps on the reference machine at a 1440p-equivalent render resolution",
+      "scene": "perf-combat",
+      "preset": "high",
+      "note": "mw-e32.13 AC-1. The scripted combat scene (12 creatures in combat AI, 30 props, Ember and Thunderclap on a fixed schedule, fire, four lamps; src/tools/perf/fight.ts). 1,800 frames after a 3 s warm-up, uncapped, 2560×1440 drawing buffer. Production build. 60 fps is a 16.7 ms frame interval."
+    },
+    {
+      "id": "perf-combat-long-tasks-high",
+      "metric": "longTasksOver200ms",
+      "mode": "reference",
+      "max": 0,
+      "source": "docs/backlog-contract.md §1 Hardware baseline: steady 60 fps on the reference machine at a 1440p-equivalent render resolution",
+      "scene": "perf-combat",
+      "preset": "high",
+      "note": "mw-e32.13 AC-1. Same run as the frame budget: every task of 200 ms or more in the sampling window counts, frame renders included."
+    },
+    {
+      "id": "perf-combat-frame-p99-low",
+      "metric": "frameP99Ms",
+      "mode": "reference",
+      "max": 33.3,
+      "source": "docs/backlog-contract.md §1 Hardware baseline: steady 60 fps at 1080p (30 fps floor in worst-case combat)",
+      "scene": "perf-combat",
+      "preset": "low",
+      "note": "mw-e32.13 AC-2. The same fight at the Low preset: a 1920×1080 drawing buffer at DPR 1 with ?quality=low, 1,800 frames after a 3 s warm-up, uncapped. p99 ≤ 33.3 ms is a 30 fps floor: the worst 1% of frames. Run on the low-tier class machine (Intel Iris Xe or base M1 8 GB), not the M1 Pro reference machine."
+    },
+    {
+      "id": "perf-combat-long-tasks-low",
+      "metric": "longTasksOver200ms",
+      "mode": "reference",
+      "max": 0,
+      "source": "docs/backlog-contract.md §1 Hardware baseline: steady 60 fps at 1080p (30 fps floor in worst-case combat)",
+      "scene": "perf-combat",
+      "preset": "low",
+      "note": "mw-e32.13 AC-2. Same run as the frame budget: every task of 200 ms or more in the sampling window counts, frame renders included."
     }
   ]
 }
