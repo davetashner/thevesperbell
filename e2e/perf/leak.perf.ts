@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { countsReturn, heapGrowth } from '../../scripts/perf/leak';
 import { runConsole, stubPointerLock } from '../helpers/player';
+import { settledMemory } from '../helpers/renderer-memory';
 
 // mw-e32.12: repeated in-place area swaps (mw-ju8.28) do not leak, against the production build
 // (Chromium). Each cycle saves, walks out of valley-01 by its north gate into valley-02 and back
@@ -37,23 +38,6 @@ async function crossBy(page: Page, line: string, scene: string): Promise<void> {
  * draws it, a few frames after the swap, so a read at "ready" is early (mw-e06.12). Settled means
  * the same value on 10 reads 100 ms apart.
  */
-async function settledMemory(page: Page): Promise<{ geometries: number; textures: number }> {
-  let last = await rendererMemory(page);
-  let steady = 0;
-  for (let reads = 0; steady < 10 && reads < 300; reads += 1) {
-    await page.waitForTimeout(100);
-    const now = await rendererMemory(page);
-    steady = now.geometries === last.geometries && now.textures === last.textures ? steady + 1 : 0;
-    last = now;
-  }
-  return last;
-}
-
-async function rendererMemory(page: Page): Promise<{ geometries: number; textures: number }> {
-  const raw = await page.locator('#app').getAttribute('data-renderer-memory');
-  return JSON.parse(raw ?? '{}') as { geometries: number; textures: number };
-}
-
 test('AC-1, AC-2: 20 save and area-swap cycles keep the heap and the renderer’s GPU resources bounded', async ({
   page,
 }, testInfo) => {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { playerState, runConsole, stubPointerLock } from './helpers/player';
+import { settledMemory } from './helpers/renderer-memory';
 
 // mw-e01.11: walking between areas against the production build (Chromium). The player teleports
 // next to a gate (`runConsole`, one page evaluation) and crosses it; the page swaps in place into the target
@@ -39,11 +40,6 @@ async function crossBy(page: Page, line: string, scene: string): Promise<void> {
   });
   await page.waitForURL(new RegExp(`scene=${scene}(&|$)`), { timeout: 90_000 });
   await ready(page, scene);
-}
-
-async function rendererMemory(page: Page): Promise<{ geometries: number; textures: number }> {
-  const raw = await page.locator('#app').getAttribute('data-renderer-memory');
-  return JSON.parse(raw ?? '{}') as { geometries: number; textures: number };
 }
 
 test('AC-1: crossing valley-01’s north gate arrives in valley-02 at its named spawn, and the south gate returns', async ({
@@ -148,10 +144,10 @@ test('AC-1: crossing valley-01’s north gate arrives in valley-02 at its named 
   ).toBe(true);
   // AC-3: swapping areas in place does not grow the renderer's memory without bound (mw-e32.12):
   // the third visit to valley-01 holds no more GPU resources than the second.
-  const second = await rendererMemory(page);
+  const second = await settledMemory(page);
   await crossBy(page, 'tp 6 0 52.5', 'valley-02');
   await crossBy(page, 'tp 0 0 1', 'valley-01');
-  const third = await rendererMemory(page);
+  const third = await settledMemory(page);
   expect(third.geometries).toBeLessThanOrEqual(second.geometries);
   expect(third.textures).toBeLessThanOrEqual(second.textures);
   expect(problems).toEqual([]);
