@@ -155,6 +155,13 @@ export interface PerceptionOptions {
    * so running past them never makes them suspicious (mw-e09.5); other noises still reach them.
    */
   readonly noticesMovement?: (agent: EntityId, target: EntityId) => boolean;
+  /**
+   * How much of its normal hearing `agent` has right now, 0 (deaf) to 1 (default: all of it). The game
+   * reads it from the agent's statuses (`deafened`, mw-e08.8). Hearing loss narrows the agent's range
+   * in proportion and raises its threshold by `HEARING_LOSS_DB` at none, so a deafened guard still
+   * hears a shout beside it but not the quiet or the far.
+   */
+  readonly hearingScale?: (world: World<never>, agent: EntityId) => number;
   /** Controller tuning for targets without their own (`movementProfileOf`'s fallback). */
   readonly controller?: Frozen<ControllerTuning>;
   readonly trace?: PerceptionTrace;
@@ -202,6 +209,9 @@ type Hearing = NonNullable<Frozen<SenseProfile>['hearing']>;
 
 const EMPTY: readonly never[] = Object.freeze([]);
 
+/** DB a listener with no hearing left (scale 0) needs a noise to be louder by; scaled by the loss. */
+export const HEARING_LOSS_DB = 60;
+
 /**
  * The perception system for `world` (see the file header); add it after the systems that move
  * targets and update the light field, and before AI. Needs the creature components registered.
@@ -246,13 +256,17 @@ export function perceptionSystem<TInput>(
     w.get(heard.listener, PerceptionAgentComponent)?.heard.push(heard);
   });
 
-  const syncListener = (agent: EntityId, hearing: Hearing | undefined): void => {
+  const syncListener = (agent: EntityId, hearing: Hearing | undefined, scale: number): void => {
     const current = w.get(agent, NoiseListenerComponent);
     if (hearing === undefined) {
       if (current !== undefined) w.remove(agent, NoiseListenerComponent);
       return;
     }
-    const wanted = Object.freeze({ thresholdDb: hearing.thresholdDb, range: hearing.range });
+    const kept = Math.min(1, Math.max(0, scale));
+    const wanted = Object.freeze({
+      thresholdDb: hearing.thresholdDb + (1 - kept) * HEARING_LOSS_DB,
+      range: hearing.range * kept,
+    });
     if (current === undefined) w.add(agent, NoiseListenerComponent, wanted);
     else if (current.thresholdDb !== wanted.thresholdDb || current.range !== wanted.range) {
       w.set(agent, NoiseListenerComponent, wanted);
@@ -286,7 +300,7 @@ export function perceptionSystem<TInput>(
       // The queue: waiting agents by the tick they fell due, then by id.
       const queue: [EntityId, PerceptionAgent, Frozen<SenseProfile>, Placement][] = [];
       agents.forEach((agent, senses, at) => {
-        if (listening) syncListener(agent, senses.hearing);
+        if (listening) syncListener(agent, senses.hearing, options.hearingScale?.(w, agent) ?? 1);
         let state = w.get(agent, PerceptionAgentComponent);
         if (state === undefined) {
           // Inside a step it is stored at the tick's end: this tick works on the same object.

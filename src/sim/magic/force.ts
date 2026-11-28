@@ -13,7 +13,8 @@
 //   until the duration ends. It is a damped approach: the speed asked for shrinks with the distance
 //   left and with what the budget can brake, so the target settles on the point instead of swinging
 //   through it. A heavier target accelerates slower (the same budget over more mass).
-// - anchored things (neither pushable nor liftable: bolted down, part of the level) never move, and lift refuses anything over MAX_LIFTABLE_WEIGHT: the force does
+// - anchored things (neither pushable nor liftable: bolted down, part of the level) never move (a
+//   creature with poise is never anchored against a one-shot shove, which at least costs it poise), and lift refuses anything over MAX_LIFTABLE_WEIGHT: the force does
 //   nothing and `ForceResisted` fires, so a heavy thing visibly resists rather than being ignored.
 //   Without a duration, pull is one impulse towards the point and lift one impulse upwards.
 
@@ -88,13 +89,18 @@ export function resistanceTo(
   world: World<never>,
   target: EntityId,
   lifting: boolean,
+  shoved = false,
 ):
   | { readonly weight: number; readonly limit: number; readonly reason: ForceResistedReason }
   | undefined {
   const weight = readProperty(world, target, 'weight');
-  if (!readProperty(world, target, 'pushable') && !readProperty(world, target, 'liftable')) {
-    return { weight, limit: 0, reason: 'anchored' };
-  }
+  // A combatant is never bolted down: a one-shot shove (`shoved`) always reaches it and costs it poise,
+  // whether or not it has been given the pushable property (only the player has; mw-e08.8).
+  const free =
+    readProperty(world, target, 'pushable') ||
+    readProperty(world, target, 'liftable') ||
+    (shoved && poiseOf(world, target) !== undefined);
+  if (!free) return { weight, limit: 0, reason: 'anchored' };
   if (lifting && weight > MAX_LIFTABLE_WEIGHT)
     return { weight, limit: MAX_LIFTABLE_WEIGHT, reason: 'overweight' };
   return undefined;
@@ -221,7 +227,8 @@ export function forceOp(ctx: OpContext, op: OpOf<'force'>): OpDetail | undefined
   if (at === undefined) return undefined;
   if (readProperty(world, target, 'weight') <= 0) return undefined;
   const lifting = op.mode === 'lift';
-  const resisted = resistanceTo(world, target, lifting);
+  const sustained = op.duration > 0 && (op.mode === 'pull' || lifting);
+  const resisted = resistanceTo(world, target, lifting, !sustained);
   if (resisted !== undefined) {
     world.events.emit(ForceResisted, {
       tick: world.tick,
@@ -232,7 +239,6 @@ export function forceOp(ctx: OpContext, op: OpOf<'force'>): OpDetail | undefined
     });
     return { mode: op.mode, resisted: true };
   }
-  const sustained = op.duration > 0 && (op.mode === 'pull' || lifting);
   const ledger = sustained ? ledgerOf(world) : undefined;
   if (ledger !== undefined) {
     const [id, { forces }] = ledger;

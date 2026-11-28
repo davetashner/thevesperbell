@@ -1,0 +1,9 @@
+{
+  "$schema": "../status.schema.json",
+  "id": "deafened",
+  "name": "Deafened",
+  "description": "Ears ringing: hears only what is close and loud.",
+  "stack": { "rule": "refresh" },
+  "tags": ["magical", "debuff"],
+  "modifiers": [{ "stat": "hearing", "mode": "multiply", "value": 0.25 }]
+}

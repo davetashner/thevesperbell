@@ -79,6 +79,7 @@ import {
   type TravelRequest,
   type Vec3,
   type World,
+  modifiedStat,
   StatusLedgerComponent,
   statusScaledNavigation,
   type EchoVolume,
@@ -288,7 +289,14 @@ export function installCreatureAi<TInput>(
 ): CreatureAi {
   const w: World<never> = world;
   const { content, player, factions } = options;
+  // A deafened creature (mw-e08.8) hears less; read through the statuses the magic installs (a world
+  // with no spells has none, and everyone hears all).
+  const statuses = statusLookup(content.all('status'));
   const perception = perceptionSystem<unknown>(w, {
+    hearingScale: (sim, agent) =>
+      sim.isRegistered(StatusLedgerComponent)
+        ? modifiedStat(sim, statuses, agent, 'hearing', 1)
+        : 1,
     lineOfSight: new LineOfSight({ world: options.sight }),
     light: options.light,
     visibility: content.get('stealth', STEALTH_ID).visibility,
@@ -305,7 +313,7 @@ export function installCreatureAi<TInput>(
   const behaviours = compileBehaviours(content.all('behaviour'));
   // Slowed and rooted creatures travel slower or not at all (mw-e06.24; magic, when installed).
   const navigation = world.isRegistered(StatusLedgerComponent)
-    ? statusScaledNavigation(options.navigation, statusLookup(content.all('status')))
+    ? statusScaledNavigation(options.navigation, statuses)
     : options.navigation;
   // Routines switch by the game's hour (mw-8551); a world with no clock reads no windows.
   installAi(world, { behaviours, navigation, attacks, hourOfDay: hourNow });

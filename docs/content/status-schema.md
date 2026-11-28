@@ -15,7 +15,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `stack.max` | integer 2–99 | — | Most stacks; required for (and only for) rule "stack". |
 | `tags` | list of id | `[]` | Dispel tags: "magical", "curse", "mundane"… |
 | `modifiers` | list of object | `[]` | Stat modifiers while the status lasts. |
-| `modifiers[].stat` | `"moveSpeed"` \| `"castSpeed"` \| `"gravityScale"` \| `"damageDealt"` \| `"damageTaken"` \| `"visibility"` | required | Stat changed. |
+| `modifiers[].stat` | `"moveSpeed"` \| `"castSpeed"` \| `"gravityScale"` \| `"damageDealt"` \| `"damageTaken"` \| `"visibility"` \| `"hearing"` | required | Stat changed. |
 | `modifiers[].mode` | `"add"` \| `"multiply"` | required | Added, or multiplied, per stack. |
 | `modifiers[].value` | number | required | Amount per stack (multiply: 0.5 halves it, 0 stops it). |
 | `tick` | object | — | Ops applied to the target every `interval` seconds while the status lasts. |

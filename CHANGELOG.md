@@ -13,6 +13,7 @@ check enforces this).
 - Spells can now strike whole areas (spheres, cones, walls and ground patches, with falloff and cover from walls) and fire beams that bounce off mirrors, polished things and other reflective surfaces; volumes can pulse on a set interval. [mw-e06.7]
 - While the knight blocks, his sword arm keeps its low-ready carry pose instead of dropping with the shield, so the blade no longer hangs low. [mw-e04.41]
 - Blink, a new arcane spell: step up to 6 m to a point in sight, never into a wall, and fall if there is no floor there; the tome "Blink: A Step Between" teaches it. [mw-e06.12]
+- Thunderclap, a new storm spell: a violent shockwave around you that knocks creatures down, shatters glass, shakes loose what hangs precariously, deafens everyone it reaches for 5 s and is heard far and wide; the tome "Thunderclap: The Struck Hour" teaches it. Creatures can now be knocked off their feet by any spell shove. [mw-e08.8]
 
 ### Added
 

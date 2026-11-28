@@ -10,6 +10,11 @@
       "description": "Step through open space to a point in sight, several metres away: cross a gap, reach a ledge, slip a grapple (CONSTITUTION §4)."
     },
     {
+      "id": "spell.thunderclap",
+      "name": "Thunderclap",
+      "description": "A point-blank shockwave that knocks creatures down, breaks glass, shakes loose what hangs and wakes the neighbourhood (CONSTITUTION §4)."
+    },
+    {
       "id": "spell.mage-hand",
       "name": "Mage Hand",
       "description": "Manipulate distant objects: pull a lever, lift a key or drag a crate from range (CONSTITUTION §4)."

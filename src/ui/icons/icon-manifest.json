@@ -284,6 +284,10 @@
     "placeholder": true
   },
   {
+    "id": "icon-item-thunderclap-01",
+    "placeholder": true
+  },
+  {
     "id": "icon-item-mage-hand-01",
     "placeholder": true
   },
@@ -473,6 +477,10 @@
   },
   {
     "id": "icon-spell-blink",
+    "placeholder": true
+  },
+  {
+    "id": "icon-spell-thunderclap",
     "placeholder": true
   },
   {
