@@ -781,6 +781,17 @@ export {
 } from './types/miscast-table.ts';
 export { checkMiscastTables } from './miscast-checks.ts';
 export {
+  INSIGHT_DEFAULT_WITHIN_SECONDS,
+  INSIGHT_GRANT_KINDS,
+  INSIGHT_PROPERTIES,
+  insightRuleSchema,
+  type InsightProperty,
+  type InsightRuleDef,
+  type InsightRuleDefInput,
+  type InsightRuleEntry,
+} from './types/insight-rule.ts';
+export { checkInsightRules } from './insight-checks.ts';
+export {
   HEX_COLOUR_PATTERN,
   VFX_BLEND_MODES,
   VFX_QUALITY_TIERS,

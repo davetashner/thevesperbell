@@ -7,6 +7,7 @@ export * from './deliveries';
 export * from './displace';
 export * from './emission';
 export * from './hotbar';
+export * from './insights';
 export * from './events';
 export * from './force';
 export * from './learning';

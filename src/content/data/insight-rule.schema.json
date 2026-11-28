@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor hint only; ignored by the loader."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Unique insight id, e.g. \"rime-brittle\"; it is what a save records."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The grimoire heading, a short phrase."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sorcerer’s own note on what was learned, in the story bible’s voice."
+    },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "stimulus": {
+          "type": "string",
+          "enum": [
+            "heat",
+            "cold",
+            "water",
+            "charge",
+            "force",
+            "gas",
+            "light",
+            "blunt",
+            "slash",
+            "pierce"
+          ],
+          "description": "Element of a stimulus the player caused that reached the entity."
+        },
+        "target": {
+          "default": [],
+          "description": "Conditions on the entity reached, all of which must hold when the rule is checked.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "property": {
+                "type": "string",
+                "enum": [
+                  "burning",
+                  "charge",
+                  "conductive",
+                  "flammable",
+                  "fragile",
+                  "frozen",
+                  "liquid",
+                  "material",
+                  "temperature",
+                  "wetness"
+                ],
+                "description": "The property to read on the entity reached."
+              },
+              "is": {
+                "description": "It equals this exactly (a flag, or a material id).",
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              },
+              "atLeast": {
+                "description": "A number: at or above this.",
+                "type": "number"
+              },
+              "atMost": {
+                "description": "A number: at or below this.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "property"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "change": {
+          "description": "Optional: the entity must also have changed this property within \"withinSeconds\" of the player’s stimulus (a freeze, a fire). Without it the rule fires when the stimulus reaches a matching entity.",
+          "type": "object",
+          "properties": {
+            "property": {
+              "type": "string",
+              "enum": [
+                "burning",
+                "charge",
+                "conductive",
+                "flammable",
+                "fragile",
+                "frozen",
+                "liquid",
+                "material",
+                "temperature",
+                "wetness"
+              ],
+              "description": "The property the stimulus set going."
+            },
+            "to": {
+              "description": "The value it changed to (exactly).",
+              "type": [
+                "boolean",
+                "number"
+              ]
+            }
+          },
+          "required": [
+            "property",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        "withinSeconds": {
+          "default": 2,
+          "description": "How long after the stimulus a \"change\" still counts as its result.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30
+        }
+      },
+      "required": [
+        "stimulus"
+      ],
+      "additionalProperties": false
+    },
+    "grants": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "variant",
+            "verb",
+            "spell"
+          ],
+          "description": "A spell variant, a new verb of an existing spell, or a whole spell."
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "description": "Id of the variant, verb or spell unlocked."
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false,
+      "description": "The reward: what the insight unlocks (the unlocked thing is defined in mw-e08)."
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "text",
+    "trigger",
+    "grants"
+  ],
+  "additionalProperties": false
+}
