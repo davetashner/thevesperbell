@@ -152,7 +152,7 @@
                       "properties": {
                         "input": {
                           "type": "string",
-                          "description": "An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, trait.<trait> or need.<need>."
+                          "description": "An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, calledOut, alarmDistance, trait.<trait> or need.<need>."
                         },
                         "gte": {
                           "description": "True when the input is at least this.",
@@ -215,7 +215,9 @@
                           "enum": [
                             "damaged-by-unseen",
                             "ally-alarm",
-                            "contraband-witnessed"
+                            "contraband-witnessed",
+                            "ally-shout",
+                            "ally-signal"
                           ],
                           "description": "Queued external event."
                         }
@@ -275,6 +277,66 @@
               "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             },
             "description": "Activities scored in this state, in tie order."
+          },
+          "shout": {
+            "description": "Shouts the moment it enters this state (the `shout` primitive, without waiting for a think or an activity: mw-e11.12), so a fight does not start a beat late.",
+            "type": "object",
+            "properties": {
+              "db": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 140
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "tuning": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Tuning key."
+                      }
+                    },
+                    "required": [
+                      "tuning"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Reads this tuning key (the creature’s override, else the behaviour’s default)."
+                  }
+                ],
+                "description": "Loudness at the source, dB."
+              },
+              "cooldownS": {
+                "default": 10,
+                "description": "Seconds before it may shout again.",
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "tuning": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Tuning key."
+                      }
+                    },
+                    "required": [
+                      "tuning"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Reads this tuning key (the creature’s override, else the behaviour’s default)."
+                  }
+                ]
+              }
+            },
+            "required": [
+              "db"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -319,7 +381,7 @@
               "properties": {
                 "input": {
                   "type": "string",
-                  "description": "An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, trait.<trait> or need.<need>."
+                  "description": "An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, calledOut, alarmDistance, trait.<trait> or need.<need>."
                 },
                 "curve": {
                   "oneOf": [
@@ -426,7 +488,8 @@
                         "lkp",
                         "nearest-waypoint",
                         "origin",
-                        "post"
+                        "post",
+                        "alarm"
                       ],
                       "description": "Where to go."
                     },
@@ -537,7 +600,8 @@
                         "lkp",
                         "nearest-waypoint",
                         "origin",
-                        "post"
+                        "post",
+                        "alarm"
                       ],
                       "description": "What to face."
                     },
@@ -922,6 +986,110 @@
                   ],
                   "additionalProperties": false,
                   "description": "Tells allies near it where it believes its target is (AiTargetShared; they hear it as a second-hand report) and succeeds; with no target memory it says nothing."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "do": {
+                      "type": "string",
+                      "const": "shout"
+                    },
+                    "db": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 140
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "tuning": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "Tuning key."
+                            }
+                          },
+                          "required": [
+                            "tuning"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Reads this tuning key (the creature’s override, else the behaviour’s default)."
+                        }
+                      ],
+                      "description": "Loudness at the source, dB."
+                    },
+                    "cooldownS": {
+                      "default": 10,
+                      "description": "Seconds before it may shout again.",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "tuning": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "Tuning key."
+                            }
+                          },
+                          "required": [
+                            "tuning"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Reads this tuning key (the creature’s override, else the behaviour’s default)."
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "do",
+                    "db"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Calls out an alert: a noise tagged `alert` at its position that friends who hear it take as a report (ally-shout). It shouts once per entry into a state, and not within cooldownS of its last call; otherwise it stays silent. Succeeds."
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "do": {
+                      "type": "string",
+                      "const": "ring-alarm"
+                    },
+                    "within": {
+                      "default": 1.5,
+                      "description": "Metres from the device it can reach it.",
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "tuning": {
+                              "type": "string",
+                              "minLength": 1,
+                              "description": "Tuning key."
+                            }
+                          },
+                          "required": [
+                            "tuning"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Reads this tuning key (the creature’s override, else the behaviour’s default)."
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "do"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Sounds the nearest alarm device within reach, once per entry into a state: friends in its zone are alerted (ally-alarm). Fails when no working device is in reach (jammed, broken or too far), so a fallback activity can shout instead; succeeds without ringing again if it already called out."
                 }
               ]
             },

@@ -3,6 +3,7 @@ export * from './components';
 export * from './condition';
 export * from './persistence';
 export * from './spawn';
+export * from './alert-sharing';
 export * from './target-sharing';
 export * from './slain';
 export * from './repopulation';
