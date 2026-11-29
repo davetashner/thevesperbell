@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Editor hint only; ignored by the loader."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Unique table id, e.g. \"watch\"."
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who speaks it and the writing status."
+    },
+    "behaviours": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "x-contentRef": "behaviour"
+      },
+      "description": "Behaviour profiles whose creatures speak this table (a behaviour has at most one)."
+    },
+    "cooldownS": {
+      "default": 5,
+      "description": "Seconds after a bark before the same creature barks again (default 5).",
+      "type": "number",
+      "minimum": 0
+    },
+    "urgent": {
+      "default": [],
+      "description": "Alert states whose barks ignore the cooldown (they still restart it), e.g. [\"alerted\"], so a greeting never swallows \"Who did that?\". Default: none.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "unaware",
+          "suspicious",
+          "investigating",
+          "searching",
+          "alerted",
+          "combat"
+        ]
+      }
+    },
+    "hearingRangeM": {
+      "default": 20,
+      "description": "Metres from the speaker within which the player gets the bark (default 20).",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "lines": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(?:unaware|suspicious|investigating|searching|alerted|combat)(?:\\.(?:saw|heard|sensed|struck|warned|witnessed|lost|timeout|done|failed|leash))?$"
+      },
+      "additionalProperties": {
+        "minItems": 1,
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "The line, as shown (at most 80 characters)."
+            },
+            "weight": {
+              "default": 1,
+              "description": "How often it is picked against the key’s other lines (integer; default 1).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "description": "Transition key → weighted lines. A key is the alert state entered (\"suspicious\") or the state and the cause (\"suspicious.heard\"); the key with the cause wins when both exist."
+    }
+  },
+  "required": [
+    "id",
+    "notes",
+    "behaviours",
+    "lines"
+  ],
+  "additionalProperties": false
+}

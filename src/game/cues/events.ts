@@ -8,6 +8,7 @@ import type { CreatureAudio, CueDirection, CueEventName } from '@content/index';
 import {
   ActionPhaseChanged,
   AlertStateChanged,
+  alertShift,
   ActionRejected,
   AttackEnded,
   AttackHit,
@@ -290,6 +291,7 @@ export const CUE_EVENT_BINDINGS: Readonly<Record<CueEventName, CueEventBinding>>
       to: e.to,
       cause: e.cause,
       bark: look.creatureAudioOf?.(e.entity)?.alertBark,
+      shift: alertShift(e.from, e.to),
     },
   })),
   HitParried: bind(HitParried, (e, look) => ({

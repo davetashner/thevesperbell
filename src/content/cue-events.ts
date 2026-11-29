@@ -105,9 +105,11 @@ export const CUE_EVENTS = {
     /**
      * A creature's alert state changed (mw-e11.7): `from` and `to` are alert states ("unaware",
      * "suspicious", "investigating", "searching", "alerted", "combat"), `cause` why; `bark` is its
-     * `audio.alertBark` cue (mw-e28.8): a rule plays it with `cue: "{bark}"`.
+     * `audio.alertBark` cue (mw-e28.8): a rule plays it with `cue: "{bark}"`. `shift` is which way it
+     * moved (mw-e09.13): "escalated" to a more alert state, "lost" when it stands down from Alerted
+     * or Combat having lost its quarry, "relaxed" for any other move down.
      */
-    facts: { from: 'string', to: 'string', cause: 'string', bark: 'string' },
+    facts: { from: 'string', to: 'string', cause: 'string', bark: 'string', shift: 'string' },
   },
   HitParried: {
     /** `entity` is the parrier (mw-e04.12), `attacker` whose swing it deflected. */

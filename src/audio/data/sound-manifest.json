@@ -1030,6 +1030,42 @@
     "placeholder": true
   },
   {
+    "id": "sfx-stealth-alerted",
+    "variants": [
+      "sfx-stealth-alerted-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-combat",
+    "variants": [
+      "sfx-stealth-combat-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-lost",
+    "variants": [
+      "sfx-stealth-lost-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-suspicious",
+    "variants": [
+      "sfx-stealth-suspicious-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
     "id": "sfx-telegraph-fixture-guard-strike-windup",
     "variants": [
       "sfx-telegraph-fixture-guard-strike-windup-01"
