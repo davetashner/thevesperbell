@@ -7,7 +7,8 @@
 // Render-only (needs a GPU context to draw), so it is excluded from unit coverage and verified by the
 // Playwright item e2e (e2e/items.spec.ts).
 
-import { BoxGeometry, Color, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { BoxGeometry, Color, Mesh, type Object3D } from 'three';
+import { StylizedMaterial } from '../materials/index.ts';
 import type { Vec3 } from '@sim/index';
 
 /** Placeholder colours by item category; anything else is the greybox interactive blue. */
@@ -27,13 +28,13 @@ const CATEGORY_COLOURS: Readonly<Record<string, number>> = {
 const DEFAULT_COLOUR = 0x3d7bc4;
 
 let box: BoxGeometry | undefined;
-const materials = new Map<string, MeshStandardMaterial>();
+const materials = new Map<string, StylizedMaterial>();
 
-function materialFor(category: string): MeshStandardMaterial {
+function materialFor(category: string): StylizedMaterial {
   let material = materials.get(category);
   if (material === undefined) {
     const colour = CATEGORY_COLOURS[category] ?? DEFAULT_COLOUR;
-    material = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.7 });
+    material = new StylizedMaterial({ color: new Color(colour), roughness: 0.7 });
     materials.set(category, material);
   }
   return material;
