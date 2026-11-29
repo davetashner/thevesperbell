@@ -150,6 +150,17 @@ describe('fact checks', () => {
     ]);
   });
 
+  it('finds the facts scenes’ barred doors set (mw-e42.3)', () => {
+    const content = loadGameContent();
+    const usages = content.all('scene').flatMap((s) => FACT_USAGES['scene']?.(s as never) ?? []);
+    expect(usages.map((u) => u.key)).toContain('mechanism-room.bar-lifted');
+    expect(
+      FACT_USAGES['scene']?.({
+        spawns: [{ door: { bar: { face: 'north' } } }, { door: {} }, {}],
+      } as never),
+    ).toEqual([]);
+  });
+
   it('finds fact usages only in fact receivers', () => {
     const content = loadGameContent();
     const usages = content

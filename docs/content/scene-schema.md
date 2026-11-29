@@ -209,6 +209,9 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `spawns[].door.interlock.volume` | string | required | Spawn id of the liquid volume the door answers to. |
 | `spawns[].door.interlock.minDepth` | number ≥ 0 | — | Shallowest the liquid may stand for the door to move, metres; default 0. |
 | `spawns[].door.interlock.maxDepth` | number > 0 | — | Deepest the liquid may stand for the door to move, metres; default no limit. |
+| `spawns[].door.bar` | object | — | Bars the door on one face (mw-e42.3): from the other side it reads "Barred from the other side" and nothing opens it; someone standing on the bar’s side lifts it, for good, and the door opens. A remote use (Mage Hand) lifts it from either side when the spawn is remoteActuatable. Independent of a lock; needs a door that starts shut. |
+| `spawns[].door.bar.face` | `"north"` \| `"south"` \| `"east"` \| `"west"` \| `"above"` \| `"below"` | required | The face the bar is on, by where it looks: north is +z, east +x; above or below for a trapdoor. It must be one of the door’s two faces (a door with yaw 0 or 180 faces north and south, yaw 90 or 270 east and west). |
+| `spawns[].door.bar.fact` | string | — | Bool world fact set to true when the bar goes (lifted, or the door broken down), declared in src/content/data/fact/: what quests, dialogue and level variants read. |
 | `spawns[].door.hinge` | `"left"` \| `"right"` | `"left"` | Hinged and trapdoor: the side the hinge is on (−x or +x before yaw); sliding: the side it slides to. |
 | `spawns[].door.swing` | `"forward"` \| `"back"` | `"forward"` | Hinged: swings towards +z (forward) or −z (back) before yaw. |
 | `spawns[].switch` | object | — | Makes the spawned entity a lever, button, crank or wheel (mw-e03.18). |

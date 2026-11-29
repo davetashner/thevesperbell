@@ -118,6 +118,7 @@ export function addSceneMechanisms<T>(
         ...(door.state !== undefined && { state: door.state }),
         ...(lock !== undefined && { lock }),
         ...(door.locked !== undefined && { locked: door.locked }),
+        ...(door.bar !== undefined && { bar: door.bar }),
       });
       refreshAffordances(sim, entity);
       doors.push(entity);

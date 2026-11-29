@@ -18,6 +18,16 @@
 //   a door that burns out (`fireBurntOut`) or breaks (breakables, `breakableBroken`) is broken: it
 //   stands open for good and shuts nothing out. Magic unlocks through `unlockDoor` (`magic`), which
 //   also lifts a seal.
+// - Bars (mw-e42.3): a door barred on one face opens only once the bar is lifted, and by hand only
+//   from that face's side: which side an actor is on is read from where it stands against the door's
+//   own plane (geometry.ts, `onDoorSide`; on the plane is neither side). From the other side Open is
+//   offered greyed ("Barred from the other side") and everything else that would open it (a signal,
+//   a kick, a key in its lock) reports `doorBarred`. A remote use (`interactRemotely`: a tether, of
+//   any spell) reaches the bar itself, so it lifts it from either side, on a door that is
+//   `remoteActuatable`. Lifting is for good: the bar leaves the door (`doorUnbarred`), its fact, if it
+//   names one, is set, and the door opens like any other from then on. A bar and a lock are
+//   independent: lifting the bar leaves the lock locked, and unlocking leaves the bar across.
+//   Breaking or burning the door takes the bar with it.
 //
 // A moving door advances by 1 / (seconds × hz) a tick towards its target; reversing it mid-motion
 // turns it round from where it is. It stops where its leaf first touches a placed body in its way
@@ -39,10 +49,13 @@ import { fireBurntOut } from '../elements/fire';
 import { ElementFieldComponent, elementFieldOf } from '../field/install';
 import {
   addAffordanceGate,
+  addAffordanceLabel,
   InteractableComponent,
   interacted,
   interactableOf,
   type AffordanceGate,
+  type AffordanceLabel,
+  type InteractionReach,
 } from '../interaction/system';
 import type { AffordanceSpec } from '../interaction/affordance';
 import { LiquidVolumeComponent } from '../liquids/components';
@@ -68,7 +81,9 @@ import {
   LockComponent,
   MECHANISM_COMPONENTS,
   SwitchComponent,
+  type BarFace,
   type Door,
+  type DoorBar,
   type DoorBlocks,
   type DoorProfile,
   type DoorSlam,
@@ -79,8 +94,10 @@ import {
   type UnlockMethod,
 } from './components';
 import {
+  doorBarred,
   doorBlocked,
   doorStateChanged,
+  doorUnbarred,
   lockOpened,
   lockRefused,
   lockUnlocked,
@@ -90,7 +107,15 @@ import {
   type LockRefusal,
 } from './events';
 import { boundNodes } from './bindings';
-import { closedBox, contactOpenness, leafBox, leafCentre, type Obstacle } from './geometry';
+import {
+  closedBox,
+  contactOpenness,
+  doorFaces,
+  leafBox,
+  leafCentre,
+  onDoorSide,
+  type Obstacle,
+} from './geometry';
 import type { Keyring } from './keys';
 import {
   impactFeeds,
@@ -136,6 +161,19 @@ function unslammed(door: Door): Door {
   return plain;
 }
 
+/** `door` without its bar (the key is absent, not undefined, like `slam`). */
+function unbarred(door: Door): Door {
+  const plain: { -readonly [K in keyof Door]: Door[K] } = { ...door };
+  delete plain.bar;
+  return plain;
+}
+
+/** Why Open is greyed on a barred door for someone who cannot reach its bar (mw-e42.3). */
+export const BARRED_REASON = 'Barred from the other side';
+
+/** What Open reads for someone who can reach a barred door's bar. */
+export const LIFT_BAR_LABEL = 'Lift bar';
+
 /** Noise of a switch moving, dB 1 m away. */
 export const SWITCH_LOUDNESS = 45;
 
@@ -172,10 +210,12 @@ export interface DoorInstance {
   readonly lock?: LockSpec;
   /** Starts locked; defaults to whether it has a lock. */
   readonly locked?: boolean;
+  /** Barred on one of its two faces (mw-e42.3), with the fact to set when the bar goes. */
+  readonly bar?: { readonly face: BarFace; readonly fact?: string };
 }
 
-/** A door's state with its lock and jam: what the prompt and the UI show. */
-export type DoorStatus = DoorState | 'locked' | 'jammed';
+/** A door's state with its lock, bar and jam: what the prompt and the UI show. */
+export type DoorStatus = DoorState | 'locked' | 'barred' | 'jammed';
 
 /** A value known to be present by construction (noUncheckedIndexedAccess can't see it). */
 function known<T>(value: T | undefined): T {
@@ -210,6 +250,7 @@ export function doorStatus(world: World<never>, entity: EntityId): DoorStatus | 
   const state = doorState(door);
   if (state !== 'closed') return state;
   if (lockOf(world, entity)?.locked === true) return 'locked';
+  if (door.bar !== undefined) return 'barred';
   return stuck(world, entity, door) ? 'jammed' : state;
 }
 
@@ -229,14 +270,19 @@ export function lockAffordances(lock: Lock): AffordanceSpec[] {
   return [unlock, { verb: 'pick-lock', requires: [{ capability: LOCKPICK_CAPABILITY }] }];
 }
 
-/** The affordances a door offers in its state (none for a broken door or a shut signal door). */
+/**
+ * The affordances a door offers in its state (none for a broken door or a shut signal door). A
+ * barred door offers Open first, which lifts the bar (gated on reaching it, see the file header),
+ * then its lock's.
+ */
 export function doorAffordances(door: Door, lock: Lock | undefined): AffordanceSpec[] {
   if (door.broken) return [];
-  if (lock?.locked === true) return lockAffordances(lock);
+  const open: AffordanceSpec = { verb: 'open', label: 'Open door' };
+  const bar = door.bar === undefined ? [] : [open];
+  if (lock?.locked === true) return [...bar, ...lockAffordances(lock)];
+  if (bar.length > 0) return bar;
   if (!door.manual) return [];
-  return door.target === 1
-    ? [{ verb: 'close', label: 'Close door' }]
-    : [{ verb: 'open', label: 'Open door' }];
+  return door.target === 1 ? [{ verb: 'close', label: 'Close door' }] : [open];
 }
 
 /**
@@ -269,13 +315,24 @@ export function makeDoor(
 ): void {
   const open = instance.state === 'open' ? 1 : 0;
   const { id, ...rest } = profile;
+  const { bar } = instance;
+  const yaw = instance.yaw ?? 0;
+  if (bar !== undefined) {
+    const faces = doorFaces({ kind: profile.kind, yaw });
+    if (!faces.includes(bar.face)) {
+      throw new RangeError(
+        `a bar goes on one of the door's two faces (${faces.join(', ')}), not "${bar.face}"`,
+      );
+    }
+    if (open === 1) throw new RangeError('a door that starts open cannot be barred');
+  }
   const door: Door = {
     ...rest,
     profile: id,
     size: { ...profile.size },
     blocks: { ...profile.blocks },
     origin: { ...instance.origin },
-    yaw: instance.yaw ?? 0,
+    yaw,
     hinge: instance.hinge ?? 'left',
     swing: instance.swing ?? 'forward',
     openness: open,
@@ -287,6 +344,7 @@ export function makeDoor(
     solid: null,
     occluder: null,
     sealed: false,
+    ...(bar !== undefined && { bar: { face: bar.face, fact: bar.fact ?? null } }),
   };
   world.add(entity, DoorComponent, door);
   const { lock } = instance;
@@ -405,10 +463,95 @@ function jam(world: World<never>, entity: EntityId, source: EntityId | null): fa
   return false;
 }
 
+/** The bar held: reports `doorBarred`. */
+function barHeld(
+  world: World<never>,
+  entity: EntityId,
+  bar: DoorBar,
+  source: EntityId | null,
+): false {
+  world.events.emit(doorBarred, { tick: world.tick, entity, face: bar.face, source });
+  return false;
+}
+
+/** The bar leaves `door` for good: its fact is set and `doorUnbarred` reported. Returns the door without it. */
+function dropBar(world: World<never>, entity: EntityId, door: Door, source: EntityId | null): Door {
+  const { bar } = door;
+  if (bar === undefined) return door;
+  if (bar.fact !== null) {
+    world.facts.set(bar.fact, true, source === null ? {} : { source });
+  }
+  world.events.emit(doorUnbarred, {
+    tick: world.tick,
+    entity,
+    face: bar.face,
+    source,
+    fact: bar.fact,
+  });
+  return unbarred(door);
+}
+
+/**
+ * Lifts the bar of `entity`'s door for good (mw-e42.3), whoever or whatever reached it: the door is
+ * unbarred, its fact (if it names one) is set and `doorUnbarred` fires. It does not open the door, and
+ * a lock on it stays locked. Returns whether there was a bar to lift.
+ */
+export function liftBar(
+  world: World<never>,
+  entity: EntityId,
+  source: EntityId | null = null,
+): boolean {
+  const door = world.get(entity, DoorComponent);
+  if (door?.bar === undefined) return false;
+  world.set(entity, DoorComponent, dropBar(world, entity, door, source));
+  refreshAffordances(world, entity);
+  return true;
+}
+
+/** Where `actor` stands, for telling which side of a door it is on: its placement, if it has one. */
+const standing = (world: World<never>, actor: EntityId): Vec3 | undefined =>
+  world.get(actor, PlacementComponent);
+
+/**
+ * Whether `actor` can reach `door`'s bar (mw-e42.3): by hand, standing on the bar's side of the door;
+ * from afar, when the door is `remoteActuatable` (the hand is at the bar, wherever the actor stands).
+ */
+function reachesBar(
+  world: World<never>,
+  entity: EntityId,
+  door: Door,
+  bar: DoorBar,
+  actor: EntityId,
+  reach: InteractionReach,
+): boolean {
+  if (reach === 'remote') return readProperty(world, entity, 'remoteActuatable');
+  const at = standing(world, actor);
+  return at !== undefined && onDoorSide(door, bar.face, at);
+}
+
+/**
+ * The bar's gate on Open: a barred door's Open is unavailable ("Barred from the other side") to an
+ * actor that cannot reach the bar.
+ */
+const barGate: AffordanceGate = (world, actor, target, affordance, reach) => {
+  if (affordance.verb !== 'open') return undefined;
+  const door = world.get(target, DoorComponent);
+  if (door?.bar === undefined) return undefined;
+  return reachesBar(world, target, door, door.bar, actor, reach) ? undefined : BARRED_REASON;
+};
+
+/** A barred door's Open reads "Lift bar" to an actor standing on the bar's side. */
+const barLabel: AffordanceLabel = (world, actor, target, affordance) => {
+  if (affordance.verb !== 'open') return undefined;
+  const door = world.get(target, DoorComponent);
+  if (door?.bar === undefined) return undefined;
+  return reachesBar(world, target, door, door.bar, actor, 'hand') ? LIFT_BAR_LABEL : undefined;
+};
+
 /**
  * Sends `entity`'s door towards `target` (1 open, 0 closed). Returns whether it set off: a broken
- * door, or one already heading there, does nothing; a locked one reports `lockRefused`, a stuck one
- * `mechanismJammed`.
+ * door, or one already heading there, does nothing; a locked one reports `lockRefused`, a barred one
+ * `doorBarred`, a stuck one `mechanismJammed`.
  */
 export function moveDoor(
   world: World<never>,
@@ -421,6 +564,8 @@ export function moveDoor(
   if (door === undefined || door.broken || door.target === target) return false;
   const lock = lockOf(world, entity);
   if (lock?.locked === true) return refuse(world, entity, lock, 'locked', source);
+  // A barred door is closed, so this is always an attempt to open it.
+  if (door.bar !== undefined) return barHeld(world, entity, door.bar, source);
   if (stuck(world, entity, door)) return jam(world, entity, source);
   const moving = { ...unslammed(door), target, blockedBy: null };
   writeDoor(world, entity, door, slam === undefined ? moving : { ...moving, slam }, source);
@@ -799,7 +944,13 @@ function breakDoor(
     world,
     entity,
     door,
-    { ...door, broken: true, openness: 1, target: 1, blockedBy: null },
+    {
+      ...dropBar(world, entity, door, source),
+      broken: true,
+      openness: 1,
+      target: 1,
+      blockedBy: null,
+    },
     source,
   );
   refreshAffordances(world, entity);
@@ -889,7 +1040,9 @@ export function installMechanisms<TInput>(
     unstableFeeds(world),
     vesselFeeds(world),
     addAffordanceGate(world, keyGate(rules)),
-    world.events.on(interacted, ({ actor, target, verb }) => {
+    addAffordanceGate(world, barGate),
+    addAffordanceLabel(world, barLabel),
+    world.events.on(interacted, ({ actor, target, verb, remote }) => {
       if (w.has(target, SwitchComponent)) {
         useSwitch(w, target, actor);
         return;
@@ -911,8 +1064,20 @@ export function installMechanisms<TInput>(
         case 'close':
           closeDoor(w, target, actor);
           return;
-        default:
+        default: {
+          const { bar } = door;
+          if (bar !== undefined) {
+            // Open on a barred door lifts the bar, for whoever reaches it; then it opens by hand.
+            const reach = remote === true ? 'remote' : 'hand';
+            if (!reachesBar(w, target, door, bar, actor, reach)) {
+              barHeld(w, target, bar, actor);
+              return;
+            }
+            liftBar(w, target, actor);
+            if (!door.manual) return;
+          }
           moveDoor(w, target, verb === 'open' || door.target === 0 ? 1 : 0, actor);
+        }
       }
     }),
     world.events.on(signalReceived, ({ receiver, entity, value, graph, key }) => {

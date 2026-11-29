@@ -231,6 +231,47 @@ const entityOf = (loaded: ReturnType<typeof setup>['loaded'], index: number) =>
   at(loaded.spawns, index).entity;
 
 describe('scene mechanisms (mw-e03.18)', () => {
+  it('mw-e42.3: bars a door spawn on the face its data names, with its fact', () => {
+    const world = installSignals(
+      installStimuli(
+        registerWorldProperties(registerSceneComponents(new World<never>({ seed: 3 }))),
+      ),
+    );
+    world.register(...INTERACTION_COMPONENTS);
+    installMechanisms(world, { colliders: new InMemoryColliderSink() });
+    const scene = {
+      ...SCENE,
+      signals: [],
+      spawns: [
+        {
+          id: 'shortcut',
+          at: [0, 0, 4],
+          yaw: 90,
+          tags: [],
+          door: { profile: { id: 'wooden-door' }, bar: { face: 'east', fact: 'loop.open' } },
+        },
+        {
+          id: 'hatch',
+          at: [4, 0, 4],
+          yaw: 0,
+          tags: [],
+          door: { profile: { id: 'wooden-door' }, bar: { face: 'south' } },
+        },
+      ],
+    } as unknown as typeof SCENE;
+    const loaded = loadScene(world, scene, kit, new InMemoryColliderSink());
+    expect(at(loaded.layout.spawns, 0).door?.bar).toEqual({ face: 'east', fact: 'loop.open' });
+    expect(at(loaded.layout.spawns, 1).door?.bar).toEqual({ face: 'south' });
+    addSceneMechanisms(world, loaded, OPTIONS);
+    const [shortcut, hatch] = [entityOf(loaded, 0), entityOf(loaded, 1)];
+    expect(world.get(shortcut, DoorComponent)?.bar).toEqual({ face: 'east', fact: 'loop.open' });
+    expect(world.get(hatch, DoorComponent)?.bar).toEqual({ face: 'south', fact: null });
+    expect(doorStatus(world, shortcut)).toBe('barred');
+    expect(world.get(shortcut, InteractableComponent)?.affordances.map((a) => a.verb)).toEqual([
+      'open',
+    ]);
+  });
+
   it('makes door spawns doors of their profile, with their lock, material and orientation', () => {
     const { world, loaded } = setup();
     const made = addSceneMechanisms(world, loaded, OPTIONS);

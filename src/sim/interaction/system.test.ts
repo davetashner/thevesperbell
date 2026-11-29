@@ -546,9 +546,11 @@ describe('interactRemotely (mw-e08.10)', () => {
       target: lever,
       verb: 'pull',
       affordance: 1,
+      remote: true,
     });
     world.step([IDLE]);
-    expect(events).toEqual([{ actor, target: lever, verb: 'pull', affordance: 1 }]);
+    // The same event a hand on the lever fires, marked as done from afar (mw-e42.3).
+    expect(events).toEqual([{ actor, target: lever, verb: 'pull', affordance: 1, remote: true }]);
   });
 
   it('the actor kit and the gates still apply', () => {
@@ -560,6 +562,21 @@ describe('interactRemotely (mw-e08.10)', () => {
     expect(interactRemotely(world, actor, door)).toBeUndefined();
     world.step([IDLE]);
     expect(events).toEqual([]);
+  });
+
+  it('tells gates whether the actor reaches by hand or from afar (mw-e42.3)', () => {
+    const { world, actor } = setup();
+    const lever = place(world, 1, 0);
+    const reaches: string[] = [];
+    addAffordanceGate(world, (_w, _who, _what, _affordance, reach) => {
+      reaches.push(reach);
+      return reach === 'remote' ? undefined : 'Out of arm’s reach.';
+    });
+    world.step([IDLE]);
+    expect(interactionPrompt(world, actor)).toMatchObject({ available: false });
+    expect(new Set(reaches)).toEqual(new Set(['hand']));
+    expect(interactRemotely(world, actor, lever)?.remote).toBe(true);
+    expect(reaches.at(-1)).toBe('remote');
   });
 
   it('does nothing for a hidden object, and an actor with no kit has the empty one', () => {

@@ -5,7 +5,7 @@
 import type { EntityId } from '../core/component';
 import { defineEvent } from '../core/events';
 import type { Vec3 } from '../stimulus/shapes';
-import type { DoorKind, SwitchKind, UnlockMethod } from './components';
+import type { BarFace, DoorKind, SwitchKind, UnlockMethod } from './components';
 
 /** A door's state as the world sees it (locked and jammed are its lock's and its own flags). */
 export const DOOR_STATES = ['closed', 'opening', 'open', 'closing', 'blocked', 'broken'] as const;
@@ -119,3 +119,29 @@ export interface MechanismJammed {
 }
 
 export const mechanismJammed = defineEvent<MechanismJammed>('mechanismJammed');
+
+/** Something tried to open a barred door from where its bar cannot be reached, and it held (mw-e42.3). */
+export interface DoorBarred {
+  readonly tick: number;
+  readonly entity: EntityId;
+  /** The face the bar is on. */
+  readonly face: BarFace;
+  /** Who tried (an actor on the wrong side, the graph that signalled it), or null. */
+  readonly source: EntityId | null;
+}
+
+export const doorBarred = defineEvent<DoorBarred>('doorBarred');
+
+/** A door's bar is gone for good: lifted from its side or from afar, or the door was broken down. */
+export interface DoorUnbarred {
+  readonly tick: number;
+  readonly entity: EntityId;
+  /** The face the bar was on. */
+  readonly face: BarFace;
+  /** Who lifted it (or broke the door), or null. */
+  readonly source: EntityId | null;
+  /** The world fact it set, or null. */
+  readonly fact: string | null;
+}
+
+export const doorUnbarred = defineEvent<DoorUnbarred>('doorUnbarred');
