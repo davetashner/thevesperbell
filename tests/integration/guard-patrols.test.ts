@@ -10,7 +10,9 @@ import { sceneNavMesh } from '@game/creatures/ai';
 import { loadGameContent } from '@content/index';
 import {
   AlertStateChanged,
+  ConfiscationAttempted,
   CreatureComponent,
+  StudyStarted,
   DamageModel,
   DEFAULT_NAV_AGENT,
   emitNoise,
@@ -22,6 +24,7 @@ import {
   type EntityId,
   type World,
 } from '@sim/index';
+import { startContraband } from '@game/items/contraband';
 import { CommandQueue } from '@game/loop/index';
 import { registerBuiltins, type ConsoleHost } from '@tools/console/builtins';
 import { createGameHost } from '@tools/console/host';
@@ -227,5 +230,78 @@ describe('the Bridge Watch patrols (mw-e09.24)', () => {
     expect(seen, 'he saw the player').toBe(true);
     expect(reachedFar, 'he still walked to the far end').toBe(true);
     expect(furthestFromLine, 'never left the route to trail the player').toBeLessThan(5);
+  });
+
+  // mw-e07.15: contraband is the one thing that does draw a guard to the player.
+  const BOOK = 'book-bone-ledger';
+  function witness(standAt: string) {
+    const s = lane('night', standAt);
+    startContraband(s.game.world, loadGameContent(), () => s.game.player);
+    const confiscations: unknown[] = [];
+    s.sim.events.on(ConfiscationAttempted, (c) => confiscations.push(c));
+    const [guard] = s.guards;
+    if (guard === undefined) throw new Error('no guard');
+    const study = () => {
+      s.sim.events.emit(StudyStarted, {
+        tick: s.sim.tick,
+        actor: s.game.player,
+        book: BOOK,
+        progress: 0,
+      });
+    };
+    const playerAt = () => {
+      const p = s.sim.get(s.game.player, PlacementComponent);
+      if (p === undefined) throw new Error('player not placed');
+      return p;
+    };
+    return { s, guard, study, playerAt, confiscations };
+  }
+
+  it('AC-8: a guard who sees the player study a forbidden book faces them, walks to within 2 m, holds, then returns to his route', ({
+    task,
+  }) => {
+    markExercised(task, 'behaviour', 'watchman');
+    const { s, guard, study, playerAt, confiscations } = witness('arrive-from-valley-03');
+    // He sees the traveller (AC-7) and keeps to his route; the moment he does, the book comes out.
+    let sawPlayer = false;
+    s.run(5, () => {
+      if (sawPlayer || brainOf(s.sim, guard)?.blackboard.targetVisible !== true) return;
+      sawPlayer = true;
+      expect(brainOf(s.sim, guard)?.state).not.toBe('investigating');
+      study();
+    });
+    expect(sawPlayer, 'he sees the player').toBe(true);
+    expect(confiscations).toHaveLength(1);
+    expect(s.changes.map((c) => c.to)).toContain('investigating');
+    let nearest = Infinity;
+    let heldNear = 0;
+    s.run(20, () => {
+      const d = dist(s.where(guard), playerAt());
+      nearest = Math.min(nearest, d);
+      if (brainOf(s.sim, guard)?.state === 'investigating' && d < 2.6) heldNear++;
+    });
+    expect(nearest, 'came within 2 m').toBeLessThan(2.6);
+    expect(heldNear / HZ, 'held there for a few seconds').toBeGreaterThan(3);
+    const states = s.changes.map((c) => c.to);
+    expect(states).toContain('investigating');
+    expect(states).not.toContain('combat');
+    // He is done confronting (seeing the player again only makes him suspicious, as in AC-7).
+    expect(brainOf(s.sim, guard)?.state).not.toBe('investigating');
+    // Back on his route: he walks away from the player to the far end of the lane.
+    let reachedFar = false;
+    s.run(60, () => {
+      reachedFar ||= dist(s.where(guard), { x: 1, z: 22 }) < 1;
+    });
+    expect(reachedFar, 'back on his route').toBe(true);
+  });
+
+  it('AC-9: a study nobody saw does not draw the guard', () => {
+    const { s, guard, study, confiscations } = witness('arrive-from-deepworks');
+    s.run(2);
+    expect(brainOf(s.sim, guard)?.blackboard.targetVisible).not.toBe(true);
+    study();
+    s.run(30);
+    expect(confiscations).toHaveLength(0);
+    expect(s.changes.map((c) => c.to)).not.toContain('investigating');
   });
 });
