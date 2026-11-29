@@ -1261,6 +1261,12 @@
               "type": "number",
               "minimum": 0
             },
+            "settle": {
+              "default": 0,
+              "description": "Aimed areas only: metres the centre may fall straight down onto the first solid collider under the aim point (0: it stays where aimed). With no floor in reach the cast fizzles: the water fell out of the world.",
+              "type": "number",
+              "minimum": 0
+            },
             "lineOfSight": {
               "default": false,
               "description": "Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked.",

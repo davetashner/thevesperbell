@@ -146,3 +146,39 @@ Taught by the forbidden tome `animate-bones` (`item/animate-bones.json`; `legali
 starts do not include it. Necromancy's miscast table is `miscast-table/necromancy.json` (a chill, a loud rattle, a
 slowing weight). Remains in the world: nothing in the shipped scenes carries the property yet; a defeated Forgotten
 leaves a corpse, which the creature rules own. Placing remains and the tome is E24-E26.
+
+## Wellspring (conjuration, tier 1)
+
+A burst of conjured water at an aimed point (`mw-e08.6`): the connective tissue for combinations. It douses fire,
+soaks things so storm and frost spells bite harder, and fills basins and scale pans. Every consequence is a
+property or the one stimulus API; nothing in `src/sim` names Wellspring. Conservative first numbers; tune with
+playtesting.
+
+| Field | Value | Why |
+|---|---|---|
+| Mana | 12 | A first-step utility: cheaper than Ember's firebolt-class peers, so it is used on puzzles and fires, not saved |
+| Cast time / cooldown | 0.6 s / 6 s | A short wind-up; the cooldown keeps it from being a hose |
+| Delivery | `aoe` sphere, 3 m, `origin: aim`, range 12 m, `settle` 10 m, line of sight, no falloff | Full soak anywhere in the 3 m; walls shelter what they cover |
+| Splash | `stimulus` water, 1.0 wetness, contact, on each thing reached | Raises `wetness` (capped by `absorbency`). At 0.5 or more a thing is soaked: it will not ignite and conducts charge; burning things are extinguished by the fire rules. Wet lasts as long as the drying rules say (120 s default), not a spell timer |
+| Puddle | `spawnVolume` decal 3 m, water 0.1 per second, 15 s, tick 0.5 s | Keeps soaking whatever stands in it, so a creature that steps in after the splash is wetted; it is a stimulus volume, not a `waterSurface` entity, and is gone at 15 s |
+| Noise | 30 dB at release, 40 dB at the splash | Quiet: a splash, not a boom |
+
+**Settling onto the floor.** The `aoe` delivery's `settle` (metres, default 0) lets an aimed centre fall straight
+down onto the first solid collider under the aim point, within that distance, and sit 0.1 m above it so its own
+line of sight does not start inside the floor. With no floor in reach the cast fizzles (`no-floor`) and nothing
+is spent: the water fell out of the world. It needs the area's sight world; without one the centre stays where
+it was aimed.
+
+**Vessels** (`src/sim/mechanisms/vessels.ts`). An entity given a `WaterVesselComponent` (a capacity in kg, and the
+`container` property by the scene author) takes `wetness x 20 kg` from every water stimulus that reaches it, up to
+its capacity, and its `weight` property rises by what it took, so a pressure plate under it reads the water. One
+splash is 20 kg; the puddle tops it up, 1 kg per tick-interval at full overlap. Nothing is a vessel until a scene
+makes it one, so no existing scene or save changes.
+
+**Miscast** (`miscast-table/conjuration.json`, the school's first table): `stray-splash` (low, a cupful wets the
+caster's boots), `soaking-gush` (low and mid, the water forms around the caster: soaked, and so conductive),
+`burst-pipe` (mid and high, a 3 m soak and a small push).
+
+Taught by the tome `wellspring` (`item/wellspring.json`, restricted as the story bible's Conjuration is, uncommon);
+the class starts do not include it. Not `tooUseful`. Placeholder cues: `vfx-spell-wellspring-burst`,
+`sfx-spell-wellspring-splash`, icons `icon-spell-wellspring` and `icon-item-wellspring-01`.
