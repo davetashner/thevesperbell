@@ -398,6 +398,7 @@ import {
   levelDeltasOf,
   arrowSpawner,
   installRestPolicies,
+  installRestLamps,
   persistDroppedItems,
   persistRestingArrows,
   physicsBodiesOf,
@@ -3355,6 +3356,8 @@ function startRenderer(
       );
       // Rest-reset policies (mw-e27.7): resting puts back what is declared to reset on rest.
       installRestPolicies(world);
+      // Rest lamps (mw-e42.4): lighting one sets its lit fact and makes it the current lamp.
+      installRestLamps(world, { scene: scene.id });
       // Fact-gated spawns (mw-e27.8): spawnIf, despawnIf and variant groups were settled when the
       // scene loaded; now they follow the facts, swapping only while the spawn is out of view.
       const variants = watchSpawnVariants({

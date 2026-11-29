@@ -102,6 +102,8 @@ const SIGN_COLOUR = 0xc9a66b;
 const CRACK_COLOUR = 0x1a1612;
 /** A wall bracket holding a light (a torch spawn). */
 const BRACKET_COLOUR = 0x3b3a5a;
+/** A rest lamp's iron (mw-e42.4). */
+const LAMP_COLOUR = 0x4a4038;
 const BACKGROUND = 0x10131c;
 /** Direction the sunlight comes from until the scene's light environment says otherwise. */
 const DEFAULT_SUN_DIRECTION = new Vector3(0.45, 1, -0.3).normalize();
@@ -695,6 +697,17 @@ export function createGreyboxView(renderer: WebGLRenderer, scene: Scene): Greybo
         );
         mesh.position.copy(along).multiplyScalar(0.5);
         mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), along.normalize());
+      } else if (spawn.prop === undefined && spawn.lightSource?.variant === 'lamp') {
+        // A rest lamp (mw-e42.4), grey-box until prop-rest-lamp-01: an iron post standing
+        // REST_LAMP_HEIGHT below the flame (the spawn point) up to an open cage around it, so the
+        // light the rig draws shows through.
+        mesh = new Mesh(
+          restLampGeometry(),
+          new StylizedMaterial({
+            color: new Color(LAMP_COLOUR),
+            roughness: 0.7,
+          }),
+        );
       } else if (
         spawn.prop === undefined &&
         (spawn.properties !== undefined || spawn.lightSource !== undefined)
@@ -933,4 +946,33 @@ export function createGreyboxView(renderer: WebGLRenderer, scene: Scene): Greybo
       scene.remove(sky, sun, sun.target);
     },
   };
+}
+
+/** How far a rest lamp's flame (its spawn point) stands above the floor, metres (mw-e42.4). */
+const REST_LAMP_HEIGHT = 1.25;
+
+/**
+ * The grey-box rest lamp (mw-e42.4) around its flame: a base and a post from the floor
+ * REST_LAMP_HEIGHT below, a plate under the flame, four corner rods and a cap, so the flame is seen.
+ */
+function restLampGeometry(): BufferGeometry {
+  const height = REST_LAMP_HEIGHT;
+  const post = height - 0.12;
+  const parts = [
+    new BoxGeometry(0.4, 0.08, 0.4).translate(0, 0.04 - height, 0),
+    new BoxGeometry(0.1, post, 0.1).translate(0, post / 2 - height, 0),
+    new BoxGeometry(0.3, 0.05, 0.3).translate(0, -0.12, 0),
+    new BoxGeometry(0.36, 0.06, 0.36).translate(0, 0.22, 0),
+  ];
+  for (const [x, z] of [
+    [-0.13, -0.13],
+    [0.13, -0.13],
+    [-0.13, 0.13],
+    [0.13, 0.13],
+  ] as const) {
+    parts.push(new BoxGeometry(0.03, 0.34, 0.03).translate(x, 0.05, z));
+  }
+  const merged = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return merged;
 }

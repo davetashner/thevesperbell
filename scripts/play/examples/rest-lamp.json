@@ -1,0 +1,44 @@
+{
+  "description": "Rest room (mw-e42.4): the knight stands before the dark rest lamp, lights it with Interact, opens the rest menu at it (the sim pauses under it, so the script presses Enter on the first duration without waiting) and rests an hour. The lamp's light comes on and stays on.",
+  "scene": "rest-room",
+  "query": "debug=1",
+  "sampleEveryTicks": 10,
+  "maxTicks": 1200,
+  "probes": {
+    "lamp": "lights.spawns.rest-lamp.rendered",
+    "rest": "restUi.last.ok",
+    "clock": "clock.text"
+  },
+  "sheet": {
+    "label": ["lamp", "rest", "clock"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": { "probe": "player.grounded", "op": "==", "value": true },
+      "timeoutTicks": 300
+    },
+    { "do": "console", "command": "tp 2.25 0 -0.25" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "dark lamp" },
+    { "do": "press", "code": "KeyE" },
+    {
+      "do": "waitFor",
+      "until": { "probe": "lamp", "op": ">", "value": 0 },
+      "timeoutTicks": 120
+    },
+    { "do": "wait", "ticks": 40 },
+    { "do": "snapshot", "label": "lit" },
+    { "do": "press", "code": "KeyE" },
+    { "do": "snapshot", "label": "rest menu" },
+    { "do": "key", "code": "Enter", "action": "down" },
+    { "do": "key", "code": "Enter", "action": "up" },
+    {
+      "do": "waitFor",
+      "until": { "probe": "rest", "op": "==", "value": true },
+      "timeoutTicks": 120
+    },
+    { "do": "wait", "ticks": 40 },
+    { "do": "snapshot", "label": "rested" }
+  ]
+}

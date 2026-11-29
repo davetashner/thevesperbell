@@ -90,3 +90,46 @@ test('AC-7: the player lights the campfire and rests 8 h: the clock reads +8 h, 
     .toMatchObject({ type: 'saved', kind: 'rest' });
   expect(problems).toEqual([]);
 });
+
+interface LightReadout {
+  tick: number;
+  spawns: Record<string, { sim: number; rendered: number }>;
+}
+
+// mw-e42.4: the rest room's lamp. It starts dark (no rendered light for it in #app[data-lights], the
+// lighting readout), Interact lights it (the same heat on its fuel as the campfire), its light comes on
+// in sim and render, and resting at it goes through. Its lit fact, the current lamp and the save
+// round trip are in tests/integration/rest.test.ts.
+test('AC-5: the player lights the rest lamp and rests: its light is on in the lighting readout, no errors', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const problems = collectProblems(page);
+  await stubPointerLock(page);
+  await page.goto('/?scene=rest-room&debug=1');
+  const app = page.locator('#app');
+  await expect(app).toHaveAttribute('data-scene', 'rest-room', { timeout: 10_000 });
+  await expect(app).toHaveAttribute('data-player', /"grounded":true/, { timeout: 10_000 });
+  await takeControl(page);
+  const lamp = async () => (await data<LightReadout>(page, 'lights'))?.spawns['rest-lamp'];
+
+  // South of the lamp (3, 1.25, 1), facing it: unlit, so no light is drawn for it.
+  await runConsole(page, 'tp 3 0 -0.5');
+  await turnTo(page, { x: 3, z: 1 });
+  await expect(page.getByTestId('interact-prompt')).toContainText('Light the lamp');
+  expect((await lamp())?.rendered).toBe(0);
+
+  await page.keyboard.press('KeyE');
+  await expect(page.getByTestId('interact-prompt')).toContainText('Rest at the lamp');
+  await expect.poll(async () => (await lamp())?.rendered ?? 0).toBeGreaterThan(0);
+  expect((await lamp())?.sim).toBeGreaterThan(0);
+
+  await page.keyboard.press('KeyE');
+  await expect(app).toHaveAttribute('data-rest-ui', /"open":true.*"kind":"lamp"/);
+  await page.locator('[data-screen="rest"] [data-action="rest:hours-1"]').dispatchEvent('click');
+  await expect(app).toHaveAttribute('data-rest-ui', /"open":false.*"ok":true,"hours":1/);
+  await expect(app).toHaveAttribute('data-rest', /"kind":"lamp".*"point":"rest-lamp"/);
+  // Still burning after the rest.
+  expect((await lamp())?.rendered).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});

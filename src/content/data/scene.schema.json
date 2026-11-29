@@ -1721,7 +1721,8 @@
                   "brazier",
                   "lantern",
                   "fireplace",
-                  "campfire"
+                  "campfire",
+                  "lamp"
                 ],
                 "description": "Prefab: its fuel, light, ignition point and how much wind it takes to blow it out."
               },
@@ -1772,6 +1773,11 @@
                 "type": "string",
                 "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                 "x-contentRef": "rest-point"
+              },
+              "fact": {
+                "description": "A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves.",
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [

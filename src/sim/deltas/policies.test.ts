@@ -108,6 +108,34 @@ describe('settling a loaded level', () => {
     expect(readProperty(world, lantern, 'burning')).toBe(false);
   });
 
+  it('mw-e42.4: what stays when spent has cooled, so it does not catch again on the first tick', () => {
+    const world = newWorld();
+    const lantern = prop(world, 'straw');
+    const persistence = new WorldPersistence({ settle: { burnt, keepWhenSpent: () => true } });
+    const baseline = persistence.baseline(world, 'room', [['spawn:lantern', lantern]]);
+    addProperties(world, lantern, { burning: true, temperature: 600 });
+    persistence.settle(world, baseline);
+    expect(readProperty(world, lantern, 'burning')).toBe(false);
+    expect(readProperty(world, lantern, 'temperature')).toBe(20);
+  });
+
+  it('mw-e42.4: what `keepBurning` holds keeps its saved flame; the rest burn out', () => {
+    const world = newWorld();
+    const lamp = prop(world, 'wood');
+    const crate = prop(world, 'wood');
+    const persistence = new WorldPersistence({
+      settle: { burnt, keepBurning: (_world, entity) => entity === lamp },
+    });
+    const baseline = persistence.baseline(world, 'room', [
+      ['spawn:lamp', lamp],
+      ['spawn:crate', crate],
+    ]);
+    for (const entity of [lamp, crate]) addProperties(world, entity, { burning: true });
+    expect(persistence.settle(world, baseline)).toEqual({ dried: 0, burnt: 1 });
+    expect(readProperty(world, lamp, 'burning')).toBe(true);
+    expect(readProperty(world, crate, 'burning')).toBe(false);
+  });
+
   it('fire the level’s data lit stays lit, and a data-forced actor fire is never settled', () => {
     const world = newWorld();
     world.register(ActorElementsComponent);

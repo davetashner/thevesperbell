@@ -1,0 +1,10 @@
+{
+  "$schema": "../rest-point.schema.json",
+  "id": "lamp",
+  "name": "Rest lamp",
+  "needsFire": true,
+  "fullRestHours": 1,
+  "restores": { "health": 1, "stamina": 1, "mana": 1 },
+  "durations": [{ "kind": "hours", "hours": 1 }, { "kind": "dawn" }, { "kind": "dusk" }],
+  "interrupts": []
+}

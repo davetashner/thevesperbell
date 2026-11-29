@@ -2,7 +2,7 @@
   "$schema": "../scene.schema.json",
   "id": "rest-room",
   "name": "Rest room",
-  "description": "A greybox 10 m room with an unlit campfire, the testbed for resting (mw-e27.13): light the campfire with Interact, then rest by it for a few hours or until dawn or dusk. Reach it with ?scene=rest-room.",
+  "description": "A greybox 10 m room with an unlit campfire and an unlit rest lamp, the testbed for resting (mw-e27.13) and rest lamps (mw-e42.4): light either with Interact, then rest by it for a few hours or until dawn or dusk; the lamp, once lit, is the player's current lamp and stays lit across saves. Reach it with ?scene=rest-room.",
   "grid": 1,
   "camera": {
     "position": [-9, 10, -9],
@@ -31,6 +31,21 @@
         "range": 2.8,
         "anchor": [0, 0.8, 0],
         "radius": 0.7
+      }
+    },
+    {
+      "id": "rest-lamp",
+      "at": [3, 1.25, 1],
+      "lightSource": { "variant": "lamp", "unlit": true, "infiniteFuel": true },
+      "restPoint": { "kind": "lamp", "fact": "world.rest-room.lamp-lit" },
+      "interact": {
+        "affordances": [
+          { "verb": "light", "label": "Light the lamp" },
+          { "verb": "rest", "label": "Rest at the lamp" }
+        ],
+        "range": 2.6,
+        "anchor": [0, 0, 0],
+        "radius": 0.4
       }
     }
   ],
