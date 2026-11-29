@@ -20,6 +20,7 @@ import {
   settleRemoteHolds,
   SpellHotbarComponent,
   StatsComponent,
+  WaterVesselComponent,
 } from '@sim/index';
 import { contestsSaveSection } from './contests';
 import { creaturesSaveSection } from './creatures';
@@ -38,7 +39,8 @@ import { worldFactsSaveSection } from './world-facts';
  * title, mw-e01.7) or whose creatures have not moved yet (a save mid-fight with the slice's skeleton,
  * mw-e01.5), or whose puzzles have not left dormant yet (mw-e15.3: the puzzle record is only made
  * when a puzzle is first touched), or whose critical puzzle objects are not marked yet (mw-e15.7), or where no creature's disposition
- * toward the player has changed yet (mw-e12.9: the record is made on its first change).
+ * toward the player has changed yet (mw-e12.9: the record is made on its first change), or no
+ * water vessel has been made yet (mw-e08.27: `makeWaterVessel` registers the component on first use).
  */
 export const ON_DEMAND_COMPONENTS = Object.freeze([
   PlayerClassComponent,
@@ -51,6 +53,7 @@ export const ON_DEMAND_COMPONENTS = Object.freeze([
   PuzzleCriticalComponent,
   DispositionComponent,
   InsightsComponent,
+  WaterVesselComponent,
 ]);
 
 /** What the game's sections need from the running build. */
