@@ -7,8 +7,10 @@
 // step never hides another:
 //   spawn        spawns through the game's own wiring with the stats, resistances and attacks of its data
 //   tick 10 s    ticks 10 s of sim with its AI and perception running; stays healthy and finite
-//   perceive     a scripted stimulus (the player steps into its view, crouched: a guard lets a traveller
-//                who goes openly pass, mw-e09.25); its alert state leaves Unaware.
+//   perceive     a scripted stimulus (the player steps into its view, upright); its alert state leaves
+//                Unaware. A creature that lets a friend who goes openly pass (`openFriendAlarm` 0 while
+//                it is the player's friend: the Bridge Watch, mw-e09.25) must instead stay Unaware for
+//                10 s of the player standing there, then leave it once the player crouches.
 //                Skipped when its behaviour profile has no behaviour content (it spawns with no brain).
 //   attacks      every declared attack once against a dummy: refs resolve (a missing hitbox names the
 //                ref), the telegraph fires and the attack ends. Skipped when it has no attacks.
@@ -31,6 +33,9 @@ import {
   actionVector,
   AlertStateChanged,
   AttackEnded,
+  compileBehaviours,
+  entitySource,
+  percept,
   brainOf,
   CreatureComponent,
   creatureEntities,
@@ -52,6 +57,7 @@ import {
   type EntityId,
   type World,
 } from '@sim/index';
+import { heedsUnlessOpenFriend } from '@game/creatures/index';
 import { createGameWorld, type HeadlessGame } from '@tools/replay/testbed-player-scenario';
 import { it, type TestContext } from 'vitest';
 
@@ -249,16 +255,57 @@ function perceiveStep(rig: Rig): StepResult {
   rig.sim.events.on(AlertStateChanged, (c) => {
     if (c.entity === entity) changes.push(`${c.from}>${c.to}`);
   });
-  // The scripted stimulus: the player creeps into its view, 4 m in front of it, in the lit pen.
+  const seen = () => changes.join(', ') || 'no changes';
+  const unaware = () => brainOf(rig.sim, entity)?.state === 'unaware';
+  // The scripted stimulus: the player steps into its view, 4 m in front of it, in the lit pen.
   rig.placePlayer(entity, 4);
-  rig.sneak();
-  for (let i = 0; i < 600; i++) {
-    if (brainOf(rig.sim, entity)?.state !== 'unaware') return PASSED;
+  if (!letsOpenFriendPass(rig, entity)) {
+    for (let i = 0; i <= TICK_STEP_TICKS; i++) {
+      rig.step();
+      if (!unaware()) return PASSED;
+    }
+    return fail(
+      `its alert state stayed unaware for 10 s with the player 4 m in front of it (${seen()})`,
+    );
+  }
+  // A friend who lets the player go openly by: upright in plain sight is nothing to it...
+  rig.step(TICK_STEP_TICKS);
+  if (!unaware())
+    fail(
+      `it lets a friend going openly pass, but the player standing 4 m in front alarmed it (${seen()})`,
+    );
+  // ...and the player creeping there is.
+  for (let i = 0; i <= TICK_STEP_TICKS; i++) {
     rig.sneak();
+    if (!unaware()) return PASSED;
   }
   return fail(
-    `its alert state stayed unaware for 10 s with the player sneaking 4 m in front of it (${changes.join(', ') || 'no changes'})`,
+    `its alert state stayed unaware for 10 s with the player sneaking 4 m in front of it (${seen()})`,
   );
+}
+
+/**
+ * Whether `entity` takes no alarm at the player seen going openly: the game's own `heeds` rule
+ * (`heedsUnlessOpenFriend`, mw-e09.25) on an upright sighting, so friendliness and `openFriendAlarm`
+ * (the creature's override, else its behaviour's) are read exactly as awareness reads them.
+ */
+function letsOpenFriendPass(rig: Rig, entity: EntityId): boolean {
+  const { player, creatures } = rig.game;
+  const heeds = heedsUnlessOpenFriend(
+    rig.sim,
+    creatures.spawn.factions,
+    player,
+    compileBehaviours(rig.subject.content.all('behaviour')),
+  );
+  const sighting = percept({
+    source: entitySource(player),
+    kind: 'seen-target',
+    sense: 'sight',
+    position: { x: 0, y: 0, z: 0 },
+    strength: 1,
+    certainty: 1,
+  });
+  return !heeds(sighting, entity);
 }
 
 /** Resolves attack `id` through hitbox, so a missing ref fails with its name. */
