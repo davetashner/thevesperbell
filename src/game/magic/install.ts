@@ -41,6 +41,7 @@ import {
   installSpellDisplace,
   installSpellForces,
   installSpellSummons,
+  PLAYER_FACTION,
   installSpellTether,
   installSpellVolumes,
   type CastController,
@@ -132,7 +133,11 @@ export function installGameMagic<TInput>(
   });
   installSpellForces(world);
   if (options.creatures !== undefined) {
-    installSpellSummons(world, pipeline, { creatures: options.creatures });
+    installSpellSummons(world, pipeline, {
+      creatures: options.creatures,
+      // The player entity is in no faction; its summons are still the player's side.
+      uncommittedCaster: PLAYER_FACTION,
+    });
   }
   installRemoteHold(world);
   installSpellEmission(world, pipeline);

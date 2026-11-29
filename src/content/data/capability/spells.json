@@ -15,6 +15,11 @@
       "description": "A point-blank shockwave that knocks creatures down, breaks glass, shakes loose what hangs and wakes the neighbourhood (CONSTITUTION §4)."
     },
     {
+      "id": "spell.animate-bones",
+      "name": "Animate Bones",
+      "description": "Raise nearby remains as a skeletal servant that fights for you for 45 seconds, then crumbles back into remains. Forbidden necromancy: witnesses will not forget it (CONSTITUTION §4)."
+    },
+    {
       "id": "spell.mage-hand",
       "name": "Mage Hand",
       "description": "Manipulate distant objects: pull a lever, lift a key or drag a crate from range (CONSTITUTION §4)."

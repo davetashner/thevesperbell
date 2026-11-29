@@ -1,0 +1,29 @@
+{
+  "$schema": "../spell.schema.json",
+  "id": "animate-bones",
+  "name": "Animate Bones",
+  "school": "necromancy",
+  "tier": 2,
+  "next": [],
+  "cost": { "mana": 35 },
+  "castTime": 1.2,
+  "cooldown": 15,
+  "delivery": { "kind": "summonPoint", "range": 2, "lineOfSight": false },
+  "effects": [
+    {
+      "op": "summon",
+      "creature": "forgotten-skeleton-servant",
+      "duration": 45,
+      "count": 1,
+      "maxActive": 2,
+      "consumes": { "property": "remains", "radius": 6, "count": 1 },
+      "leaves": { "property": "remains" }
+    },
+    { "op": "noise", "phase": "release", "loudness": 25 }
+  ],
+  "tags": ["necromancy", "summon"],
+  "vfxCue": "vfx-spell-animate-bones-assemble",
+  "sfxCue": "sfx-spell-animate-bones-assemble",
+  "bookId": "animate-bones",
+  "flags": { "tooUseful": false, "castWhileMoving": false, "allowOvercast": false }
+}
