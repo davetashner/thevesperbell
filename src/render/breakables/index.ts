@@ -8,7 +8,8 @@
 // Render-only (needs a GPU context to draw), so it is excluded from unit coverage and verified by the
 // Playwright breakables e2e (e2e/breakables.spec.ts).
 
-import { BoxGeometry, Color, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { BoxGeometry, Color, Mesh, type Object3D } from 'three';
+import { StylizedMaterial } from '../materials/index.ts';
 import type { Vec3 } from '@sim/index';
 
 /** Rubble grey, a shade lighter than the blocking walls it usually comes from. */
@@ -19,16 +20,16 @@ const SPILLED_COLOUR = 0x3d7bc4;
 let parts:
   | {
       readonly box: BoxGeometry;
-      readonly debris: MeshStandardMaterial;
-      readonly spilled: MeshStandardMaterial;
+      readonly debris: StylizedMaterial;
+      readonly spilled: StylizedMaterial;
     }
   | undefined;
 
 function shared() {
   parts ??= {
     box: new BoxGeometry(1, 1, 1),
-    debris: new MeshStandardMaterial({ color: new Color(DEBRIS_COLOUR), roughness: 1 }),
-    spilled: new MeshStandardMaterial({ color: new Color(SPILLED_COLOUR), roughness: 0.9 }),
+    debris: new StylizedMaterial({ color: new Color(DEBRIS_COLOUR), roughness: 1 }),
+    spilled: new StylizedMaterial({ color: new Color(SPILLED_COLOUR), roughness: 0.9 }),
   };
   return parts;
 }

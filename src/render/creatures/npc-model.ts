@@ -8,6 +8,7 @@
 // the real load is verified by the Playwright specs that walk the town.
 
 import { readGlbMesh, turnAndGround, type GlbModel } from '../models/glb';
+import { stylizeMaterial } from '../materials/index.ts';
 
 /** NPC mesh id (CreatureDef.presentation.mesh) to its model file under public/assets/model. */
 export const NPC_MODEL_URLS: Readonly<Record<string, string>> = {
@@ -62,7 +63,7 @@ export function createNpcModelLoader(
 async function readNpcModel(url: string): Promise<GlbModel> {
   const model = await readGlbMesh(url);
   turnAndGround(model.geometry, -90);
-  return model;
+  return { geometry: model.geometry, material: stylizeMaterial(model.material) };
 }
 
 /** Loads the NPC model at `url` once; every creature wearing it shares the result. */

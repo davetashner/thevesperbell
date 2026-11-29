@@ -61,6 +61,7 @@ import {
   installAi,
   queueAiEvent,
   thinkPeriod,
+  wakeAgent,
   writeBlackboard,
   type AiOptions,
   type BrainSpec,
@@ -362,6 +363,11 @@ describe('think scheduling', () => {
     installAi(bare, { behaviours: new Map() }); // the brain component was already registered
     expect(aiBehaviour(bare, 'test')).toBeUndefined();
     expect(aiBehaviour(new World<never>({ seed: 1 }), 'test')).toBeUndefined();
+  });
+
+  it('mw-e11.12: waking an entity without a brain does nothing and says so', () => {
+    const bare = new World<never>({ seed: 1 }).register(BrainComponent);
+    expect(wakeAgent(bare, bare.spawn())).toBe(false);
   });
 });
 

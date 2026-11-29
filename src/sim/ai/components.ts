@@ -107,6 +107,11 @@ export interface Brain {
    * gone once it leaves Searching; absent otherwise, and in brains saved before leashes existed.
    */
   leashSearchUntil?: number;
+  /**
+   * The tick it last shouted or rang an alarm (mw-e11.12, alarm.ts); absent until it first does,
+   * and in brains saved before alert sharing existed.
+   */
+  calledTick?: number;
 }
 
 /** The brain component. */

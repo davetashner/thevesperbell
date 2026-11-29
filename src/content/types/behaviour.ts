@@ -97,6 +97,8 @@ export const ALERT_TIMEOUT_FROM = ['entered', 'stimulus'] as const;
  * (1000 with none); `attackToken` is 1 while it holds, or could take, one of its target's attack
  * tokens; `targetUnreachableS` is seconds its target has stood where it cannot path (0 when it can).
  * `fromPost` is metres, on the level, from its leash post (mw-e01.17; 0 without a leash).
+ * The alert-sharing inputs (mw-e11.12): `calledOut` is 1 once it has shouted or rung an alarm since
+ * entering its current state; `alarmDistance` is metres to the nearest alarm device (1000 with none).
  */
 export const BEHAVIOUR_INPUTS = [
   'awareness',
@@ -110,6 +112,8 @@ export const BEHAVIOUR_INPUTS = [
   'attackToken',
   'targetUnreachableS',
   'fromPost',
+  'calledOut',
+  'alarmDistance',
 ] as const;
 
 /** A fixed input name. */
@@ -138,6 +142,8 @@ export const BEHAVIOUR_INPUT_RANGES: Readonly<Record<BehaviourInput, InputRange>
   attackToken: { min: 0, max: 1 },
   targetUnreachableS: { min: 0, max: Infinity },
   fromPost: { min: 0, max: Infinity },
+  calledOut: { min: 0, max: 1 },
+  alarmDistance: { min: 0, max: 1000 },
 });
 
 /** The range of input `name`: a fixed input's, or 0-1 for `trait.<trait>` and `need.<need>`. */
@@ -152,15 +158,22 @@ export const BEHAVIOUR_EVENTS = [
   'damaged-by-unseen',
   'ally-alarm',
   'contraband-witnessed',
+  'ally-shout',
+  'ally-signal',
 ] as const;
 
-/** An external AI event name. */
+/**
+ * An external AI event name. `ally-shout` and `ally-signal` (mw-e11.12) are a friend's shout heard
+ * and a friend seen alerted: the stimulus is where it was, and what the behaviour makes of them
+ * (Suspicious, Investigating) is its table's. `ally-alarm` is an alarm device rung in earshot.
+ */
 export type BehaviourEvent = (typeof BEHAVIOUR_EVENTS)[number];
 
 /**
  * Where a step moves or looks: the stimulus, the target, the target's last-known position, the
  * waypoint of its route nearest by path (mw-e11.9), the spawn, its leash post (mw-e01.17: the spawn
- * without a leash; a `move-to` that arrives there turns it the way it was placed).
+ * without a leash; a `move-to` that arrives there turns it the way it was placed), the nearest alarm
+ * device (mw-e11.12; working or not: it learns that on arrival).
  */
 export const BEHAVIOUR_TARGETS = [
   'stimulus',
@@ -169,6 +182,7 @@ export const BEHAVIOUR_TARGETS = [
   'nearest-waypoint',
   'origin',
   'post',
+  'alarm',
 ] as const;
 
 /** A step target. */
@@ -189,6 +203,8 @@ export const BEHAVIOUR_PRIMITIVES = [
   'circle',
   'guard',
   'share-target',
+  'shout',
+  'ring-alarm',
 ] as const;
 
 /** An action primitive name. */
@@ -343,6 +359,25 @@ const stepSchema = z.discriminatedUnion(
       .describe(
         'Tells allies near it where it believes its target is (AiTargetShared; they hear it as a second-hand report) and succeeds; with no target memory it says nothing.',
       ),
+    z
+      .strictObject({
+        do: z.literal('shout'),
+        db: tunable(z.number().min(0).max(140)).describe('Loudness at the source, dB.'),
+        cooldownS: seconds.default(10).describe('Seconds before it may shout again.'),
+      })
+      .describe(
+        'Calls out an alert: a noise tagged `alert` at its position that friends who hear it take as a report (ally-shout). It shouts once per entry into a state, and not within cooldownS of its last call; otherwise it stays silent. Succeeds.',
+      ),
+    z
+      .strictObject({
+        do: z.literal('ring-alarm'),
+        within: tunable(z.number().positive())
+          .default(1.5)
+          .describe('Metres from the device it can reach it.'),
+      })
+      .describe(
+        'Sounds the nearest alarm device within reach, once per entry into a state: friends in its zone are alerted (ally-alarm). Fails when no working device is in reach (jammed, broken or too far), so a fallback activity can shout instead; succeeds without ringing again if it already called out.',
+      ),
   ],
   {
     error: (issue) =>
@@ -400,6 +435,15 @@ const stateSchema = z.strictObject({
     .prefault([])
     .describe('Checked in order after the timeout; at most one is taken per think.'),
   activities: z.array(contentId).min(1).describe('Activities scored in this state, in tie order.'),
+  shout: z
+    .strictObject({
+      db: tunable(z.number().min(0).max(140)).describe('Loudness at the source, dB.'),
+      cooldownS: seconds.default(10).describe('Seconds before it may shout again.'),
+    })
+    .optional()
+    .describe(
+      'Shouts the moment it enters this state (the `shout` primitive, without waiting for a think or an activity: mw-e11.12), so a fight does not start a beat late.',
+    ),
 });
 
 const activitySchema = z.strictObject({

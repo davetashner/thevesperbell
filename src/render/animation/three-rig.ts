@@ -7,7 +7,8 @@
 // Render-only (needs a GPU context to draw), so it is excluded from unit coverage and verified by the
 // Playwright animation e2e (e2e/animation.spec.ts).
 
-import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
+import { BoxGeometry, Color, Group, Mesh, type Object3D } from 'three';
+import { StylizedMaterial } from '../materials/index.ts';
 import type { Rig } from './library';
 import type { Pose } from './math';
 
@@ -29,7 +30,7 @@ export interface GreyboxRig {
 export function createGreyboxRig(rig: Rig, colour: number): GreyboxRig {
   const root = new Group();
   root.name = rig.id;
-  const material = new MeshStandardMaterial({ color: new Color(colour), roughness: 0.75 });
+  const material = new StylizedMaterial({ color: new Color(colour), roughness: 0.75 });
   const bones: Object3D[] = [];
   rig.defs.forEach((def, i) => {
     const bone = new Group();

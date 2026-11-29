@@ -57,7 +57,10 @@ async function type(page: Page, line: string): Promise<void> {
   await page.keyboard.press('Backquote');
   const input = page.getByTestId('debug-console-input');
   await expect(input).toBeFocused();
-  await page.keyboard.type(line);
+  // One input event, not a key per character: on CI's software GL a frame takes ~0.5 s, and typing
+  // the three commands key by key cost ~35 s of the test's budget. The console reads the field's
+  // value on Enter, so the typing itself is not under test here (the console's unit tests cover keys).
+  await input.fill(line);
   await page.keyboard.press('Enter');
 }
 
