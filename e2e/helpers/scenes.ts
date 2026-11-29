@@ -18,6 +18,22 @@ export const SCENES = ['src/content/data/scene', 'src/content/fixtures/dev/scene
   .map((file) => file.slice(0, -'.json'.length))
   .sort();
 
+/**
+ * Scenes whose load straddles the 30 s test timeout under CI's software GL (mw-e41.40): the harbour
+ * takes 27 to 38 s depending on the runner, 1.5 times the next heaviest scene, and failed main's
+ * shard 10 on three tries. They get a longer budget in the scene-load specs; every other scene keeps
+ * the default, so a scene that grows slow still fails. Remove an entry when its load is cut
+ * (mw-e32.26 for the harbour).
+ */
+const SLOW_TO_LOAD: ReadonlySet<string> = new Set(['wendmouth-harbour']);
+
+/** The scene-load test's budget for `scene`: the whole test, and the wait for the scene to be up. */
+export function loadBudget(scene: string): { testMs: number; sceneMs: number } {
+  return SLOW_TO_LOAD.has(scene)
+    ? { testMs: 90_000, sceneMs: 75_000 }
+    : { testMs: 30_000, sceneMs: 30_000 };
+}
+
 /** Console errors/warnings and uncaught exceptions raised by our own code. */
 export function collectProblems(page: Page): string[] {
   const problems: string[] = [];
