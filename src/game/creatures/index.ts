@@ -47,6 +47,9 @@ import {
   installTargetSharing,
   installFactions,
   sameFaction,
+  isFriendlyToPlayer,
+  type AllyRule,
+  type FactionTable,
   invulnerabilityRule,
   PlacementComponent,
   registerCreatureComponents,
@@ -136,7 +139,7 @@ export function startCreatures<TInput>(
     attacks: creatures.attacks,
     damage: combat.damage,
     invulnerable: invulnerabilityRule(combat.moves),
-    isAlly: sameFaction,
+    isAlly: spareFriends(creatures.spawn.factions, ai?.player),
   });
   // A creature that keeps to some phases of the day is spawned only in those (mw-ju8.14).
   const phase = world.facts.get(PHASE_FACT);
@@ -148,6 +151,17 @@ export function startCreatures<TInput>(
     hourNow(w),
   );
   return { ...scene, ai: installed };
+}
+
+/**
+ * The creature attack executor's ally rule: members of one faction spare each other, and a creature
+ * that is the player's friend (the Watch, the player's summons, mw-e11.28) spares the player, who
+ * belongs to no faction.
+ */
+export function spareFriends(factions: FactionTable, player: EntityId | undefined): AllyRule {
+  return (world, attacker, target) =>
+    sameFaction(world, attacker, target) ||
+    (target === player && isFriendlyToPlayer(world, factions, attacker));
 }
 
 /** What `startCreatures` spawned, and the creature AI it installed (undefined without `ai`). */

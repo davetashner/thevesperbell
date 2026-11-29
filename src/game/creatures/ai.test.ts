@@ -9,6 +9,15 @@ import {
   giveBrain,
   giveCombatant,
   BrainComponent,
+  buildFactionTable,
+  compileBehaviours,
+  CreatureComponent,
+  factionSpecFromDef,
+  installFactions,
+  joinFaction,
+  HealthComponent,
+  PLAYER_FACTION,
+  soundSource,
   DamageApplied,
   DamageModel,
   NavRouteComponent,
@@ -26,14 +35,19 @@ import {
 import {
   AiWatch,
   formatPerceptionStats,
+  factionTarget,
+  factionTargets,
   installCreatureAi,
+  playerOnly,
   playerTarget,
+  sourcePresent,
   sceneDoors,
   sceneNavMesh,
   SceneNavigation,
   watchCreatureAi,
   type CreatureAi,
 } from './ai';
+import { spareFriends } from './index';
 
 const content = loadGameContent();
 
@@ -108,6 +122,12 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
       });
       expect(count()).toBe(1);
     }
+  });
+
+  it('mw-e11.28: without factions, perception targets the player alone', () => {
+    expect(playerOnly(7)()).toEqual([7]);
+    // The game's AI installs it when a player is given and no factions are.
+    expect(aiWorld(7).ai.behaviours.size).toBeGreaterThan(0);
   });
 
   it('awareness resolves only the player’s source to a target', () => {
@@ -232,5 +252,112 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
     navigation.unload(world);
     navigation.syncRopes(world);
     expect(navigation.mesh).toBeUndefined();
+  });
+});
+
+describe('who a creature may target (mw-e11.28)', () => {
+  const factions = buildFactionTable(content.all('faction').map(factionSpecFromDef));
+
+  function stage() {
+    const world = installFactions(
+      registerCreatureComponents(new World<never>({ seed: 1, hz: 60 })),
+    );
+    const player = world.spawn();
+    const creature = (faction: string, toward: Record<string, never> = {}): EntityId => {
+      const entity = world.spawn();
+      world.add(entity, CreatureComponent, { origin: { creature: 'test' } } as never);
+      joinFaction(world, factions, entity, faction, toward);
+      return entity;
+    };
+    return { world, player, creature };
+  }
+
+  it('AC-1: a hostile creature is a target for the one it is hostile to, the player for all but its friends', () => {
+    const { world, player, creature } = stage();
+    const miner = creature('forgotten');
+    const summon = creature(PLAYER_FACTION);
+    const guard = creature('bridge-watch');
+    const neighbour = creature('townsfolk');
+    const pick = factionTarget(world, factions, player);
+    expect(pick(entitySource(summon), miner)).toBe(summon);
+    expect(pick(entitySource(miner), summon)).toBe(miner);
+    expect(pick(entitySource(player), miner)).toBe(player);
+    expect(pick(entitySource(miner), guard)).toBe(miner); // the Watch turns the Forgotten away
+    // Friends and neutrals are nobody's target, nor is anything that is not a creature.
+    expect(pick(entitySource(player), guard)).toBeUndefined();
+    expect(pick(entitySource(player), summon)).toBeUndefined();
+    expect(pick(entitySource(neighbour), guard)).toBeUndefined();
+    expect(pick(entitySource(neighbour), miner)).toBeUndefined();
+    expect(pick(entitySource(world.spawn()), miner)).toBeUndefined();
+    expect(pick(soundSource('throw'), miner)).toBeUndefined();
+    expect(factionTarget(world, factions, undefined)(entitySource(player), miner)).toBeUndefined();
+    // A friend whose behaviour cannot fight (the Watch's patrol) keeps the friend it sees in mind.
+    const patrol = factionTarget(world, factions, player, () => false);
+    expect(patrol(entitySource(player), guard)).toBe(player);
+    expect(patrol(entitySource(player), summon)).toBe(player);
+  });
+
+  it('AC-2: the Bridge Watch, whose patrol has no Combat state, is the only shipped friend that cannot fight', () => {
+    const behaviours = compileBehaviours(content.all('behaviour'));
+    expect(behaviours.get('watchman')?.states.has('combat')).toBe(false);
+    expect(behaviours.get('forgotten')?.states.has('combat')).toBe(true);
+  });
+
+  it('AC-5: perception is offered the player and the living creatures in id order, once a tick', () => {
+    const { world, player, creature } = stage();
+    const a = creature('forgotten');
+    const b = creature('townsfolk');
+    const targets = factionTargets(world, player);
+    expect(targets(world)).toEqual([player, a, b]);
+    const dead = creature('forgotten');
+    expect(targets(world)).toEqual([player, a, b]); // the same tick: the list it made
+    world.step();
+    expect(targets(world)).toEqual([player, a, b, dead]);
+    giveCombatant(world, b, { health: 10 });
+    world.step();
+    expect(targets(world)).toEqual([player, a, b, dead]); // alive with health: still offered
+    new DamageModel().apply(world, b, { amounts: { pierce: 99 }, instigator: null });
+    world.step();
+    expect(targets(world)).toEqual([player, a, dead]);
+  });
+
+  it('AC-5: with no creatures registered the player alone is offered; a creature with no health counts as alive', () => {
+    const bare = new World<never>({ seed: 1, hz: 60 });
+    const you = bare.spawn();
+    expect(factionTargets(bare, you)(bare)).toEqual([you]);
+    bare.register(CreatureComponent);
+    const thing = bare.spawn();
+    bare.add(thing, CreatureComponent, { definition: 'forgotten' } as never);
+    expect(factionTargets(bare, you)(bare)).toEqual([you, thing]);
+  });
+
+  it('AC-6: a creature that has died is no longer there to be remembered; the player still is', () => {
+    const { world, player, creature } = stage();
+    const miner = creature('forgotten');
+    giveCombatant(world, miner, { health: 10 });
+    giveCombatant(world, player, { health: 10 });
+    expect(sourcePresent(world, entitySource(miner))).toBe(true);
+    new DamageModel().apply(world, miner, { amounts: { pierce: 99 }, instigator: null });
+    new DamageModel().apply(world, player, { amounts: { pierce: 99 }, instigator: null });
+    expect(world.get(miner, HealthComponent)?.current).toBe(0);
+    expect(sourcePresent(world, entitySource(miner))).toBe(false);
+    expect(sourcePresent(world, entitySource(player))).toBe(true);
+    expect(sourcePresent(world, soundSource('throw'))).toBe(true);
+    expect(sourcePresent(world, entitySource(9999))).toBe(false);
+  });
+
+  it('AC-1: the player’s friends spare the player’s blows, as their own faction spares them', () => {
+    const { world, player, creature } = stage();
+    const spare = spareFriends(factions, player);
+    const summon = creature(PLAYER_FACTION);
+    const guard = creature('bridge-watch');
+    const miner = creature('forgotten');
+    const miner2 = creature('forgotten');
+    expect(spare(world, summon, player)).toBe(true);
+    expect(spare(world, guard, player)).toBe(true);
+    expect(spare(world, miner, player)).toBe(false);
+    expect(spare(world, miner, miner2)).toBe(true);
+    expect(spare(world, miner, summon)).toBe(false);
+    expect(spareFriends(factions, undefined)(world, guard, player)).toBe(false);
   });
 });
