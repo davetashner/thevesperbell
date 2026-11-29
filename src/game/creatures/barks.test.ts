@@ -15,6 +15,10 @@ import {
   BARK_HEIGHT_M,
   barkDistanceOpacity,
   barkDurationMs,
+  barkScreenPoint,
+  BARK_EDGE_BOTTOM_PX,
+  BARK_EDGE_TOP_PX,
+  BARK_EDGE_X_PX,
   FloatingBarks,
 } from './barks';
 
@@ -146,7 +150,7 @@ describe('floating barks (mw-e09.13)', () => {
     expect(t.barks.readout()).toEqual({ heard: 1, showing: [] });
   });
 
-  it('keeps one line per speaker, hides lines behind the camera and drops a speaker that is gone', () => {
+  it('keeps one line per speaker and drops a speaker that is gone', () => {
     const t = setup();
     const second = t.world.spawn();
     t.world.step();
@@ -160,15 +164,38 @@ describe('floating barks (mw-e09.13)', () => {
       [t.guard, 'Must be rats.'],
       [second, 'What was that?'],
     ]);
-    // Behind the camera (|z| > 1 in NDC): hidden, not forgotten.
-    const behind = t.barks.frame(32, (p) => ({ ...project(p), z: p.x > 0 ? 1.5 : 0 }), W, H);
-    expect(behind.map((m) => m.speaker)).toEqual([second]);
-    expect(t.barks.readout().showing).toHaveLength(2);
     // The guard is removed from the world: its line goes with it.
     t.world.destroy(t.guard);
     t.world.step();
     expect(t.frame(48).map((m) => m.speaker)).toEqual([second]);
     expect(t.barks.readout().showing).toEqual(['What was that?']);
+  });
+
+  it('holds the line of a speaker off screen inside the edge on its side', () => {
+    // On screen: over the head.
+    expect(barkScreenPoint({ x: 0, y: 0, z: 0.5 }, W, H)).toEqual({ x: W / 2, y: H / 2 });
+    // Off to the left, right, top and bottom: held inside that edge.
+    expect(barkScreenPoint({ x: -1.4, y: 0, z: 0.5 }, W, H).x).toBe(BARK_EDGE_X_PX);
+    expect(barkScreenPoint({ x: 1.4, y: 0, z: 0.5 }, W, H).x).toBe(W - BARK_EDGE_X_PX);
+    expect(barkScreenPoint({ x: 0, y: 3, z: 0.5 }, W, H).y).toBe(BARK_EDGE_TOP_PX);
+    expect(barkScreenPoint({ x: 0, y: -3, z: 0.5 }, W, H).y).toBe(H - BARK_EDGE_BOTTOM_PX);
+    // Behind the camera the projection is mirrored: a negative x is a speaker to the right.
+    expect(barkScreenPoint({ x: -0.3, y: 0.8, z: 1.2 }, W, H)).toEqual({
+      x: W - BARK_EDGE_X_PX,
+      y: H / 2,
+    });
+    expect(barkScreenPoint({ x: 0.3, y: 0.8, z: -1.2 }, W, H)).toEqual({
+      x: BARK_EDGE_X_PX,
+      y: H / 2,
+    });
+    // A guard behind the player still gets his line on screen.
+    const t = setup();
+    t.at(t.guard, 2, 0, 0);
+    t.say(t.guard, "Who's there?");
+    const behind = t.barks.frame(16, (p) => ({ ...project(p), z: 1.5 }), W, H);
+    expect(behind).toEqual([
+      expect.objectContaining({ speaker: t.guard, x: BARK_EDGE_X_PX, y: H / 2, opacity: 1 }),
+    ]);
   });
 
   it('shows nothing while the player is gone, and stops listening when disposed', () => {

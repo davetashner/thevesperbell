@@ -10,7 +10,9 @@
 // - Distance fade: full strength up to half the hearing range, then fainter, down to
 //   BARK_FAINTEST at the edge; a speaker further than that (the player walked away) shows nothing.
 // - The line follows the speaker (its placement plus BARK_HEIGHT_M), projected through the drawn
-//   camera; behind the camera or past its far plane it is hidden. A speaker that is gone (dead and
+//   camera. A speaker off screen keeps its line, held inside the screen's edge on its side: a guard
+//   behind the player who says "Who's there?" is the one worth reading. Behind the camera the line
+//   sits at mid height on the edge of the side the speaker is on. A speaker that is gone (dead and
 //   removed, or left the scene) loses its line.
 //
 // The clock is the presentation's (ms), so lines run out while the sim is paused too. The numbers
@@ -38,6 +40,11 @@ export const BARK_FADE_OUT_MS = 400;
 export const BARK_FULL_WITHIN = 0.5;
 /** Opacity of a line at the very edge of the hearing range. */
 export const BARK_FAINTEST = 0.25;
+/** CSS pixels a line's anchor keeps from the left and right screen edges (half a line's width). */
+export const BARK_EDGE_X_PX = 110;
+/** CSS pixels its anchor (the line's bottom centre) keeps from the top and bottom edges. */
+export const BARK_EDGE_TOP_PX = 48;
+export const BARK_EDGE_BOTTOM_PX = 24;
 
 export interface FloatingBarksOptions {
   readonly world: World<never>;
@@ -64,6 +71,27 @@ export function barkDistanceOpacity(distance: number, rangeM: number): number {
   const full = rangeM * BARK_FULL_WITHIN;
   if (distance <= full) return 1;
   return 1 - (1 - BARK_FAINTEST) * ((distance - full) / (rangeM - full));
+}
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.max(min, Math.min(max, value));
+
+/**
+ * Where a line anchored at `ndc` (a speaker's head in normalised device coordinates) goes on a
+ * `width` × `height` HUD: over the head when it is on screen, else held inside the nearest edge. A
+ * point behind the camera (|z| > 1) projects mirrored, so its side is the opposite of its x.
+ */
+export function barkScreenPoint(
+  ndc: { readonly x: number; readonly y: number; readonly z: number },
+  width: number,
+  height: number,
+): { readonly x: number; readonly y: number } {
+  const right = width - BARK_EDGE_X_PX;
+  if (!(Math.abs(ndc.z) <= 1)) return { x: ndc.x < 0 ? right : BARK_EDGE_X_PX, y: height / 2 };
+  return {
+    x: clamp(((ndc.x + 1) / 2) * width, BARK_EDGE_X_PX, right),
+    y: clamp(((1 - ndc.y) / 2) * height, BARK_EDGE_TOP_PX, height - BARK_EDGE_BOTTOM_PX),
+  };
 }
 
 /** The barks the player has heard and that are still showing. One per world. */
@@ -120,14 +148,13 @@ export class FloatingBarks {
         speaker.z - listener.z,
       );
       const near = barkDistanceOpacity(distance, bark.rangeM);
-      const ndc = project({ x: speaker.x, y: speaker.y + BARK_HEIGHT_M, z: speaker.z });
-      if (near === 0 || !(Math.abs(ndc.z) <= 1)) continue;
+      if (near === 0) continue;
+      const head = project({ x: speaker.x, y: speaker.y + BARK_HEIGHT_M, z: speaker.z });
       const left = Math.min(1, (until - timeMs) / BARK_FADE_OUT_MS);
       models.push({
         speaker: entity,
         text: bark.text,
-        x: ((ndc.x + 1) / 2) * width,
-        y: ((1 - ndc.y) / 2) * height,
+        ...barkScreenPoint(head, width, height),
         opacity: near * left,
       });
     }
