@@ -14,7 +14,6 @@ import type { EntityId } from '../core/component';
 import { defineComponent } from '../core/component';
 import { defineEvent } from '../core/events';
 import type { World } from '../core/world';
-import { PlacementComponent } from '../stimulus/placement';
 import type { Vec3 } from '../stimulus/shapes';
 import type { Brain } from './components';
 
@@ -57,7 +56,7 @@ export interface AlarmRing {
 /** An agent sounded an alarm device; `installAlertSharing` rouses its zone. */
 export const AiAlarmRung = defineEvent<AlarmRing>('aiAlarmRung');
 
-/** The nearest alarm device found by `nearestAlarm`. */
+/** An alarm device found for an agent. */
 export interface NearestAlarm {
   readonly device: EntityId;
   readonly alarm: AlarmDevice;
@@ -66,18 +65,25 @@ export interface NearestAlarm {
   readonly distance: number;
 }
 
-/** The nearest alarm device to `from`, working or not, or undefined when the world has none. */
+/** Finds the alarm device nearest to a point (the world's side: it reads where devices hang). */
+export type AlarmLookup = (from: Vec3) => NearestAlarm | undefined;
+
+const lookups = new WeakMap<World<never>, AlarmLookup>();
+
+/**
+ * Tells agents of `world` where its alarm devices are (`installAlertSharing` does, from the devices'
+ * placements). A guard knows where the bell hangs, not what is behind every door, so agent code gets
+ * devices through this lookup and never reads placements itself (no omniscience, mw-e11.8). Pass
+ * undefined to take it away.
+ */
+export function setAlarmLookup(world: World<never>, lookup: AlarmLookup | undefined): void {
+  if (lookup === undefined) lookups.delete(world);
+  else lookups.set(world, lookup);
+}
+
+/** The nearest alarm device to `from`, working or not, or undefined when there is none known. */
 export function nearestAlarm(world: World<never>, from: Vec3): NearestAlarm | undefined {
-  if (!world.isRegistered(AlarmDeviceComponent)) return undefined;
-  let best: NearestAlarm | undefined;
-  world.query(AlarmDeviceComponent, PlacementComponent).forEach((device, alarm, at) => {
-    const dx = at.x - from.x;
-    const dy = at.y - from.y;
-    const dz = at.z - from.z;
-    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (best === undefined || distance < best.distance) best = { device, alarm, at, distance };
-  });
-  return best;
+  return lookups.get(world)?.(from);
 }
 
 /** Whether `brain` shouted or rang since it entered its current state. */

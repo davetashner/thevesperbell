@@ -23,7 +23,7 @@
 // PLACEHOLDER, to tune in play (mw-e11.16).
 
 import type { AlertState } from '@content/index';
-import { AiAlarmRung, AlarmDeviceComponent } from '../ai/alarm';
+import { AiAlarmRung, AlarmDeviceComponent, setAlarmLookup, type NearestAlarm } from '../ai/alarm';
 import { AlertStateChanged, BrainComponent } from '../ai/components';
 import { queueAiEvent, wakeAgent, writeBlackboard } from '../ai/runtime';
 import { ALERT_NOISE_TAG } from '../ai/primitives';
@@ -68,6 +68,17 @@ export interface AlertSharingOptions {
 const distance = (a: Vec3, b: Vec3): number =>
   Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2);
 
+/** The nearest alarm device to `from` by straight line, working or not (the world's own query). */
+export function findNearestAlarm(world: World<never>, from: Vec3): NearestAlarm | undefined {
+  if (!world.isRegistered(AlarmDeviceComponent)) return undefined;
+  let best: NearestAlarm | undefined;
+  world.query(AlarmDeviceComponent, PlacementComponent).forEach((device, alarm, at) => {
+    const d = distance(at, from);
+    if (best === undefined || d < best.distance) best = { device, alarm, at, distance: d };
+  });
+  return best;
+}
+
 /**
  * Wires the three channels (see the file header) into `world`: listens to shouts, state changes
  * and rings (the alarm component is registered by `addAlarm`, only in worlds that have a device). Install it with AI and noise propagation. Returns a
@@ -77,6 +88,7 @@ export function installAlertSharing(world: World<never>, options: AlertSharingOp
   const { factions, lineOfSight } = options;
   const range = options.signalRangeM ?? DEFAULT_SIGNAL_RANGE_M;
   const eye = options.eyeM ?? 1.5;
+  setAlarmLookup(world, (from) => findNearestAlarm(world, from));
 
   const friends = (listener: EntityId, sender: EntityId): boolean =>
     isFriendlyStance(relation(world, factions, listener, sender));
@@ -130,6 +142,7 @@ export function installAlertSharing(world: World<never>, options: AlertSharingOp
   });
 
   return () => {
+    setAlarmLookup(world, undefined);
     offShout();
     offSignal();
     offAlarm();

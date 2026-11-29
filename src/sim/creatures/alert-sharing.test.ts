@@ -10,6 +10,7 @@ import {
   hasCalledOut,
   NO_ALARM_DISTANCE,
   nearestAlarm,
+  setAlarmLookup,
 } from '../ai/alarm';
 import { compileBehaviours } from '../ai/behaviour';
 import { AlertStateChanged, BrainComponent, type Brain } from '../ai/components';
@@ -39,6 +40,7 @@ import type { Vec3 } from '../stimulus/shapes';
 import {
   ALARM_NOISE_TAG,
   DEFAULT_SIGNAL_RANGE_M,
+  findNearestAlarm,
   installAlertSharing,
   REPORT_STATES,
   SIGNAL_STATES,
@@ -496,7 +498,10 @@ describe('alarm devices (mw-e11.12)', () => {
       true,
     );
     expect(shouts(noises).filter((n) => n.source === first)).toHaveLength(0); // it rang instead
+    expect(findNearestAlarm(world, v(0, 0, 0))?.device).toBe(bell);
     expect(nearestAlarm(world, v(0, 0, 0))?.device).toBe(bell);
+    setAlarmLookup(world, undefined);
+    expect(nearestAlarm(world, v(0, 0, 0))).toBeUndefined();
     expect(ALARM_NOISE_TAG).toBe('alarm');
   });
 
@@ -512,7 +517,7 @@ describe('alarm devices (mw-e11.12)', () => {
     world.events.emit(AiAlarmRung, { tick: 0, entity: ringer, device: ghost, lkp: null });
     world.events.emit(AiAlarmRung, { tick: 0, entity: ringer, device: bell, lkp: v(1, 1, 1) });
     world.events.flush();
-    expect(nearestAlarm(world, v(0, 0, 0))?.at).toMatchObject(v(9, 1, 5));
+    expect(findNearestAlarm(world, v(0, 0, 0))?.at).toMatchObject(v(9, 1, 5));
   });
 
   it('AC-4: a jammed alarm falls back to shouting within 2 s of the attempt', () => {
@@ -563,7 +568,7 @@ describe('alarm devices (mw-e11.12)', () => {
     alarm(v(30, 1, 5));
     const near = alarm(v(2, 1, 5));
     alarm(v(20, 1, 5));
-    expect(nearestAlarm(world, v(0, 1, 5))).toMatchObject({ device: near, distance: 2 });
+    expect(findNearestAlarm(world, v(0, 1, 5))).toMatchObject({ device: near, distance: 2 });
     const body = creature(v(0, 1, 5), 'watch');
     world.step();
     world.remove(body, PlacementComponent);
@@ -621,6 +626,7 @@ describe('alarm devices (mw-e11.12)', () => {
     const shouter = creature(v(5, 1, 5), 'watch');
     const ally = creature(v(8, 1, 5), 'watch');
     off();
+    expect(nearestAlarm(world, v(0, 0, 0))).toBeUndefined(); // agents no longer know any device
     startle(world, shouter);
     run(20);
     expect(eventsOf(world, ally)).toEqual([]);
@@ -648,6 +654,6 @@ describe('alarm devices (mw-e11.12)', () => {
     const bell = alarm(v(1, 1, 1));
     expect(world.get(bell, AlarmDeviceComponent)?.working).toBe(true);
     expect(world.has(bell, DoorComponent)).toBe(false);
-    expect(nearestAlarm(new World<never>({ seed: 1 }), v(0, 0, 0))).toBeUndefined();
+    expect(findNearestAlarm(new World<never>({ seed: 1 }), v(0, 0, 0))).toBeUndefined();
   });
 });
