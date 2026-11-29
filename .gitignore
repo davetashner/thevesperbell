@@ -17,4 +17,5 @@ coverage/
 .vitest/
 playwright-report/
 test-results/
+play-output/
 audit.json

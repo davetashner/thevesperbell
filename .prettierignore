@@ -4,6 +4,7 @@ build-report/
 coverage/
 playwright-report/
 test-results/
+play-output/
 pnpm-lock.yaml
 coverage-baseline.json
 # Written by pnpm content:schemas; checked byte-for-byte by scripts/content-schemas.test.ts.
