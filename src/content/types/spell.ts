@@ -438,6 +438,13 @@ const deliverySchema = z
             .nonnegative()
             .default(0)
             .describe('Farthest aim point from the caster, metres (0 for caster-centred areas).'),
+          settle: z
+            .number()
+            .nonnegative()
+            .default(0)
+            .describe(
+              'Aimed areas only: metres the centre may fall straight down onto the first solid collider under the aim point (0: it stays where aimed). With no floor in reach the cast fizzles: the water fell out of the world.',
+            ),
           lineOfSight: z
             .boolean()
             .default(false)

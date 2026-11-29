@@ -292,6 +292,10 @@
     "placeholder": true
   },
   {
+    "id": "icon-item-wellspring-01",
+    "placeholder": true
+  },
+  {
     "id": "icon-item-mage-hand-01",
     "placeholder": true
   },
@@ -485,6 +489,10 @@
   },
   {
     "id": "icon-spell-thunderclap",
+    "placeholder": true
+  },
+  {
+    "id": "icon-spell-wellspring",
     "placeholder": true
   },
   {

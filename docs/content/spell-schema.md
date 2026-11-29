@@ -154,6 +154,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `delivery.shape.radius` | number > 0 | required | Radius of the ground patch, metres. |
 | `delivery.origin` | `"caster"` \| `"aim"` | `"caster"` | Centred on the caster or the aim point. |
 | `delivery.range` | number ≥ 0 | `0` | Farthest aim point from the caster, metres (0 for caster-centred areas). |
+| `delivery.settle` | number ≥ 0 | `0` | Aimed areas only: metres the centre may fall straight down onto the first solid collider under the aim point (0: it stays where aimed). With no floor in reach the cast fizzles: the water fell out of the world. |
 | `delivery.lineOfSight` | boolean | `false` | Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked. |
 | `delivery.falloff` | `"linear"` \| `"none"` | `"none"` | Magnitude by distance from the centre (sphere, decal), the apex (cone) or the axis (line): linear is 100% at the centre and 0% at the rim; none is 100% throughout. |
 | `delivery.kind` | `"beam"` | required |  |

@@ -17,6 +17,7 @@ import {
   scaleEffect,
   SpellBeamTraced,
   SpellHit,
+  SETTLE_LIFT,
   setPlacementCentre,
   stimulusSystem,
   World,
@@ -47,6 +48,7 @@ const aoeOf = (shape: Shape, overrides: Partial<Aoe> = {}): Aoe => ({
   shape,
   origin: 'caster',
   range: 0,
+  settle: 0,
   lineOfSight: false,
   falloff: 'none',
   ...overrides,
@@ -471,5 +473,55 @@ describe('aim carried on the point hit (mw-e06.27)', () => {
     expect(coneSeen.filter((h) => h.target !== null).every((h) => h.facing === undefined)).toBe(
       true,
     );
+  });
+});
+
+describe('an aimed area that falls to the floor (mw-e08.6)', () => {
+  const splash = aoeOf(
+    { kind: 'sphere', radius: 3 },
+    { origin: 'aim', range: 20, settle: 10, falloff: 'none' },
+  );
+  const floor = { kind: 'box' as const, min: v(-20, -1, -20), max: v(20, 0, 20) };
+
+  /** Casts the splash at `aim` and returns the bare point it landed on, or the cast's result. */
+  function land(s: ReturnType<typeof setup>, delivery: Delivery, aim: Vec3) {
+    const seen: SpellHitInfo[] = [];
+    const off = s.world.events.on(SpellHit, (hit) => seen.push(hit));
+    const result = s.cast(delivery, [wound(1)], aim);
+    off();
+    return { result, point: seen.find((h) => h.target === null)?.point };
+  }
+
+  it('AC-5: a burst aimed in mid-air falls straight down and centres on the floor', () => {
+    const s = setup({ sight: new FakeSightWorld([floor]) });
+    const { point } = land(s, splash, v(5, 6, 0));
+    expect(point?.x).toBe(5);
+    expect(point?.y).toBeCloseTo(SETTLE_LIFT, 2);
+  });
+
+  it('AC-5: a burst aimed on the floor stays where it was aimed', () => {
+    const s = setup({ sight: new FakeSightWorld([floor]) });
+    const { point } = land(s, splash, v(5, 0, 0));
+    expect(point?.x).toBe(5);
+    expect(point?.y).toBeCloseTo(SETTLE_LIFT, 2);
+  });
+
+  it('AC-5: with no floor within the fall distance the cast fizzles: it fell out of the world', () => {
+    const s = setup({ sight: new FakeSightWorld([floor]) });
+    const { result } = land(s, splash, v(5, 15, 0));
+    expect(result).toMatchObject({ status: 'fizzled', reason: 'no-floor' });
+    const bare = land(setup({ sight: new FakeSightWorld() }), splash, v(5, 3, 0));
+    expect(bare.result).toMatchObject({ status: 'fizzled', reason: 'no-floor' });
+  });
+
+  it('with no sight world there is nothing to fall onto, so the burst stays where it was aimed', () => {
+    const { point } = land(setup(), splash, v(5, 6, 0));
+    expect(point).toEqual(v(5, 6, 0));
+  });
+
+  it('a settle of 0 never falls, however high the aim', () => {
+    const s = setup({ sight: new FakeSightWorld([floor]) });
+    const { point } = land(s, { ...splash, settle: 0 }, v(5, 6, 0));
+    expect(point).toEqual(v(5, 6, 0));
   });
 });

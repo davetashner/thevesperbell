@@ -99,6 +99,7 @@ import {
   resetImpactSwitch,
 } from './impacts';
 import { unstableFeeds } from './unstable';
+import { vesselFeeds } from './vessels';
 import { CuttableComponent, ropeFeeds, ropesSystem, SuspendedComponent } from './ropes';
 import { SupportComponent, supportFeeds, supportsSystem } from './supports';
 import { PlateComponent, platesSystem, resetPlate, type PlateOptions } from './plates';
@@ -886,6 +887,7 @@ export function installMechanisms<TInput>(
     ropeFeeds(world),
     supportFeeds(world),
     unstableFeeds(world),
+    vesselFeeds(world),
     addAffordanceGate(world, keyGate(rules)),
     world.events.on(interacted, ({ actor, target, verb }) => {
       if (w.has(target, SwitchComponent)) {

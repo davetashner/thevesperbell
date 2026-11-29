@@ -15,6 +15,11 @@
       "description": "A point-blank shockwave that knocks creatures down, breaks glass, shakes loose what hangs and wakes the neighbourhood (CONSTITUTION §4)."
     },
     {
+      "id": "spell.wellspring",
+      "name": "Wellspring",
+      "description": "Conjure a burst of water where you aim: it soaks everything near, puts out fires and fills basins (CONSTITUTION §4)."
+    },
+    {
       "id": "spell.mage-hand",
       "name": "Mage Hand",
       "description": "Manipulate distant objects: pull a lever, lift a key or drag a crate from range (CONSTITUTION §4)."
