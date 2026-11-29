@@ -8,6 +8,7 @@ import {
   World,
   type EntityId,
 } from '@sim/index';
+import { magicSorceryScenario } from './magic-scenario';
 import { creatureGuardsScenario, FIXTURE_SCENARIOS, knockOutSleeper } from './scenarios';
 
 /** The creature spawned at fixture point `point`. */
@@ -25,8 +26,10 @@ describe('save fixture scenarios (mw-e12.14)', () => {
     expect(Object.keys(FIXTURE_SCENARIOS)).toEqual([
       ...Object.keys(replayScenarios),
       'creature-guards',
+      'magic-sorcery',
     ]);
     expect(FIXTURE_SCENARIOS['creature-guards']).toBe(creatureGuardsScenario);
+    expect(FIXTURE_SCENARIOS['magic-sorcery']).toBe(magicSorceryScenario);
     expect(creatureGuardsScenario.usesContent).toBe(true);
     expect(creatureGuardsScenario.command.safeParse({ any: 'thing' }).success).toBe(true);
   });
