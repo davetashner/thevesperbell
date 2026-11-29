@@ -809,9 +809,8 @@ describe('cue event bindings', () => {
 
   it('mw-e09.13: an alert change reads which way it moved, in content’s order of alert states', () => {
     const shift = (from: AlertState, to: AlertState) =>
-      read('aiAlertStateChanged', { ...SAMPLES.aiAlertStateChanged, from, to }, lookups).facts[
-        'shift'
-      ];
+      read('aiAlertStateChanged', { tick: 1, entity: 4, from, to, cause: 'timeout' }, lookups)
+        .facts['shift'];
     // The sim ranks the states itself (it imports content as types only): pin it to ALERT_STATES.
     for (let i = 1; i < ALERT_STATES.length; i++) {
       const [calmer, sharper] = [ALERT_STATES[i - 1], ALERT_STATES[i]];
