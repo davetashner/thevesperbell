@@ -100,7 +100,7 @@ const SCRIPT: readonly (readonly [tick: number, who: 'sorcerer' | 'second', spel
 ];
 
 /** The two casters, in the order they were spawned. */
-function castersOf(world: World<Input>): readonly [number, number] {
+export function castersOf(world: World<Input>): readonly [number, number] {
   const [sorcerer, second] = world.query(ManaComponent).ids();
   if (sorcerer === undefined || second === undefined) throw new Error('casters are missing');
   return [sorcerer, second];

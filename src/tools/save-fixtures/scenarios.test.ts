@@ -3,12 +3,13 @@ import {
   brainOf,
   CreatureComponent,
   isUnconscious,
+  ManaComponent,
   replayScenarios,
   Rng,
   World,
   type EntityId,
 } from '@sim/index';
-import { magicSorceryScenario } from './magic-scenario';
+import { castersOf, magicSorceryScenario } from './magic-scenario';
 import { creatureGuardsScenario, FIXTURE_SCENARIOS, knockOutSleeper } from './scenarios';
 
 /** The creature spawned at fixture point `point`. */
@@ -22,6 +23,12 @@ function creatureAt(world: World<never>, point: string): EntityId {
 }
 
 describe('save fixture scenarios (mw-e12.14)', () => {
+  it('mw-e06.18: the magic scenario names its two casters, and refuses a world without them', () => {
+    const world = new World<never>({ seed: 1, hz: 60 });
+    world.register(ManaComponent);
+    expect(() => castersOf(world as never)).toThrow('casters are missing');
+  });
+
   it('holds every replay scenario and the creature guards', () => {
     expect(Object.keys(FIXTURE_SCENARIOS)).toEqual([
       ...Object.keys(replayScenarios),
