@@ -272,6 +272,8 @@ describe('bark selection (mw-e09.13)', () => {
     expect(barkCause('leash', brain)).toBe('leash');
     expect(barkCause('event:damaged-by-unseen', brain)).toBe('struck');
     expect(barkCause('event:ally-alarm', brain)).toBe('warned');
+    expect(barkCause('event:ally-shout', brain)).toBe('warned');
+    expect(barkCause('event:ally-signal', brain)).toBe('warned');
     expect(barkCause('event:contraband-witnessed', brain)).toBe('witnessed');
     expect(barkCause('input:targetLostS', brain)).toBe('lost');
     expect(barkCause('input:targetUnreachableS', brain)).toBe('lost');

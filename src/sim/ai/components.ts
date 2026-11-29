@@ -112,6 +112,11 @@ export interface Brain {
    * first barks, and in brains saved before barks existed.
    */
   barkedTick?: number;
+  /**
+   * The tick it last shouted or rang an alarm (mw-e11.12, alarm.ts); absent until it first does,
+   * and in brains saved before alert sharing existed.
+   */
+  calledTick?: number;
 }
 
 /** The brain component. */

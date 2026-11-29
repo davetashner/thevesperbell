@@ -5,6 +5,7 @@
 
 import type { BehaviourInput } from '@content/index';
 import { HealthComponent } from '../combat/damage/components';
+import { hasCalledOut, nearestAlarm, NO_ALARM_DISTANCE } from './alarm';
 import { fromPost } from './leash';
 import { offRoute } from './routes';
 import { getIf } from './util';
@@ -52,6 +53,14 @@ const FIXED: Readonly<Record<BehaviourInput, InputFn>> = {
   targetUnreachableS: unreachableSeconds,
   /** Metres on the level from its leash post (0 without a leash, leash.ts). */
   fromPost,
+  /** 1 once it has shouted or rung an alarm since entering its state (alarm.ts). */
+  calledOut: (v) => (hasCalledOut(v.brain) ? 1 : 0),
+  /** Metres to the nearest alarm device, working or not (NO_ALARM_DISTANCE with none). */
+  alarmDistance: (v) => {
+    const here = getIf(v.world, v.entity, PlacementComponent);
+    const alarm = here === undefined ? undefined : nearestAlarm(v.world, here);
+    return alarm === undefined ? NO_ALARM_DISTANCE : Math.min(alarm.distance, NO_ALARM_DISTANCE);
+  },
 };
 
 /** The accessor of input `name`, or undefined when there is no such input. */

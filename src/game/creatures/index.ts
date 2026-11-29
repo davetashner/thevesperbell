@@ -44,7 +44,9 @@ import {
   CreatureNavComponent,
   factionSpecFromDef,
   installAttacks,
+  installAlertSharing,
   installTargetSharing,
+  LineOfSight,
   installFactions,
   sameFaction,
   isFriendlyToPlayer,
@@ -136,6 +138,14 @@ export function startCreatures<TInput>(
         });
   // Allies in a fight hear where each other's target is (mw-e11.13).
   if (installed !== undefined) installTargetSharing(w, { factions: creatures.spawn.factions });
+  // Shouts, sight signals and alarm devices rouse calm allies (mw-e11.12).
+  if (ai !== undefined) {
+    const sight = new LineOfSight({ world: ai.sight });
+    installAlertSharing(w, {
+      factions: creatures.spawn.factions,
+      lineOfSight: (from, to) => sight.ray(from, to) > 0,
+    });
+  }
   installAttacks(world, {
     attacks: creatures.attacks,
     damage: combat.damage,

@@ -244,7 +244,15 @@ describe('guards bark in the running game (mw-e09.13)', () => {
     const escalation = s.changes.filter((c) => c.to === 'alerted');
     expect(escalation).toHaveLength(1);
     const since = audio.played.slice(before).filter((p) => p.cue.startsWith('sfx-stealth-'));
-    expect(since.map((p) => [p.cue, p.entity])).toEqual([['sfx-stealth-alerted', guard]]);
+    // Exactly one stinger for his escalation. His shout (mw-e11.12) makes neighbours who hear it
+    // Suspicious, and each of those escalations plays its own single stinger where they stand.
+    expect(since.filter((p) => p.entity === guard).map((p) => p.cue)).toEqual([
+      'sfx-stealth-alerted',
+    ]);
+    expect(since.filter((p) => p.cue === 'sfx-stealth-alerted')).toHaveLength(1);
+    const others = since.filter((p) => p.entity !== guard);
+    expect(others.every((p) => p.cue === 'sfx-stealth-suspicious')).toBe(true);
+    expect(new Set(others.map((p) => p.entity)).size).toBe(others.length);
     // The engine has the cue and started a voice for it.
     await settle();
     audio.engine.update();
@@ -257,7 +265,10 @@ describe('guards bark in the running game (mw-e09.13)', () => {
     s.run(60);
     expect(s.changes.map((c) => c.to)).toContain('searching');
     expect(brainOf(s.sim, guard)?.state).not.toBe('alerted');
-    const after = audio.stingers().map((p) => p.cue);
+    const after = audio
+      .stingers()
+      .filter((p) => p.entity === guard)
+      .map((p) => p.cue);
     expect(after.filter((cue) => cue === 'sfx-stealth-alerted')).toHaveLength(1);
     expect(after.filter((cue) => cue === 'sfx-stealth-lost')).toHaveLength(1);
     expect(after).not.toContain('sfx-stealth-combat');

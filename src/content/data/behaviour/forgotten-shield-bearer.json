@@ -1,14 +1,16 @@
 {
   "$schema": "../behaviour.schema.json",
   "id": "forgotten-shield-bearer",
-  "notes": "The Forgotten shield-bearer's fight (mw-ju8.19, ADR-0005): the Forgotten's alert states with its own Combat. It squares up and raises its board shield for 1.5 s (the shield blocks the frontal 110 degrees while the guard step runs), then advances and bashes (drains the stamina that holds the player's guard up) or counter-swings (slow, 38-tick windup), whichever is ready. With both on cooldown the strike fails and it holds its shield up for 2 s, then tries again, so a player who mashes light attacks into the board is rewarded with nothing and a bash. The shield drops for the swing, and when it is stunned or its guard broken (the knight's shield bash breaks it).",
+  "notes": "The Forgotten shield-bearer's fight (mw-ju8.19, ADR-0005): the Forgotten's alert states with its own Combat. It squares up and raises its board shield for 1.5 s (the shield blocks the frontal 110 degrees while the guard step runs), then advances and bashes (drains the stamina that holds the player's guard up) or counter-swings (slow, 38-tick windup), whichever is ready. With both on cooldown the strike fails and it holds its shield up for 2 s, then tries again, so a player who mashes light attacks into the board is rewarded with nothing and a bash. The shield drops for the swing, and when it is stunned or its guard broken (the knight's shield bash breaks it). Alert sharing (mw-e11.12): on entering Alerted or Combat it shouts once (a noise tagged alert, 10 s cooldown), and a friend's shout or a friend seen alerted makes it Suspicious, to go and look where it was.",
   "tuning": {
     "suspiciousTimeoutS": 12,
     "searchingTimeoutS": 20,
     "alertedTimeoutS": 15,
     "combatLostS": 6,
     "preferredRange": 2.2,
-    "leashSearchS": 2
+    "leashSearchS": 2,
+    "shoutDb": 70,
+    "shoutCooldownS": 10
   },
   "thinkHz": 10,
   "inertia": 0.1,
@@ -29,6 +31,18 @@
           "to": "alerted",
           "when": {
             "event": "damaged-by-unseen"
+          }
+        },
+        {
+          "to": "suspicious",
+          "when": {
+            "event": "ally-shout"
+          }
+        },
+        {
+          "to": "suspicious",
+          "when": {
+            "event": "ally-signal"
           }
         }
       ],
@@ -111,7 +125,15 @@
           }
         }
       ],
-      "activities": ["hunt"]
+      "activities": ["hunt"],
+      "shout": {
+        "db": {
+          "tuning": "shoutDb"
+        },
+        "cooldownS": {
+          "tuning": "shoutCooldownS"
+        }
+      }
     },
     "combat": {
       "transitions": [
@@ -125,7 +147,15 @@
           }
         }
       ],
-      "activities": ["bash-combo", "hold", "rattle"]
+      "activities": ["bash-combo", "hold", "rattle"],
+      "shout": {
+        "db": {
+          "tuning": "shoutDb"
+        },
+        "cooldownS": {
+          "tuning": "shoutCooldownS"
+        }
+      }
     }
   },
   "activities": {

@@ -62,6 +62,8 @@ const FIXED_CAUSES: ReadonlyMap<string, BarkCause> = new Map([
   ['leash', 'leash'],
   ['event:damaged-by-unseen', 'struck'],
   ['event:ally-alarm', 'warned'],
+  ['event:ally-shout', 'warned'],
+  ['event:ally-signal', 'warned'],
   ['event:contraband-witnessed', 'witnessed'],
   ['input:targetLostS', 'lost'],
   ['input:targetUnreachableS', 'lost'],
