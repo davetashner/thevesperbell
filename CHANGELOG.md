@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Running out of stamina now shows and sounds like it: the knight gasps, pants on a loop and hunches over, heaving with each breath, until his stamina comes back, then straightens up as the panting fades; pressing an attack or dodge with no stamina left gives a short strained grunt. [mw-e04.25]
 - Basins and scale pans keep their water across save and load. [mw-e08.27]
 - Blink now reaches 8 m (a ledge 7 m away and 3 m up) and steps you out of any hold: rooting and other restraints end when you land. [mw-e08.12]
 - New forbidden spell, Animate Bones: with remains within 6 m, a skeleton rises to fight for you for 45 seconds, then crumbles back into remains you can raise again. No remains, no servant, and a lawful witness who sees you cast it will not forget it. Taught by the forbidden tome Animate Bones. [mw-e08.21]

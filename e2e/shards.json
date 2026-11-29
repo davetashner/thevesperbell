@@ -80,6 +80,7 @@
     "element-states.spec.ts": 125.8,
     "emergence-scenario.spec.ts": 28,
     "epilogue.spec.ts": 70.9,
+    "exhaustion-cues.spec.ts": 25,
     "fact-variants.spec.ts": 36.6,
     "field-debug.spec.ts": 94.5,
     "gamepad.spec.ts": 62.8,

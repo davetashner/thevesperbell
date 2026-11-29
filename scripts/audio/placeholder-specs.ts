@@ -269,20 +269,6 @@ const COMBAT: readonly PlaceholderSpec[] = [
       ],
     },
   },
-  {
-    id: 'sfx-combat-exhausted',
-    bus: 'combat',
-    spatial: true,
-    variants: 1,
-    recipe: {
-      duration: 0.8,
-      peakDb: -6,
-      layers: [
-        noise('bandpass', 1100, 1, { to: 600, q: 1.2, attack: 0.1, hold: 0.15, decay: 0.12 }),
-        noise('bandpass', 800, 0.7, { start: 0.45, q: 1.2, attack: 0.08, decay: 0.08 }),
-      ],
-    },
-  },
 ];
 
 /**
@@ -442,6 +428,30 @@ const KNIGHT: readonly PlaceholderSpec[] = [
       layers: [
         tone(440, 0.6, { to: 880, attack: 0.02, hold: 0.1, decay: 0.12 }),
         tone(1320, 0.3, { start: 0.1, decay: 0.12 }),
+      ],
+    },
+  },
+  {
+    // The knight panting while Exhausted (mw-e04.25): one in-and-out breath, looped from
+    // StaminaExhausted until StaminaRecovered. It took the bytes of the retired generic
+    // sfx-combat-exhausted (same length), so the pack does not grow (mw-e38.179).
+    id: 'sfx-knight-breath-heavy-loop',
+    variants: 1,
+    loop: true,
+    recipe: {
+      duration: 0.8,
+      loop: true,
+      peakDb: -9,
+      layers: [
+        noise('bandpass', 1500, 0.6, { to: 1900, q: 1, attack: 0.1, hold: 0.08, decay: 0.08 }),
+        noise('bandpass', 950, 1, {
+          start: 0.36,
+          to: 600,
+          q: 1.1,
+          attack: 0.05,
+          hold: 0.14,
+          decay: 0.1,
+        }),
       ],
     },
   },
