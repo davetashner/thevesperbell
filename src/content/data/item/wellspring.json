@@ -1,0 +1,28 @@
+{
+  "$schema": "../item.schema.json",
+  "id": "wellspring",
+  "category": "book",
+  "name": "Wellspring: A Cup That Does Not Empty",
+  "description": "A swollen little primer in blue-green cloth, its pages rippled as if it had been dropped in a well and dried on a sill. A ring of water-stain circles the cover and will not rub off.",
+  "notes": "The tome that teaches the Wellspring spell (mw-e08.6). Item id equals the spell id so the cover art id is ui-book-cover-wellspring. Restricted conjuration (story bible 3.3), uncommon: a first-step utility tome. Study time is 60 minutes, shorter than Thunderclap (90) because the spell is tier 1. Base value 180 sits below the Blink tome (220): useful, not dangerous.",
+  "icon": "icon-item-wellspring-01",
+  "value": 180,
+  "weightClass": "light",
+  "book": {
+    "title": "Wellspring: A Cup That Does Not Empty",
+    "author": "Brother Halm Orrery",
+    "kind": "tome",
+    "school": "conjuration",
+    "teaches": { "kind": "spell", "spell": "wellspring" },
+    "pages": [
+      { "textKey": "book.wellspring.page-1" },
+      { "textKey": "book.wellspring.page-2" },
+      { "textKey": "book.wellspring.page-3" }
+    ],
+    "language": "common",
+    "comprehensionDifficulty": 0.3,
+    "studyMinutes": 60,
+    "legality": "restricted",
+    "rarity": "uncommon"
+  }
+}

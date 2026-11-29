@@ -31,6 +31,7 @@ const aoe = (origin: 'aim' | 'caster', range = 10): SpellEntry =>
     shape: { kind: 'sphere', radius: 3 },
     origin,
     range,
+    settle: 0,
     lineOfSight: false,
     falloff: 'none',
   });
@@ -115,6 +116,7 @@ describe('targeting modes follow the delivery (mw-e06.15)', () => {
       shape: { kind: 'cone', length: 6, angle: 90 },
       origin: 'aim',
       range: 5,
+      settle: 0,
       lineOfSight: false,
       falloff: 'none',
     });

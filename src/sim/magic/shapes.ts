@@ -17,6 +17,9 @@
 // A hit with no falloff has magnitude 1; the pipeline scales damage, stimulus and force ops by a
 // hit's magnitude, and a magnitude of 0 (the rim of a linear falloff) is no hit. The first hit is
 // always the centre point itself (no target) so point ops (a volume, noise, light) apply once.
+// With `settle` an aimed centre first falls straight down onto the first solid collider within that
+// many metres (a splash thrown at the air lands on the floor below); with none in reach the cast
+// fizzles (`no-floor`): it fell out of the world.
 // `lineOfSight` removes targets that are fully covered: every sight line from the centre to the top,
 // middle and bottom of the target crosses a solid collider. Partial cover still takes the effect.
 //
@@ -119,6 +122,35 @@ function unitOf(v: Vec3): Vec3 | undefined {
   return length < 1e-9 ? undefined : { x: v.x / length, y: v.y / length, z: v.z / length };
 }
 
+/** How far above the floor a settled burst is centred, metres, so its own sight lines do not start inside it. */
+export const SETTLE_LIFT = 0.1;
+/** Halvings of the fall distance when a settling burst finds its floor: millimetre-exact for 10 m. */
+const SETTLE_STEPS = 14;
+
+/**
+ * Where an area centred at `from` lands when it falls straight down at most `reach` metres: the first
+ * solid collider under it (found by bisection on the sight world's segment query, which only says
+ * whether a segment touches one), lifted `SETTLE_LIFT` clear of it (or `from` itself, lifted, when it already touches one). Undefined when there
+ * is no floor in reach (the water falls out of the world), or when there is no sight world to ask.
+ */
+function settledOnFloor(
+  sight: SightWorld | undefined,
+  from: Vec3,
+  reach: number,
+): Vec3 | undefined {
+  if (sight === undefined) return from;
+  const at = (drop: number): Vec3 => ({ x: from.x, y: from.y - drop, z: from.z });
+  if (sight.firstCrossing(from, at(reach)) === undefined) return undefined;
+  let near = 0;
+  let far = reach;
+  for (let i = 0; i < SETTLE_STEPS; i++) {
+    const mid = (near + far) / 2;
+    if (sight.firstCrossing(from, at(mid)) === undefined) near = mid;
+    else far = mid;
+  }
+  return at(far - SETTLE_LIFT);
+}
+
 function aoe(options: SpellShapeOptions, scan: BodyScan) {
   return (ctx: DeliveryContext<'aoe'>): DeliveryResult => {
     const { world, request, delivery } = ctx;
@@ -134,7 +166,12 @@ function aoe(options: SpellShapeOptions, scan: BodyScan) {
         return { kind: 'fizzle', reason: 'out-of-reach' };
       }
     }
-    const centre: Vec3 = aimed && request.aim !== undefined ? request.aim : heart;
+    let centre: Vec3 = aimed && request.aim !== undefined ? request.aim : heart;
+    if (aimed && delivery.settle > 0) {
+      const floor = settledOnFloor(options.sight, centre, delivery.settle);
+      if (floor === undefined) return { kind: 'fizzle', reason: 'no-floor' };
+      centre = floor;
+    }
     const needsAim = shape.kind === 'cone' || shape.kind === 'line';
     const toward = request.aim === undefined ? undefined : unitOf(sub(request.aim, heart));
     if (needsAim && toward === undefined) return { kind: 'fizzle', reason: 'no-aim' };
