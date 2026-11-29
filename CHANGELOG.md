@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Guards now say what they think: a line floats over a guard's head when he notices something ("Who's there?"), is struck from the dark, loses the trail or gives up ("Must be rats."), fading with distance and silent beyond earshot, and a short stinger sounds each time a creature grows suspicious, is alerted, attacks or loses you. [mw-e09.13]
 - Alarm bells remember being jammed across save and load. [mw-e11.29]
 - Enemies now call for help: a Forgotten skeleton or Bridge Watch guard that is startled shouts once, and allies who hear it (muffled by closed doors) or see it alert come to look; a Watch guard will run to a working alarm bell and ring it to rouse the guards around it, or shout instead if the bell is jammed or gone. Silence the first one, or break the bell. [mw-e11.12]
 - Basins and scale pans keep their water across save and load. [mw-e08.27]

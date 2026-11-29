@@ -2,6 +2,7 @@
   "note": "Seconds per spec file in the chromium project, averaged over Playwright JSON reports (every e2e-report-<n> artifact of a few main runs). Regenerate with pnpm e2e:shards:regenerate <report.json>... Specs missing here get the median weight.",
   "durations": {
     "ai-debug.spec.ts": 144.4,
+    "alert-barks.spec.ts": 20,
     "animation.spec.ts": 23.6,
     "arrow-retrieval.spec.ts": 16.3,
     "arrow-vfx.spec.ts": 131.6,

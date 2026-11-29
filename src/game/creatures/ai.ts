@@ -16,7 +16,7 @@
 //   the scene's Rapier sight world, the scene's light field, the shipped stealth visibility tuning
 //   and the player as its only target; awareness on its percepts, resolving the player's source to
 //   the player; and AI with every behaviour in content on `SceneNavigation`, with the creatures'
-//   attacks. Per-tick costs stay within the budgets the sim defines: perception's work units
+//   attacks; and barks (mw-e09.13) from the bark tables in content. Per-tick costs stay within the budgets the sim defines: perception's work units
 //   (PERCEPTION_DEFAULT_BUDGET_MS) and the nav request queue's (NAV_DEFAULT_BUDGET_MS).
 //
 // System order (each is appended when installed): the player and the light field run before
@@ -37,6 +37,7 @@ import {
   approach,
   BrainComponent,
   buildSoundGraph,
+  compileBarkTables,
   compileBehaviours,
   createSurfaceMap,
   DEFAULT_FOOTSTEP_SURFACES,
@@ -45,6 +46,7 @@ import {
   installAi,
   installAlertTriggers,
   installAwareness,
+  installBarks,
   installFootstepNoise,
   isFriendlyToPlayer,
   isHostileTo,
@@ -338,6 +340,9 @@ export function installCreatureAi<TInput>(
   installAi(world, { behaviours, navigation, attacks, hourOfDay: hourNow });
   // A hit from the unseen alerts its target (mw-e11.27); once per world, with the AI it drives.
   installAlertTriggers(w);
+  // Creatures say what they think as their alert state changes (mw-e09.13): BarkSpoken, from the
+  // bark tables of their behaviours; FloatingBarks (barks.ts) shows the ones the player hears.
+  installBarks(w, compileBarkTables(content.all('bark-table')));
   return { perception, behaviours };
 }
 

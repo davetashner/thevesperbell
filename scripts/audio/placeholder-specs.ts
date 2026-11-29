@@ -838,6 +838,42 @@ const UI: readonly PlaceholderSpec[] = [
   variants: 1,
 }));
 
+/**
+ * Stealth stingers (mw-e09.13): one short beep per alert escalation and one for a lost trail, played
+ * where the creature stands. Placeholder tones until the stealth SFX asset beads land; kept to a
+ * tenth of a second each so the pack stays inside its budget.
+ */
+const STEALTH: readonly PlaceholderSpec[] = [
+  {
+    id: 'sfx-stealth-suspicious',
+    recipe: { duration: 0.1, layers: [tone(520, 0.6, { to: 700, decay: 0.05 })] },
+  },
+  {
+    id: 'sfx-stealth-alerted',
+    recipe: {
+      duration: 0.1,
+      layers: [tone(880, 0.7, { decay: 0.02 }), tone(1175, 0.7, { start: 0.05, decay: 0.025 })],
+    },
+  },
+  {
+    id: 'sfx-stealth-combat',
+    recipe: {
+      duration: 0.1,
+      layers: [click(0.5), tone(220, 0.9, { decay: 0.05 }), tone(1320, 0.5, { decay: 0.03 })],
+    },
+  },
+  {
+    id: 'sfx-stealth-lost',
+    recipe: { duration: 0.1, layers: [tone(620, 0.6, { to: 390, decay: 0.05 })] },
+  },
+].map((spec) => ({
+  ...spec,
+  recipe: { ...spec.recipe, peakDb: UI_PEAK },
+  bus: 'sfx',
+  spatial: true,
+  variants: 1,
+}));
+
 /** Every placeholder, sorted by id. */
 export function placeholderSpecs(): PlaceholderSpec[] {
   return [
@@ -849,5 +885,6 @@ export function placeholderSpecs(): PlaceholderSpec[] {
     ...ARCHERY,
     ...footstepSpecs(),
     ...UI,
+    ...STEALTH,
   ].sort((a, b) => (a.id < b.id ? -1 : 1));
 }

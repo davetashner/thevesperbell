@@ -1,0 +1,42 @@
+{
+  "$schema": "../bark-table.schema.json",
+  "id": "course-guard",
+  "notes": "The stealth course's guards (mw-e09.13): they hunt whoever they notice, so these are the plain stealth lines a thief learns to read: noticing (heard or saw), spotting, losing the trail and standing down. PLACEHOLDER writing until the narrative pass (story bible 2.4 tone); cooldown and hearing range are placeholders to tune in play.",
+  "behaviours": ["course-guard"],
+  "cooldownS": 5,
+  "hearingRangeM": 20,
+  "urgent": ["alerted"],
+  "lines": {
+    "suspicious.heard": [
+      { "text": "Who's there?", "weight": 3 },
+      { "text": "Hm? What was that?", "weight": 2 },
+      { "text": "Did you hear that? No. Nobody to ask." }
+    ],
+    "suspicious.saw": [
+      { "text": "Hold on. Something moved.", "weight": 3 },
+      { "text": "You there, by the wall?", "weight": 2 },
+      { "text": "Lamp's playing tricks. Or it isn't." }
+    ],
+    "suspicious": [{ "text": "Hm.", "weight": 2 }, { "text": "Something's not right." }],
+    "alerted.saw": [
+      { "text": "You! Stand where you are!", "weight": 3 },
+      { "text": "There! I see you!", "weight": 2 }
+    ],
+    "alerted.struck": [
+      { "text": "Agh! Who did that?", "weight": 2 },
+      { "text": "That came from over there!", "weight": 2 }
+    ],
+    "alerted": [{ "text": "Show yourself!" }, { "text": "I know you're there." }],
+    "searching": [
+      { "text": "They can't have gone far.", "weight": 2 },
+      { "text": "Lost them. Keep looking.", "weight": 2 },
+      { "text": "Come out. I've a long shift and short patience." }
+    ],
+    "unaware.timeout": [
+      { "text": "Must be rats.", "weight": 3 },
+      { "text": "Nothing. Wind off the river.", "weight": 2 },
+      { "text": "Counting shadows again. Like that'll help." }
+    ],
+    "unaware": [{ "text": "Nothing here.", "weight": 2 }, { "text": "Back to it, then." }]
+  }
+}

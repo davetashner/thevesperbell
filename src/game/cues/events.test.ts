@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CUE_EVENT_NAMES, cueDirections, cueEventSpec, type CueEventName } from '@content/index';
+import {
+  ALERT_STATES,
+  CUE_EVENT_NAMES,
+  cueDirections,
+  cueEventSpec,
+  type AlertState,
+  type CueEventName,
+} from '@content/index';
 import type { TelegraphInfo } from '@sim/index';
 import { CUE_EVENT_BINDINGS, telegraphSound, type CueLookups, type CueReading } from './events.ts';
 
@@ -756,7 +763,14 @@ describe('cue event bindings', () => {
     const creature = { ...lookups, creatureAudioOf: () => audio };
     expect(read('aiAlertStateChanged', SAMPLES.aiAlertStateChanged, creature)).toEqual({
       anchors: { entity: { entity: 4 } },
-      facts: { from: 'suspicious', to: 'alerted', cause: 'event:saw-target', bark: 'sfx-t-bark' },
+      facts: {
+        from: 'suspicious',
+        to: 'alerted',
+        cause: 'event:saw-target',
+        bark: 'sfx-t-bark',
+        // mw-e09.13: which way it moved, for the stealth stingers.
+        shift: 'escalated',
+      },
     });
     expect(read('Died', SAMPLES.Died, creature).facts['creatureDeath']).toBe('sfx-t-death');
     expect(read('PoiseBroken', SAMPLES.PoiseBroken, creature).facts['creaturePoiseBreak']).toBe(
@@ -791,5 +805,21 @@ describe('cue event bindings', () => {
     expect(
       read('aiAlertStateChanged', SAMPLES.aiAlertStateChanged, bare).facts['bark'],
     ).toBeUndefined();
+  });
+
+  it('mw-e09.13: an alert change reads which way it moved, in content’s order of alert states', () => {
+    const shift = (from: AlertState, to: AlertState) =>
+      read('aiAlertStateChanged', { tick: 1, entity: 4, from, to, cause: 'timeout' }, lookups)
+        .facts['shift'];
+    // The sim ranks the states itself (it imports content as types only): pin it to ALERT_STATES.
+    for (let i = 1; i < ALERT_STATES.length; i++) {
+      const [calmer, sharper] = [ALERT_STATES[i - 1], ALERT_STATES[i]];
+      if (calmer === undefined || sharper === undefined) throw new Error('no state');
+      expect(shift(calmer, sharper), `${calmer} to ${sharper}`).toBe('escalated');
+      expect(shift(sharper, calmer), `${sharper} to ${calmer}`).not.toBe('escalated');
+    }
+    expect(shift('combat', 'searching')).toBe('lost');
+    expect(shift('alerted', 'searching')).toBe('lost');
+    expect(shift('suspicious', 'unaware')).toBe('relaxed');
   });
 });

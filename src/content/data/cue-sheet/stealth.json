@@ -1,0 +1,55 @@
+{
+  "$schema": "../cue-sheet.schema.json",
+  "id": "stealth",
+  "notes": "Stealth stingers (mw-e09.13): one short cue where a creature stands each time its alert state escalates to Suspicious, Alerted or Combat, and one when it stands down from Alerted or Combat having lost its quarry, so a player hears what a guard thinks. One layer, so a change plays at most one stinger; an escalation to Investigating or Searching and an ordinary calming down play nothing. The Suspicious stinger is held to once per 30 s per creature: the Bridge Watch grows Suspicious at every traveller in sight and calms down again every few seconds, and a beep each time would nag. Placeholder beeps until the stealth SFX asset beads; the lines guards say are bark tables (bark-table), shown as text. Captioned, since a player who cannot hear them would miss a guard noticing them.",
+  "rules": [
+    {
+      "event": "aiAlertStateChanged",
+      "match": {
+        "shift": "escalated",
+        "to": "suspicious"
+      },
+      "layer": "stealth-stinger",
+      "cue": "sfx-stealth-suspicious",
+      "cooldownMs": 30000,
+      "priority": 60,
+      "caption": "caption.stealth-suspicious",
+      "gameplayCritical": true
+    },
+    {
+      "event": "aiAlertStateChanged",
+      "match": {
+        "shift": "escalated",
+        "to": "alerted"
+      },
+      "layer": "stealth-stinger",
+      "cue": "sfx-stealth-alerted",
+      "priority": 72,
+      "caption": "caption.stealth-alerted",
+      "gameplayCritical": true
+    },
+    {
+      "event": "aiAlertStateChanged",
+      "match": {
+        "shift": "escalated",
+        "to": "combat"
+      },
+      "layer": "stealth-stinger",
+      "cue": "sfx-stealth-combat",
+      "priority": 74,
+      "caption": "caption.stealth-combat",
+      "gameplayCritical": true
+    },
+    {
+      "event": "aiAlertStateChanged",
+      "match": {
+        "shift": "lost"
+      },
+      "layer": "stealth-stinger",
+      "cue": "sfx-stealth-lost",
+      "priority": 55,
+      "caption": "caption.stealth-lost",
+      "gameplayCritical": true
+    }
+  ]
+}

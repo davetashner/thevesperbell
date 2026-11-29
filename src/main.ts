@@ -60,6 +60,7 @@ import {
   COMBAT_VETO_ID,
   creatureReadout,
   CreatureTelegraphs,
+  FloatingBarks,
   formatPerceptionStats,
   CreatureIdleLoops,
   prepareCreatures,
@@ -475,6 +476,7 @@ import {
   JournalHud,
   type JournalModel,
   KitPanel,
+  BarkText,
   LockMarker,
   openClassSelect,
   Reticle,
@@ -1432,6 +1434,21 @@ function startRenderer(
       root.dataset['vfx'] = JSON.stringify(stats);
     };
 
+    // What creatures say as their alert state changes (mw-e09.13), as text over their heads: the
+    // barks the player is in earshot of, fading with distance. #app[data-barks] is the e2e's view.
+    const barkText = new BarkText();
+    ui.hud.append(barkText.element);
+    const floatingBarks = new FloatingBarks({
+      world,
+      player: () => player?.entity,
+      now: () => performance.now(),
+    });
+    let publishedBarks = '';
+    scope.onDispose(() => {
+      floatingBarks.dispose();
+      barkText.element.remove();
+    });
+
     // The creatures now (mw-e12.4 e2e): how many, how many drawn and in view, of which kinds.
     let publishedCreatures = '';
     const publishCreatures = (): void => {
@@ -1689,6 +1706,16 @@ function startRenderer(
             root.clientHeight,
           ),
         );
+        barkText.update(
+          floatingBarks.frame(
+            timeMs,
+            (point) => projectToNdc(camera, point),
+            root.clientWidth,
+            root.clientHeight,
+          ),
+        );
+        const barks = JSON.stringify(floatingBarks.readout());
+        if (barks !== publishedBarks) root.dataset['barks'] = publishedBarks = barks;
         hitOverlay.sync(world);
         publishCreatures();
         publishArrows();

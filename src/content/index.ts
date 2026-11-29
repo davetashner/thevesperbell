@@ -124,6 +124,20 @@ export {
   type InputRange,
   type Tunable,
 } from './types/behaviour.ts';
+export { checkBarkTables } from './bark-checks.ts';
+export {
+  BARK_CAUSES,
+  BARK_MAX_LENGTH,
+  DEFAULT_BARK_COOLDOWN_S,
+  DEFAULT_BARK_HEARING_RANGE_M,
+  barkKeyState,
+  barkTableSchema,
+  type BarkCause,
+  type BarkKey,
+  type BarkTableDef,
+  type BarkTableDefInput,
+  type BarkTableEntry,
+} from './types/bark-table.ts';
 export {
   PLAYER_CAMERA_ID,
   cameraSchema,
