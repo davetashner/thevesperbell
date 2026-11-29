@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PLAYER_MODEL_FAILED, preloadPlayerModel } from './body-model';
+import { PLAYER_MODEL_FAILED, playerModelCache, preloadPlayerModel } from './body-model';
 
 describe('preloadPlayerModel (mw-e01.22)', () => {
   it('AC-2: resolves with the loaded model, so the body is built wearing it', async () => {
@@ -32,5 +32,35 @@ describe('preloadPlayerModel (mw-e01.22)', () => {
       }, warn),
     ).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledWith(PLAYER_MODEL_FAILED, error);
+  });
+});
+
+describe('playerModelCache (mw-e01.22)', () => {
+  it('AC-2: loads nothing until asked, then once for every session after (an area swap reuses it)', async () => {
+    const model = { name: 'knight' };
+    const load = vi.fn(() => Promise.resolve(model));
+    const kept = playerModelCache(load, vi.fn());
+    expect(load).not.toHaveBeenCalled();
+    const first = kept();
+    const second = kept();
+    expect(second).toBe(first);
+    await expect(first).resolves.toBe(model);
+    await expect(kept()).resolves.toBe(model);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC-2: a failed load is not kept: the next session tries again', async () => {
+    const warn = vi.fn();
+    const model = { name: 'knight' };
+    const load = vi
+      .fn<() => Promise<typeof model>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(model);
+    const kept = playerModelCache(load, warn);
+    await expect(kept()).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    await expect(kept()).resolves.toBe(model);
+    await expect(kept()).resolves.toBe(model);
+    expect(load).toHaveBeenCalledTimes(2);
   });
 });

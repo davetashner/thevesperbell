@@ -29,7 +29,14 @@ export function createPlayerBody(rig: Rig, model?: KnightAssets): PlayerBody {
   const boxes = createGreyboxRig(rig, PLAYER_BODY_COLOUR);
   boxes.root.name = 'player';
   if (model === undefined) return { ...boxes, model: 'greybox' };
-  const knight = createKnightRig(rig, model, {
+  // The model is kept for the whole page (one load, every area session), but its materials are this
+  // body's own: the occlusion fade writes opacity into them, and a knight that crossed while faded
+  // must not arrive faded. Textures stay shared.
+  const own: KnightAssets = {
+    body: { ...model.body, material: model.body.material.clone() },
+    props: model.props.map((prop) => ({ ...prop, material: prop.material.clone() })),
+  };
+  const knight = createKnightRig(rig, own, {
     wrist: { pivot: KNIGHT_WRIST, hand: knightHandShare },
   });
   for (const child of boxes.root.children) child.visible = false;

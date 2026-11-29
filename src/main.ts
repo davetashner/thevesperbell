@@ -249,7 +249,7 @@ import {
   type TestbedPlayer,
   attachWaterHud,
   playerWater,
-  preloadPlayerModel,
+  playerModelCache,
   type WaterHudGlue,
 } from '@game/player/index';
 import {
@@ -570,6 +570,11 @@ function gameContent(): Promise<GameContent> {
 // The canvas and renderer of the page, made by the first area session and kept by every one after
 // it (mw-ju8.44); only a page reload ends them.
 let glSurface: GlSurface | undefined;
+
+// The knight model, loaded by the first area session and reused by every one after it (mw-e01.22).
+const knightModel = playerModelCache(loadKnight, (message, error) => {
+  console.warn(message, error);
+});
 // The AudioContext and decoded-buffer cache of the page (mw-ju8.47): each area session's engine
 // builds on them and takes down only its own nodes, so audio keeps running across a swap.
 let audioPage: ReturnType<typeof createBrowserAudioPage> | undefined;
@@ -4058,9 +4063,7 @@ function startRenderer(
   // them.
   const content = gameContent();
   // The knight model loads alongside physics and content (mw-e01.22); see startWorld's wait below.
-  const playerModel = preloadPlayerModel(loadKnight, (message, error) => {
-    console.warn(message, error);
-  });
+  const playerModel = knightModel();
   void bootPhysics(
     () => import('@dimforge/rapier3d-deterministic'),
     (state) => {

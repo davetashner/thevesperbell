@@ -44,6 +44,11 @@ test('AC-2: the knight, not a stand-in, is in place when a scene is shown, on lo
   test.setTimeout(120_000);
   await stubPointerLock(page);
   await recordAnnouncements(page);
+  // The model is loaded once per page and kept across swaps, so a crossing does not wait on it again.
+  let knightFetches = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/model-char-knight-01.glb')) knightFetches += 1;
+  });
   await page.goto('/?scene=valley-01&debug=1');
   const app = page.locator('#app');
   await expect(app).toHaveAttribute('data-scene', 'valley-01', { timeout: 60_000 });
@@ -62,4 +67,5 @@ test('AC-2: the knight, not a stand-in, is in place when a scene is shown, on lo
     { scene: 'valley-01', model: 'knight' },
     { scene: 'valley-02', model: 'knight' },
   ]);
+  expect(knightFetches).toBe(1);
 });

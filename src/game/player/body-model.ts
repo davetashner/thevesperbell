@@ -22,3 +22,27 @@ export async function preloadPlayerModel<T>(
     return undefined;
   }
 }
+
+/**
+ * The page's player model, loaded once and kept for every area session after it (mw-e01.22). An
+ * in-place area swap starts a new session; without this each one fetched and decoded the knight
+ * again and held its scene back until it had, so a crossing took longer than it did before the
+ * model became a boot dependency. Nothing is loaded until the first call. A load that failed is
+ * not kept: the next session tries again.
+ */
+export function playerModelCache<T>(
+  load: () => Promise<T>,
+  warn: (message: string, error: unknown) => void,
+): () => Promise<T | undefined> {
+  let kept: Promise<T | undefined> | undefined;
+  return () => {
+    if (kept === undefined) {
+      const attempt = preloadPlayerModel(load, warn).then((model) => {
+        if (model === undefined) kept = undefined;
+        return model;
+      });
+      kept = attempt;
+    }
+    return kept;
+  };
+}
