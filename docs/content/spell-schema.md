@@ -107,6 +107,8 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `delivery.onExpire[].onExpire[].status` | id | required | Status id, e.g. "rooted" (a status content entry; checked at load, e06.9). |
 | `delivery.onExpire[].onExpire[].duration` | number > 0 | required | Seconds the status lasts. |
 | `delivery.onExpire[].onExpire[].stacks` | integer 1–99 | `1` | Stacks applied. |
+| `delivery.onExpire[].leaves` | object | — | An inert object with this world property (e.g. "remains") is left at the summon’s feet when it expires or is replaced, so the material can be used again. |
+| `delivery.onExpire[].leaves.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `delivery.onExpire[].op` | `"transform"` | required |  |
 | `delivery.onExpire[].into` | ref → creature | required | Creature form the target takes. |
 | `delivery.onExpire[].duration` | number > 0 | required | Seconds before it changes back. |
@@ -237,6 +239,8 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `effects[].onExpire[].status` | id | required | Status id, e.g. "rooted" (a status content entry; checked at load, e06.9). |
 | `effects[].onExpire[].duration` | number > 0 | required | Seconds the status lasts. |
 | `effects[].onExpire[].stacks` | integer 1–99 | `1` | Stacks applied. |
+| `effects[].leaves` | object | — | An inert object with this world property (e.g. "remains") is left at the summon’s feet when it expires or is replaced, so the material can be used again. |
+| `effects[].leaves.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `effects[].op` | `"transform"` | required |  |
 | `effects[].into` | ref → creature | required | Creature form the target takes. |
 | `effects[].duration` | number > 0 | required | Seconds before it changes back. |

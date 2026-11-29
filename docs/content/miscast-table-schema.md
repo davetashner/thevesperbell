@@ -81,6 +81,8 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `outcomes[].effects[].onExpire[].status` | id | required | Status id, e.g. "rooted" (a status content entry; checked at load, e06.9). |
 | `outcomes[].effects[].onExpire[].duration` | number > 0 | required | Seconds the status lasts. |
 | `outcomes[].effects[].onExpire[].stacks` | integer 1–99 | `1` | Stacks applied. |
+| `outcomes[].effects[].leaves` | object | — | An inert object with this world property (e.g. "remains") is left at the summon’s feet when it expires or is replaced, so the material can be used again. |
+| `outcomes[].effects[].leaves.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `outcomes[].effects[].op` | `"transform"` | required |  |
 | `outcomes[].effects[].into` | ref → creature | required | Creature form the target takes. |
 | `outcomes[].effects[].duration` | number > 0 | required | Seconds before it changes back. |

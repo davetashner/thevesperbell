@@ -1,0 +1,47 @@
+{
+  "$schema": "../miscast-table.schema.json",
+  "id": "miscast-necromancy",
+  "school": "necromancy",
+  "notes": "Necromancy fails like a conversation with the dead that goes wrong: cold, a rattle that carries, a weight on the limbs.",
+  "outcomes": [
+    {
+      "id": "grave-chill",
+      "weight": 5,
+      "bands": ["low", "mid"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "cold",
+          "intensity": 60,
+          "radius": 1.5,
+          "duration": 0,
+          "falloff": "linear"
+        }
+      ],
+      "vfxCue": "vfx-miscast-necromancy-grave-chill",
+      "sfxCue": "sfx-miscast-necromancy-grave-chill",
+      "notes": "A breath of grave cold that frosts the ground and whatever is wet nearby."
+    },
+    {
+      "id": "bone-rattle",
+      "weight": 4,
+      "bands": ["low", "mid", "high"],
+      "effects": [{ "op": "noise", "phase": "release", "loudness": 60 }],
+      "vfxCue": "vfx-miscast-necromancy-bone-rattle",
+      "sfxCue": "sfx-miscast-necromancy-bone-rattle",
+      "notes": "Every bone nearby rattles at once, loud enough to carry down a corridor."
+    },
+    {
+      "id": "dead-weight",
+      "weight": 3,
+      "bands": ["mid", "high"],
+      "effects": [
+        { "op": "status", "status": "slowed", "duration": 6, "stacks": 1 },
+        { "op": "noise", "phase": "release", "loudness": 35 }
+      ],
+      "vfxCue": "vfx-miscast-necromancy-dead-weight",
+      "sfxCue": "sfx-miscast-necromancy-dead-weight",
+      "notes": "The limbs feel like they belong to someone else for a few seconds."
+    }
+  ]
+}
