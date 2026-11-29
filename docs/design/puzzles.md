@@ -216,7 +216,7 @@ for its capability set. Two layers:
   entity `critical` if a fall is the only way.
 
 Verdicts per solution: `ok`; `unreachable` and `diverged` fail the run for an `mvp` puzzle (CI job
-`puzzle-validate`) and are reported for others; `abstraction-gap` (the search found nothing but the
+`content-validate`) and are reported for others; `abstraction-gap` (the search found nothing but the
 sim succeeded: the abstraction needs a rule) and `inconclusive` (a bound was hit: node count, depth
 or the 10 s time box per puzzle, or the model has a gap) are warnings. A class-specific solution
 whose goal is also reachable with fewer capabilities is reported as an informational shortcut. A

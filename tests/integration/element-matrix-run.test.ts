@@ -1,5 +1,5 @@
 // The long interaction matrix property run (mw-e03.26). The coverage run keeps to a small sample
-// (src/sim/testing/element-matrix-arb.test.ts); the `interaction-matrix` CI job sets
+// (src/sim/testing/element-matrix-arb.test.ts); the `content-validate` CI job sets
 // ELEMENT_MATRIX_WORLDS=500 and runs this file, and the nightly run sets many more worlds and a daily
 // ELEMENT_MATRIX_SEED. A failure prints the seed and the shrunk world, and replays from them.
 import { describe, expect, it } from 'vitest';
