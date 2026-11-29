@@ -223,11 +223,13 @@ describe('the Bridge Watch patrols (mw-e09.24)', () => {
     let reachedFar = false;
     s.run(90, () => {
       const p = s.where(guard);
-      seen ||= brainOf(s.sim, guard)?.blackboard.targetVisible === true;
+      seen ||= brainOf(s.sim, guard)?.blackboard.target === s.game.player;
       furthestFromLine = Math.max(furthestFromLine, Math.abs(p.x - 1));
       reachedFar ||= dist(p, { x: 1, z: 22 }) < 1;
     });
     expect(seen, 'he saw the player').toBe(true);
+    // A traveller going openly is no cause for alarm at all (mw-e09.25).
+    expect(s.changes).toEqual([]);
     expect(reachedFar, 'he still walked to the far end').toBe(true);
     expect(furthestFromLine, 'never left the route to trail the player').toBeLessThan(5);
   });
@@ -265,7 +267,7 @@ describe('the Bridge Watch patrols (mw-e09.24)', () => {
     // He sees the traveller (AC-7) and keeps to his route; the moment he does, the book comes out.
     let sawPlayer = false;
     s.run(5, () => {
-      if (sawPlayer || brainOf(s.sim, guard)?.blackboard.targetVisible !== true) return;
+      if (sawPlayer || brainOf(s.sim, guard)?.blackboard.target !== s.game.player) return;
       sawPlayer = true;
       expect(brainOf(s.sim, guard)?.state).not.toBe('investigating');
       study();
@@ -285,7 +287,7 @@ describe('the Bridge Watch patrols (mw-e09.24)', () => {
     const states = s.changes.map((c) => c.to);
     expect(states).toContain('investigating');
     expect(states).not.toContain('combat');
-    // He is done confronting (seeing the player again only makes him suspicious, as in AC-7).
+    // He is done confronting (seeing the player again is nothing to him, as in AC-7).
     expect(brainOf(s.sim, guard)?.state).not.toBe('investigating');
     // Back on his route: he walks away from the player to the far end of the lane.
     let reachedFar = false;

@@ -35,6 +35,11 @@
 // `targetSource` and `lkp` are cleared. Losing the awareness record of the target clears only
 // `target`: the memory of where it was outlasts the agent's sense that something is there. Ally
 // reports reach memory through `hearReport`.
+//
+// Not every percept alarms (mw-e09.25): the `heeds` port may say an agent takes no notice of one,
+// and such a percept builds no awareness record at all (so no Suspicious, no stimulus), while its
+// target and its memory are kept as for any percept. The game uses it for a guard who lets a friend
+// walking past openly be (`Percept.furtive` tells one who sneaks from one who does not).
 // The tuning is PLACEHOLDER, to tune in play; moving it into content is mw-e11.16.
 
 import type { Frozen, SenseProfile } from '@content/index';
@@ -275,6 +280,11 @@ export interface AwarenessOptions {
    * mw-e11.28), else undefined; none by default. Wiring outside agent code supplies it.
    */
   readonly target?: (source: PerceptSource, agent: EntityId) => EntityId | undefined;
+  /**
+   * Whether `percept` builds `agent`'s awareness (mw-e09.25); every percept does by default. One it
+   * does not heed still sets its target and its memory: it knows who is there and thinks nothing of it.
+   */
+  readonly heeds?: (percept: Percept, agent: EntityId) => boolean;
 }
 
 /** An agent's awareness records, by source (live: read them, do not keep them); none without a brain. */
@@ -353,9 +363,10 @@ export function installAwareness(world: World<never>, options: AwarenessOptions 
     const brain = getIf(world, agent, BrainComponent);
     if (brain === undefined) return;
     const factors = factorsOf(world, agent, brain, world.difficulty);
+    const heeds = options.heeds;
     const think = thinkAwareness(
       brain.awareness,
-      percepts,
+      heeds === undefined ? percepts : percepts.filter((p) => heeds(p, agent)),
       seconds,
       factors,
       tuning,

@@ -10,6 +10,8 @@ import {
   type CharacterState,
 } from '../character/controller';
 import { CharacterController, CharacterTuning } from '../character/system';
+import { AttackerComponent, giveAttacker } from '../combat/attacks/components';
+import { BowComponent, type BowState } from '../combat/bow/components';
 import { CombatFacingComponent } from '../combat/melee/components';
 import type { EntityId } from '../core/component';
 import { World } from '../core/world';
@@ -77,6 +79,9 @@ const ORIGIN: Vec3 = { x: 0, y: 0, z: 0 };
 const DEG = Math.PI / 180;
 /** Ticks in which every agent is evaluated once at 60 Hz and 10 Hz perception. */
 const PERIOD = 6;
+
+/** A bow that is out, nothing nocked. */
+const BOW: BowState = { bow: 'bow', equipped: true, selected: 'arrow', draw: null, stowed: null };
 
 const lit = (level: number) => ({ levelAt: () => level });
 
@@ -822,6 +827,75 @@ describe('perception: hidden targets (mw-e03.23)', () => {
     expect(plain).toBeGreaterThan(0);
     expect(dimmed).toBeGreaterThan(0);
     expect(dimmed).toBeLessThan(plain);
+  });
+});
+
+describe('perception: how a seen target carries itself (mw-e09.25)', () => {
+  /** What a guard 5 m away sees of a player prepared by `prepare`. */
+  const sighting = (
+    prepare: (world: World<never>, player: EntityId) => void = () => undefined,
+    state: Partial<CharacterState> = {},
+  ): Percept | undefined => {
+    const { world, reports, step } = setup();
+    const player = addPlayer(world, ahead(5), state);
+    const guard = addAgent(world);
+    prepare(world, player);
+    step();
+    const [seen] = perceptsOf(reports, guard);
+    expect(seen?.kind).toBe('seen-target');
+    return seen;
+  };
+
+  it('AC-1: a target standing in the open, with no weapon at work, is not furtive', () => {
+    expect(sighting()).not.toHaveProperty('furtive');
+    // Nor with a sheathed sword and a bow that is out but not drawn.
+    const idle = sighting((world, player) => {
+      world.register(AttackerComponent, BowComponent);
+      giveAttacker(world, player);
+      world.add(player, BowComponent, { ...BOW, draw: null });
+    });
+    expect(idle).not.toHaveProperty('furtive');
+    // Nor a target that carries neither, in a world where others do.
+    const unarmed = sighting((world) => {
+      world.register(AttackerComponent, BowComponent);
+    });
+    expect(unarmed).not.toHaveProperty('furtive');
+  });
+
+  it('AC-2: a crouched target is furtive', () => {
+    expect(sighting(undefined, { crouched: true })?.furtive).toBe(true);
+  });
+
+  it('AC-2: a target part hidden in a hiding spot is furtive', () => {
+    const hidden = sighting((world, player) => {
+      world.register(HiddenComponent);
+      world.add(player, HiddenComponent, { spot: 999, concealment: 0.5, since: 0, from: ORIGIN });
+    });
+    expect(hidden?.furtive).toBe(true);
+  });
+
+  it('AC-2: a target in the middle of an attack, or drawing a bow, is furtive', () => {
+    const swinging = sighting((world, player) => {
+      world.register(AttackerComponent);
+      world.add(player, AttackerComponent, {
+        current: { attack: 'slash', elapsed: 0, startedAt: 0, aim: NORTH, hit: [] },
+        readyAt: {},
+      });
+    });
+    expect(swinging?.furtive).toBe(true);
+    const drawing = sighting((world, player) => {
+      world.register(BowComponent);
+      world.add(player, BowComponent, { ...BOW, draw: { arrow: 'arrow', ticks: 3, startedAt: 0 } });
+    });
+    expect(drawing?.furtive).toBe(true);
+  });
+
+  it('the percept is otherwise the one a target going openly gives', () => {
+    const drawing = sighting((world, player) => {
+      world.register(BowComponent);
+      world.add(player, BowComponent, { ...BOW, draw: { arrow: 'arrow', ticks: 3, startedAt: 0 } });
+    });
+    expect(drawing).toEqual({ ...sighting(), furtive: true });
   });
 });
 

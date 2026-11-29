@@ -2,12 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { stubPointerLock } from './helpers/player';
 
 // mw-e09.13: barks in the production build (Chromium), ?scene=briar-glen-lane. The traveller starts
-// at the town end of the Miners' Bridge, a few metres from the Bridge Watch's post; a guard notices
-// them within a couple of seconds of sim time and says so. The page reports the barks the player
-// heard on #app[data-barks], and the bark layer is in the HUD.
+// at the town end of the Miners' Bridge, a few metres from the Bridge Watch's post. The Watch lets a
+// traveller who goes openly be (mw-e09.25), so the traveller sneaks: crouched, backing toward the
+// post. A guard notices them within a few seconds of sim time and says so. The page reports the
+// barks the player heard on #app[data-barks], and the bark layer is in the HUD.
 //
-// One short test with no input and no long wait on sim time (the first bark comes ~2.5 sim seconds
-// in). The floating line itself runs out on the wall clock, so on a slow runner it may be gone by
+// One short test, two held keys and no long wait on sim time (the first bark comes 1 to 6 sim
+// seconds in, by where the guards are looking when the keys go down; the headless game world gives
+// the same). The floating line itself runs out on the wall clock, so on a slow runner it may be gone by
 // the time it is looked for: the sticky `heard` count is what is asserted; the line's drawing is
 // covered by unit tests (src/ui/bark-text.test.ts, src/game/creatures/barks.test.ts).
 
@@ -27,7 +29,7 @@ function collectProblems(page: Page): string[] {
   return problems;
 }
 
-test('a Bridge Watch guard who notices the traveller barks, and the player hears it', async ({
+test('a Bridge Watch guard who notices the traveller sneaking barks, and the player hears it', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -38,6 +40,11 @@ test('a Bridge Watch guard who notices the traveller barks, and the player hears
   await expect(app).toHaveAttribute('data-scene', 'briar-glen-lane', { timeout: 10_000 });
   await expect(page.getByTestId('barks')).toBeAttached();
 
+  await page.getByTestId('game-canvas').click();
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
+  await page.keyboard.down('KeyC');
+  await page.keyboard.down('KeyS');
+
   await expect
     .poll(
       async () => {
@@ -47,6 +54,8 @@ test('a Bridge Watch guard who notices the traveller barks, and the player hears
       { timeout: 90_000 },
     )
     .toBeGreaterThanOrEqual(1);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.up('KeyC');
 
   expect(problems).toEqual([]);
 });
