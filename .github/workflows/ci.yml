@@ -2,8 +2,8 @@ name: CI
 
 # Required checks reference these job names; keep them stable (mw-e00.3, mw-e00.10):
 # lint, typecheck, unit, coverage-gate (aggregates the coverage-shard jobs), coverage-ratchet, e2e-smoke (aggregates the e2e-shard and
-# e2e-playthrough jobs), build, beads-validate. interaction-matrix (mw-e03.26), world-validate (mw-e24.1), dialogue-validate (mw-e22.8), narrative-lint (mw-e39.24) and puzzle-validate
-# (mw-e15.6) and size-budget (mw-e32.3) are not required contexts yet.
+# e2e-playthrough jobs), build, beads-validate. content-validate (the interaction matrix mw-e03.26, world map mw-e24.1, dialogue mw-e22.8,
+# narrative lint mw-e39.24 and puzzle mw-e15.6 validators) and size-budget (mw-e32.3) are not required contexts yet.
 # Change classes (mw-e41.4, docs/ci-gates.md): the `changes` job skips the heavy jobs for backlog, docs, site and
 # script-only PRs; the aggregates above stay green when their inputs were skipped by design.
 # Gate tiers (mw-e41.5, docs/ci-gates.md): this workflow is the per-PR tier. Vitest bench, Firefox and
@@ -31,6 +31,9 @@ jobs:
     outputs:
       unit: ${{ steps.plan.outputs.unit }}
       app: ${{ steps.plan.outputs.app }}
+      e2e_only: ${{ steps.e2e.outputs.e2e_only }}
+      e2e_count: ${{ steps.e2e.outputs.e2e_count }}
+      e2e_shards: ${{ steps.e2e.outputs.e2e_shards }}
     steps:
       # The PR's merge commit and its first parent (the base tip), so HEAD^1..HEAD is the PR's change.
       - uses: actions/checkout@v7
@@ -45,6 +48,15 @@ jobs:
             git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
           fi
           node scripts/ci-changes-cli.ts "$RUNNER_TEMP/changed-files.txt" | tee -a "$GITHUB_OUTPUT"
+      # Which e2e specs this change needs (mw-e41.38, scripts/e2e-select.ts, e2e/areas.json): the core
+      # set plus the specs of every area a changed path falls in, in as many shards as they need. A
+      # path in no area, a push to main, a manual run or the full-e2e label runs every spec in ten.
+      - id: e2e
+        env:
+          E2E_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-e2e') }}
+        run: |
+          node scripts/e2e-select-cli.ts plan "$RUNNER_TEMP/changed-files.txt" | tee -a "$GITHUB_OUTPUT" > "$RUNNER_TEMP/e2e-plan.txt"
+          echo "e2e: $(sed -n 's/^e2e_reason=//p' "$RUNNER_TEMP/e2e-plan.txt"), $(sed -n 's/^e2e_count=//p' "$RUNNER_TEMP/e2e-plan.txt") shard(s)" | tee -a "$GITHUB_STEP_SUMMARY"
 
   lint:
     needs: changes
@@ -210,7 +222,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        # Ten for the full suite; fewer when a pull request runs only its affected specs (mw-e41.38).
+        shard: ${{ fromJSON(needs.changes.outputs.e2e_shards) }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -234,8 +247,11 @@ jobs:
         # below still upload and name the spec that overran (mw-e41.26).
         env:
           E2E_GLOBAL_TIMEOUT_MS: '900000'
+          SHARD_COUNT: ${{ needs.changes.outputs.e2e_count }}
+          # A JSON array of spec basenames, or empty for every spec.
+          ONLY: ${{ needs.changes.outputs.e2e_only }}
         run: |
-          files=$(node scripts/e2e-shards-cli.ts files ${{ matrix.shard }} 10)
+          files=$(node scripts/e2e-shards-cli.ts files ${{ matrix.shard }} "$SHARD_COUNT" "$ONLY")
           # An empty list would make Playwright run every spec.
           if [ -z "$files" ]; then echo "Shard ${{ matrix.shard }} has no specs."; exit 0; fi
           pnpm e2e --project=chromium $files
@@ -382,27 +398,52 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  # The interaction matrix (mw-e03.26): 500 generated worlds of 300 ticks from a fixed seed must keep
-  # every invariant (budget 60 s), and the committed matrix must match the sim. On a pull request the
-  # regenerated matrix is diffed against the base branch and the diff goes to the job summary, so a
-  # rule change that alters what an element does is visible to reviewers. A failure prints the seed
-  # and the shrunk world. The coverage run only samples 20 worlds; the 500-world run is skipped there
-  # and runs here, outside coverage, where it takes about 10 s.
-  interaction-matrix:
+  # The content validators, as steps of one job (they were five jobs until 2026-11-29: each took a runner
+  # slot and a locked install for a few seconds of work, and a personal account runs at most 20 jobs at
+  # once, so they queued behind the e2e shards). Every step runs even when an earlier one failed, so one
+  # run reports every validator. None is a required context yet.
+  #
+  # - Interaction matrix (mw-e03.26): 500 generated worlds of 300 ticks from a fixed seed must keep every
+  #   invariant (budget 60 s), and the committed matrix must match the sim. On a pull request the
+  #   regenerated matrix is diffed against the base branch and the diff goes to the job summary, so a
+  #   rule change that alters what an element does is visible to reviewers. A failure prints the seed
+  #   and the shrunk world. The coverage run only samples 20 worlds; the 500-world run is skipped there
+  #   and runs here, outside coverage, where it takes about 10 s.
+  # - Puzzle solvability (mw-e15.6, docs/design/puzzles.md): every declared solution of every puzzle is
+  #   proven reachable by a bounded abstract search (10 s per puzzle) and its step list is run in the
+  #   headless sim. Fails when an mvp puzzle has an unreachable or diverging declared solution; other
+  #   puzzles are reported in the log. It also audits per-class solution coverage (mw-e15.8):
+  #   docs/design/puzzle-coverage.md must be what `pnpm puzzle:coverage --write` generates, every mvp
+  #   puzzle needs 2 distinct validated solutions and 3 of 4 classes able to solve it, and the step
+  #   summary shows what a PR changed.
+  # - World map (mw-e24.1, docs/design/world-map.md): every node of
+  #   src/content/data/world/connectivity.json is reachable from the town spawn with the base classes'
+  #   capabilities, the bible's loops exist, the main quest never needs Wendmouth or the barge. Shortcut
+  #   facts no placed content writes yet are warnings.
+  # - Dialogue (mw-e22.8, docs/design/dialogue-format.md): every dialogue under
+  #   src/content/data/dialogue/ must parse, resolve its content references, have every node reachable
+  #   from an entry, an exit on every step, no unanswerable choice and no loop with no way out. Over-long
+  #   text and one-class option sets are warnings.
+  # - Narrative lint (mw-e39.24, docs/narrative/content-conventions.md): story content against the canon
+  #   glossary. Near-miss names, canon numbers that contradict bible 11.3 and dangling fact, NPC, item,
+  #   quest, scene or place ids are errors; class-gate, variants-fallback, tone and British-spelling
+  #   findings are warnings.
+  content-validate:
     needs: changes
     if: needs.changes.outputs.unit == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      - name: 500 worlds x 300 ticks, fixed seed
+      - name: 'Interaction matrix: 500 worlds x 300 ticks, fixed seed'
         env:
           ELEMENT_MATRIX_WORLDS: '500'
         run: pnpm exec vitest run tests/integration/element-matrix-run.test.ts
-      - name: Regenerate the matrix and attach its diff
+      - name: 'Interaction matrix: regenerate and attach its diff'
+        if: ${{ !cancelled() }}
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.base_ref }}
@@ -432,70 +473,24 @@ jobs:
             echo "::error title=Interaction matrix::$doc is stale; run pnpm content:matrix and commit it."
             exit 1
           fi
-
-  # The puzzle solvability validator (mw-e15.6, docs/design/puzzles.md): every declared solution of every
-  # puzzle is proven reachable by a bounded abstract search (10 s per puzzle) and its step list is run in
-  # the headless sim. The job fails when an mvp puzzle has an unreachable or diverging declared solution;
-  # other puzzles are reported in the log. It runs outside coverage, in a few seconds.
-  # It also audits per-class solution coverage (mw-e15.8): docs/design/puzzle-coverage.md must be what
-  # `pnpm puzzle:coverage --write` generates, every mvp puzzle needs 2 distinct validated solutions and
-  # 3 of 4 classes able to solve it, and the step summary shows what a PR changed.
-  puzzle-validate:
-    needs: changes
-    if: needs.changes.outputs.unit == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm puzzle:validate
+      - name: Puzzle solvability
+        if: ${{ !cancelled() }}
+        run: pnpm puzzle:validate
       - name: Puzzle coverage gate and report check
+        if: ${{ !cancelled() }}
         run: |
-          git fetch --depth=1 origin main
+          git fetch --no-tags --depth=1 origin main
           git show origin/main:docs/design/puzzle-coverage.md > "$RUNNER_TEMP/base-coverage.md" || : > "$RUNNER_TEMP/base-coverage.md"
           pnpm puzzle:coverage --check --summary --base "$RUNNER_TEMP/base-coverage.md" >> "$GITHUB_STEP_SUMMARY"
-
-  # The world map validator (mw-e24.1, docs/design/world-map.md): every node of
-  # src/content/data/world/connectivity.json is reachable from the town spawn with the base classes'
-  # capabilities, the bible's loops exist, the main quest never needs Wendmouth or the barge. Shortcut
-  # facts no placed content writes yet are warnings. Runs in seconds.
-  world-validate:
-    needs: changes
-    if: needs.changes.outputs.unit == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm world:validate
-
-  # The dialogue validator (mw-e22.8, docs/design/dialogue-format.md): every dialogue under
-  # src/content/data/dialogue/ must parse, resolve its content references, have every node reachable
-  # from an entry, an exit on every step, no unanswerable choice and no loop with no way out. Over-long
-  # text and one-class option sets are warnings. Runs in seconds.
-  dialogue-validate:
-    needs: changes
-    if: needs.changes.outputs.unit == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm dialogue:validate
-
-  # The narrative lint (mw-e39.24, docs/narrative/content-conventions.md): story content against the
-  # canon glossary. Near-miss names, canon numbers that contradict bible 11.3 and dangling fact, NPC,
-  # item, quest, scene or place ids are errors; class-gate, variants-fallback, tone and British-spelling
-  # findings are warnings. Runs in seconds.
-  narrative-lint:
-    needs: changes
-    if: needs.changes.outputs.unit == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-      - run: pnpm narrative:lint
+      - name: World map
+        if: ${{ !cancelled() }}
+        run: pnpm world:validate
+      - name: Dialogue
+        if: ${{ !cancelled() }}
+        run: pnpm dialogue:validate
+      - name: Narrative lint
+        if: ${{ !cancelled() }}
+        run: pnpm narrative:lint
 
   # Runs on every PR, not behind a .beads/** path filter: a required check that is skipped by a path
   # filter blocks merging, and this takes seconds.

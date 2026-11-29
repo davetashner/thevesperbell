@@ -183,16 +183,16 @@ export const fileIo: ShardIo = {
 };
 
 const USAGE =
-  'usage: e2e-shards-cli.ts files <shard> <count> | regenerate <report.json>... | check';
+  'usage: e2e-shards-cli.ts files <shard> <count> [only.json] | regenerate <report.json>... | check';
 
 /**
- * CLI logic (see e2e-shards-cli.ts): `files <shard> <count>` prints the spec paths for one chromium
- * shard (1-based); `regenerate <report.json>...` rewrites e2e/shards.json from one or more Playwright
+ * CLI logic (see e2e-shards-cli.ts): `files <shard> <count> [only]` prints the spec paths for one chromium
+ * shard (1-based), of every spec or of the JSON array `only`; `regenerate <report.json>...` rewrites e2e/shards.json from one or more Playwright
  * JSON reports (e.g. every shard's e2e-report artifact from a few main runs), averaging each spec.
  * Returns the process exit code.
  */
 export function main(args: readonly string[], io: ShardIo = fileIo): number {
-  const [command, first, second] = args;
+  const [command, first, second, third] = args;
   if (command === 'files') {
     const shard = Number(first);
     const count = Number(second);
@@ -201,7 +201,12 @@ export function main(args: readonly string[], io: ShardIo = fileIo): number {
       return 2;
     }
     const stored = JSON.parse(io.readText(io.shardsFile)) as { durations: Durations };
-    const plan = assignShards(listShardSpecs(io.e2eDir), stored.durations, count);
+    // A pull request may run only the affected specs (mw-e41.38, e2e-select.ts): a JSON array of
+    // spec basenames as the fourth argument splits just those; empty or absent splits every spec.
+    const only =
+      third === undefined || third === '' ? null : new Set(JSON.parse(third) as string[]);
+    const specs = listShardSpecs(io.e2eDir).filter((spec) => only === null || only.has(spec));
+    const plan = assignShards(specs, stored.durations, count);
     io.log(
       plan
         .slice(shard - 1, shard)

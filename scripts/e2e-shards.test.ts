@@ -171,6 +171,20 @@ describe('mw-e41.1 e2e shard CLI', () => {
     ]);
   });
 
+  it('mw-e41.38 AC-5: a fourth argument splits only the listed specs; an empty one splits them all', () => {
+    const io = fakeIo({
+      'shards.json': JSON.stringify({
+        durations: { 'a.spec.ts': 100, 'b.spec.ts': 10, 'c.spec.ts': 10 },
+      }),
+    });
+    expect(main(['files', '1', '1', '["c.spec.ts","a.spec.ts","gone.spec.ts"]'], io)).toBe(0);
+    expect(main(['files', '1', '1', ''], io)).toBe(0);
+    expect(io.out).toEqual([
+      `${io.e2eDir}/a.spec.ts ${io.e2eDir}/c.spec.ts`,
+      `${io.e2eDir}/a.spec.ts ${io.e2eDir}/b.spec.ts ${io.e2eDir}/c.spec.ts`,
+    ]);
+  });
+
   it('prints an empty line for a shard with no specs', () => {
     const io = fakeIo({ 'shards.json': JSON.stringify({ durations: {} }) });
     expect(main(['files', '4', '4'], io)).toBe(0);
