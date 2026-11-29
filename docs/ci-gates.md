@@ -18,22 +18,22 @@ one definition.
 
 | Job (workflow) | Tier | Reason |
 |---|---|---|
-| `changes` (ci.yml) | per-PR | Classifies the diff with `scripts/ci-changes.ts` (mw-e41.4) and outputs `unit` and `app`; not a required check. |
+| `changes` (ci.yml) | per-PR | Classifies the diff with `scripts/ci-changes.ts` (mw-e41.4) and outputs `unit` and `app`; then picks the e2e specs the change needs with `scripts/e2e-select.ts` (mw-e41.38, see Affected e2e specs) and outputs the spec list and shard matrix; not a required check. |
 | `lint` (ci.yml) | per-PR | Fast; includes the sim determinism and layer-import rules; required. |
 | `typecheck` (ci.yml) | per-PR | Fast; required. |
 | `unit` (ci.yml) | per-PR | Required context name. A no-op that points at `coverage-gate`; vitest bench left it for the nightly tier. |
 | `coverage-shard` 1 to 6 (ci.yml) | per-PR | The only unit and integration test run, split into 6 parallel `vitest --shard=i/6` jobs that each upload a blob report and enforce no thresholds (`VESPER_COVERAGE_SHARD=1`); a failing test fails its shard (mw-txg). Not a required context itself; `coverage-gate` fails when any shard does. |
 | `coverage-gate` (ci.yml) | per-PR | Required aggregate: fails unless every shard passed, then `pnpm test:coverage:merge` (`vitest --merge-reports --coverage`) merges the blobs into one run, so the per-layer thresholds of contract §3 are enforced once on the merged coverage and `coverage/content-coverage.json` holds the union of every shard's exercised content; then `coverage:exclusions`, `content:coverage`, `content:loot` and the `coverage-summary` artifact the ratchet reads. |
 | `coverage-ratchet` (ci.yml) | per-PR | Coverage must not decrease versus `main`; seconds; required. |
-| `e2e-shard` 1 to 10 (ci.yml) | per-PR | Chromium e2e smoke in duration-weighted shards (`e2e/shards.json`); the behaviour gate for gameplay changes. Playwright stops itself at 15 min (`E2E_GLOBAL_TIMEOUT_MS`) so an overrunning shard still uploads its report and traces. |
+| `e2e-shard` 1 to 10 (ci.yml) | per-PR | Chromium e2e smoke in duration-weighted shards (`e2e/shards.json`): every spec in ten shards on `main`, the affected specs in as many shards as they need on a pull request (see Affected e2e specs); the behaviour gate for gameplay changes. Playwright stops itself at 15 min (`E2E_GLOBAL_TIMEOUT_MS`) so an overrunning shard still uploads its report and traces. |
 | `e2e-playthrough` (ci.yml) | per-PR | The slice playthrough replays a whole run; skipped with the other app jobs when the change class is not `full` (see Change classes). |
 | `e2e-smoke` (ci.yml) | per-PR | Aggregates the e2e jobs under the required check name. |
 | `perf-budget` (ci.yml) | per-PR tier skipped; runs on push to `main` | Publishes the `perf-report` baseline artifact. Warn-only on GPU-less runners, ~510 s, so it is off every PR's critical path. |
-| `interaction-matrix` (ci.yml) | per-PR | 500 generated worlds x 300 ticks from a fixed seed keep every invariant (about 20 s), and the interaction matrix is regenerated, checked against the committed file and diffed into the job summary (mw-e03.26). |
-| `puzzle-validate` (ci.yml) | per-PR | `pnpm puzzle:validate`: every declared puzzle solution is proven reachable by a bounded abstract search (10 s per puzzle) and its step list runs in the headless sim; fails when an `mvp` puzzle has an unreachable or diverging solution (mw-e15.6). It also runs `pnpm puzzle:coverage --check` (mw-e15.8): `docs/design/puzzle-coverage.md` must be current, every `mvp` puzzle needs 2 distinct validated solutions and 3 of 4 classes able to solve it at MVP capability levels, and the step summary shows how the PR changes the coverage. |
-| `world-validate` (ci.yml) | per-PR | `pnpm world:validate`: `src/content/data/world/connectivity.json` (docs/design/world-map.md) must have every node reachable from the town spawn with the base classes' capabilities, the story bible's loops, an ability-gated shortcut per class, and a main quest that never needs Wendmouth or the barge; shortcut unlock facts no placed content writes yet are warnings (mw-e24.1). |
-| `dialogue-validate` (ci.yml) | per-PR | `pnpm dialogue:validate`: every dialogue in `src/content/data/dialogue/` (docs/design/dialogue-format.md) must pass the schema, the logic DSL and content-reference checks (`validateDialogueLogic`, the persuasion table's conditions) and the graph checks of `validateDialogueGraph`: every node reachable from an entry, every step continues or ends, no choice whose options are all provably unsatisfiable, no loop with no way out (the cycle path is printed). Errors exit 1; lines or options over `DIALOGUE_MAX_TEXT_LENGTH` (240, `--max-length` overrides), single unsatisfiable options and one-class option sets are warnings that print and exit 0 (mw-e22.8). |
-| `narrative-lint` (ci.yml) | per-PR | `pnpm narrative:lint`: story content (dialogue, quests, rumours, notes, inscriptions, descriptions, facts, NPC entries) against `src/content/narrative/glossary.json` (story bible 11.3). Errors: near-miss names ("Mirella" for "Mirela"), canon numbers that contradict the bible, dangling fact, NPC, item, quest, scene or place ids. Warnings: `-<class>` option or entry ids without the matching `playerClass` condition, `variants` maps with no `all` fallback, modern slang and fourth-wall phrases, American spelling. `emit` event names are hooks and never checked. Errors exit 1 (mw-e39.24). |
+| `content-validate` (ci.yml), step interaction-matrix | per-PR | 500 generated worlds x 300 ticks from a fixed seed keep every invariant (about 20 s), and the interaction matrix is regenerated, checked against the committed file and diffed into the job summary (mw-e03.26). |
+| `content-validate` (ci.yml), step puzzle-validate | per-PR | `pnpm puzzle:validate`: every declared puzzle solution is proven reachable by a bounded abstract search (10 s per puzzle) and its step list runs in the headless sim; fails when an `mvp` puzzle has an unreachable or diverging solution (mw-e15.6). It also runs `pnpm puzzle:coverage --check` (mw-e15.8): `docs/design/puzzle-coverage.md` must be current, every `mvp` puzzle needs 2 distinct validated solutions and 3 of 4 classes able to solve it at MVP capability levels, and the step summary shows how the PR changes the coverage. |
+| `content-validate` (ci.yml), step world-validate | per-PR | `pnpm world:validate`: `src/content/data/world/connectivity.json` (docs/design/world-map.md) must have every node reachable from the town spawn with the base classes' capabilities, the story bible's loops, an ability-gated shortcut per class, and a main quest that never needs Wendmouth or the barge; shortcut unlock facts no placed content writes yet are warnings (mw-e24.1). |
+| `content-validate` (ci.yml), step dialogue-validate | per-PR | `pnpm dialogue:validate`: every dialogue in `src/content/data/dialogue/` (docs/design/dialogue-format.md) must pass the schema, the logic DSL and content-reference checks (`validateDialogueLogic`, the persuasion table's conditions) and the graph checks of `validateDialogueGraph`: every node reachable from an entry, every step continues or ends, no choice whose options are all provably unsatisfiable, no loop with no way out (the cycle path is printed). Errors exit 1; lines or options over `DIALOGUE_MAX_TEXT_LENGTH` (240, `--max-length` overrides), single unsatisfiable options and one-class option sets are warnings that print and exit 0 (mw-e22.8). |
+| `content-validate` (ci.yml), step narrative-lint | per-PR | `pnpm narrative:lint`: story content (dialogue, quests, rumours, notes, inscriptions, descriptions, facts, NPC entries) against `src/content/narrative/glossary.json` (story bible 11.3). Errors: near-miss names ("Mirella" for "Mirela"), canon numbers that contradict the bible, dangling fact, NPC, item, quest, scene or place ids. Warnings: `-<class>` option or entry ids without the matching `playerClass` condition, `variants` maps with no `all` fallback, modern slang and fourth-wall phrases, American spelling. `emit` event names are hooks and never checked. Errors exit 1 (mw-e39.24). |
 | `size-budget` (ci.yml) | per-PR | `pnpm build:release` then `pnpm size:check` (mw-e32.3, `perf/size-budgets.json`): initial JS <= 1.5 MB gzipped, initial payload <= 50 MB, textures <= 4 MB, audio loops <= 3 MB, no `src/tools/` module in any chunk; about 30 s. The job summary shows the delta against `main`'s `size-report` artifact. Not yet a required check: adding it to branch protection is an owner-approved step (`docs/repo-settings.md`). |
 | `build` (ci.yml) | per-PR | The production build must work; required. |
 | `beads-validate` (ci.yml) | per-PR | Seconds; validates the backlog export; required. |
@@ -67,7 +67,7 @@ not pay for the whole pipeline. The `changes` job (`scripts/ci-changes.ts`) clas
 
 A PR takes the highest class of any path; an empty diff is full. Pushes to `main` and `workflow_dispatch` are always
 full. `unit` gates `lint`, `typecheck`, `coverage-shard`, the coverage gate's merge steps, `coverage-ratchet`,
-`interaction-matrix`, `puzzle-validate`, `world-validate`, `dialogue-validate` and `narrative-lint`. `app` gates
+`content-validate` (one job whose steps are the interaction-matrix, puzzle, world-map, dialogue and narrative-lint validators; every step runs even when an earlier one failed). `app` gates
 `e2e-shard`, `e2e-playthrough`, `build` and `size-budget`. Docs sit in the unit class because unit tests read them
 (generated docs, link checks, economy tables). Scripts-only PRs keep the coverage gate, so scripts' 100% threshold
 still applies. Always running: `unit` (a no-op), `beads-validate`, `secrets`, `audit`, `dependency-review`,
@@ -79,6 +79,33 @@ pass when their shards passed, or when all were skipped by design, and fail when
 when `changes` itself failed. If `changes` fails, `lint` and the others are skipped, but these two aggregates fail, so
 the PR cannot merge. Adding a path to a class is a change to `scripts/ci-changes.ts` and its test; when in doubt, leave
 it `full`.
+
+## Affected e2e specs
+
+A pull request runs only the e2e specs its change can reach (mw-e41.38, [ADR-0008](adr/0008-ci-affected-e2e.md)).
+Pushes to `main`, manual runs and the nightly tier run every spec, so a wrong mapping shows up on `main`.
+
+`e2e/areas.json` holds the map, and `scripts/e2e-select.ts` reads it in the `changes` job:
+
+- `core`: a small smoke set that every app-affecting pull request runs.
+- `areas`: each names path prefixes and the specs that cover them. A changed path selects every area it falls in.
+- `wideOnly`: specs in no area, which run only with the whole suite.
+- A changed spec file runs itself. Docs, scripts and backlog paths select nothing (they are not `full` class).
+- **A changed path that falls in no area runs the whole suite.** Shared code (`src/sim/core`, the frame loop, the
+  renderer bootstrap, `e2e/helpers`, configs) is left out of every area on purpose.
+- The `full-e2e` label on a pull request runs the whole suite. Add it, then push or re-run, when a change is riskier
+  than its paths suggest.
+
+The shard matrix is sized to the selection: the selected specs' seconds over 900 per shard, from 1 to 10. The `changes`
+job's summary says what was selected and why.
+
+Rules for the map:
+
+- Put a directory in an area only when a change inside it can break nothing but that area's specs and what `core`
+  covers. When in doubt leave it out: the cost is a full run, not a missed failure.
+- A new spec must be placed in `core`, an area or `wideOnly`; `pnpm e2e:areas:check` and a unit test fail otherwise.
+- A failure on `main` in a spec the pull request did not run means the map was wrong: fix the breakage, then widen or
+  remove the area's path in the same PR.
 
 ## Playwright and Vitest projects
 
@@ -119,8 +146,9 @@ To rebalance after adding specs or when a shard creeps past 600 s:
 
 1. Download the `e2e-report-1..N` artifacts of one or two recent green `main` runs (`gh run download <id> -p 'e2e-report-*'`).
 2. `pnpm e2e:shards:regenerate <every e2e-report.json>`, then commit `e2e/shards.json`.
-3. If the heaviest planned shard times about 0.6 still exceeds 675 s, raise the shard count in both places in
-   the `e2e-shard` job (the matrix and the `files <shard> <count>` argument) and in the table above. Don't raise
+3. If the heaviest planned shard times about 0.6 still exceeds 675 s, raise `MAX_SHARDS` in
+   `scripts/e2e-select.ts` (the `e2e-shard` matrix and the `files <shard> <count>` argument both come from it) and
+   the table above. Don't raise
    the global or per-test timeouts.
 4. A single spec that dominates a shard (`scenes.spec.ts` and `wendmouth-harbour-loop.spec.ts` at the time of
    writing) can't be balanced away: split it into several spec files.
