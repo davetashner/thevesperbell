@@ -1,7 +1,9 @@
 // Knight combat glue (mw-e04.6): the testbed's combat wiring and its training dummies, the combat
-// sandbox's frame data (mw-e04.9), arrows on screen (mw-e05.21) and the combat HUD (mw-e04.10).
+// sandbox's frame data (mw-e04.9), arrows on screen (mw-e05.21), the combat HUD (mw-e04.10) and the
+// out-of-breath loop (mw-e04.25).
 export * from './arrows-view';
 export * from './combat-hud';
+export * from './exhaustion-cues';
 export * from './screen-feedback';
 export * from './target-hud';
 export * from './frame-data';
