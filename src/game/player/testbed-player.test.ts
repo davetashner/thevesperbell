@@ -23,6 +23,7 @@ import {
   CharacterController,
   CombatFacingComponent,
   DAMAGE_COMPONENTS,
+  drainStamina,
   HealthComponent,
   HIT_VOLUME_COMPONENTS,
   StaminaComponent,
@@ -1025,6 +1026,48 @@ describe('testbed player animation (mw-e02.6)', () => {
     apply.mockClear();
     player.frame({ alpha: 1, timeMs: 10_000 });
     expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('mw-e04.25: while the sim says the player is Exhausted the body hunches over, and straightens once recovered', () => {
+    const graph = compileGraph(
+      content.get('anim-graph', 'greybox-humanoid'),
+      content.all('anim-clip'),
+    );
+    const spine = (graph.rig.index.get('spine') ?? -1) * 4;
+    let spineW = 1;
+    const apply = (pose: Float64Array) => {
+      spineW = pose[spine + 3] ?? 1;
+    };
+    // The spine's turn from rest, degrees (the idle clip barely moves it).
+    const spineDeg = () => (2 * Math.acos(Math.min(1, Math.abs(spineW))) * 180) / Math.PI;
+    const { run, world, player } = testbed({
+      animation: { controller: new AnimationController(graph), apply },
+      moves,
+    });
+    run(0.3);
+    const upright = spineDeg();
+    expect(world.get(player.entity, StaminaComponent)?.exhausted).toBe(false);
+    drainStamina(world, player.entity, 1000);
+    run(0.5);
+    expect(world.get(player.entity, StaminaComponent)?.exhausted).toBe(true);
+    expect(spineDeg()).toBeGreaterThan(upright + 8);
+    run(4);
+    expect(world.get(player.entity, StaminaComponent)?.exhausted).toBe(false);
+    expect(spineDeg()).toBeCloseTo(upright, 0);
+  });
+
+  it('mw-e04.25: a player without a stamina pool is never winded', () => {
+    const graph = compileGraph(
+      content.get('anim-graph', 'greybox-humanoid'),
+      content.all('anim-clip'),
+    );
+    const apply = vi.fn();
+    const { run, world } = testbed({
+      animation: { controller: new AnimationController(graph), apply },
+    });
+    run(0.2);
+    expect(world.isRegistered(StaminaComponent)).toBe(false);
+    expect(apply).toHaveBeenCalled();
   });
 
   it('a graph without layers is never lowered', () => {

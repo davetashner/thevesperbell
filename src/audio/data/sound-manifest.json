@@ -450,15 +450,6 @@
     "placeholder": true
   },
   {
-    "id": "sfx-combat-exhausted",
-    "variants": [
-      "sfx-combat-exhausted-01"
-    ],
-    "bus": "combat",
-    "spatial": true,
-    "placeholder": true
-  },
-  {
     "id": "sfx-combat-glance",
     "variants": [
       "sfx-combat-glance-01",
@@ -901,6 +892,16 @@
     "placeholder": true
   },
   {
+    "id": "sfx-knight-breath-heavy-loop",
+    "variants": [
+      "sfx-knight-breath-heavy-loop-01"
+    ],
+    "bus": "combat",
+    "spatial": true,
+    "loop": true,
+    "placeholder": true
+  },
+  {
     "id": "sfx-knight-charge-ready",
     "variants": [
       "sfx-knight-charge-ready-01"
@@ -1025,6 +1026,42 @@
       "sfx-pierce-impact-02"
     ],
     "bus": "combat",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-alerted",
+    "variants": [
+      "sfx-stealth-alerted-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-combat",
+    "variants": [
+      "sfx-stealth-combat-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-lost",
+    "variants": [
+      "sfx-stealth-lost-01"
+    ],
+    "bus": "sfx",
+    "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-stealth-suspicious",
+    "variants": [
+      "sfx-stealth-suspicious-01"
+    ],
+    "bus": "sfx",
     "spatial": true,
     "placeholder": true
   },

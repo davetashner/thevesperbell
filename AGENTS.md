@@ -49,6 +49,20 @@ cp -rf source dest          # NOT: cp -r source dest
 - `apt-get` - use `-y` flag
 - `brew` - use `HOMEBREW_NO_AUTO_UPDATE=1` env var
 
+## Looking at a player-facing change (`pnpm play`)
+
+Tests and probes do not show what a change looks like. Before opening a PR that changes what the player sees or hears, play it and look at the frames (README: Agent playtest harness):
+
+```bash
+pnpm play --script scripts/play/examples/combat-exhaust.json   # builds, plays, writes play-output/<scene>-<script>/
+pnpm play --script <your script>.json --no-build               # again, when only the script changed
+```
+
+- Write a short script for your change (copy an example from `scripts/play/examples/`) and commit it with the PR if it is worth keeping, so the lead can replay it.
+- Read the contact sheets yourself (`sheet-01.png`…; the Read tool shows PNGs) and check `summary.md` for console errors and the cues and captions that fired. If the sheet does not show the change, fix the script (camera, `sheet.crop`, `sampleEveryTicks`) until it does.
+- In the PR body add a `## Playtest` section: the command, and what each sheet shows in a sentence or two. `gh` cannot upload images, so give the lead the absolute paths of the sheets in your report; the output folder is gitignored, never commit it. On github.com a person can drag `run.gif` into the PR.
+- Day mode: a run is one production build plus about 15 s of Chromium, so it counts as your one heavy command; use `--no-build` for repeats.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:46cd31e7 -->
 ## Laptop load (day vs night)
 

@@ -1,0 +1,10 @@
+{
+  "description": "For e2e/play-harness.spec.ts: waits on a condition that can never hold.",
+  "scene": "testbed",
+  "probes": { "tick": "player.tick" },
+  "sheet": { "label": ["tick"] },
+  "steps": [
+    { "do": "wait", "ticks": 12 },
+    { "do": "waitFor", "until": { "probe": "tick", "op": "<", "value": 0 }, "timeoutTicks": 24 }
+  ]
+}

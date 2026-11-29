@@ -2,6 +2,7 @@
   "note": "Seconds per spec file in the chromium project, averaged over Playwright JSON reports (every e2e-report-<n> artifact of a few main runs). Regenerate with pnpm e2e:shards:regenerate <report.json>... Specs missing here get the median weight.",
   "durations": {
     "ai-debug.spec.ts": 97.4,
+    "alert-barks.spec.ts": 20,
     "animation.spec.ts": 11.2,
     "arrow-retrieval.spec.ts": 17.7,
     "arrow-vfx.spec.ts": 152.4,
@@ -43,6 +44,7 @@
     "element-states.spec.ts": 125.8,
     "emergence-scenario.spec.ts": 28,
     "epilogue.spec.ts": 70.9,
+    "exhaustion-cues.spec.ts": 25,
     "fact-variants.spec.ts": 36.6,
     "field-debug.spec.ts": 94.5,
     "gamepad.spec.ts": 62.8,
@@ -76,6 +78,7 @@
     "pause.spec.ts": 90.3,
     "perception-overlay.spec.ts": 60,
     "perf.spec.ts": 0,
+    "play-harness.spec.ts": 20,
     "puzzles.spec.ts": 133.8,
     "reader.spec.ts": 128,
     "rebind-controls.spec.ts": 170.3,

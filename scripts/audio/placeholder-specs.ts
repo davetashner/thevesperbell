@@ -269,20 +269,6 @@ const COMBAT: readonly PlaceholderSpec[] = [
       ],
     },
   },
-  {
-    id: 'sfx-combat-exhausted',
-    bus: 'combat',
-    spatial: true,
-    variants: 1,
-    recipe: {
-      duration: 0.8,
-      peakDb: -6,
-      layers: [
-        noise('bandpass', 1100, 1, { to: 600, q: 1.2, attack: 0.1, hold: 0.15, decay: 0.12 }),
-        noise('bandpass', 800, 0.7, { start: 0.45, q: 1.2, attack: 0.08, decay: 0.08 }),
-      ],
-    },
-  },
 ];
 
 /**
@@ -442,6 +428,30 @@ const KNIGHT: readonly PlaceholderSpec[] = [
       layers: [
         tone(440, 0.6, { to: 880, attack: 0.02, hold: 0.1, decay: 0.12 }),
         tone(1320, 0.3, { start: 0.1, decay: 0.12 }),
+      ],
+    },
+  },
+  {
+    // The knight panting while Exhausted (mw-e04.25): one in-and-out breath, looped from
+    // StaminaExhausted until StaminaRecovered. It took the bytes of the retired generic
+    // sfx-combat-exhausted (same length), so the pack does not grow (mw-e38.179).
+    id: 'sfx-knight-breath-heavy-loop',
+    variants: 1,
+    loop: true,
+    recipe: {
+      duration: 0.8,
+      loop: true,
+      peakDb: -9,
+      layers: [
+        noise('bandpass', 1500, 0.6, { to: 1900, q: 1, attack: 0.1, hold: 0.08, decay: 0.08 }),
+        noise('bandpass', 950, 1, {
+          start: 0.36,
+          to: 600,
+          q: 1.1,
+          attack: 0.05,
+          hold: 0.14,
+          decay: 0.1,
+        }),
       ],
     },
   },
@@ -838,6 +848,42 @@ const UI: readonly PlaceholderSpec[] = [
   variants: 1,
 }));
 
+/**
+ * Stealth stingers (mw-e09.13): one short beep per alert escalation and one for a lost trail, played
+ * where the creature stands. Placeholder tones until the stealth SFX asset beads land; kept to a
+ * tenth of a second each so the pack stays inside its budget.
+ */
+const STEALTH: readonly PlaceholderSpec[] = [
+  {
+    id: 'sfx-stealth-suspicious',
+    recipe: { duration: 0.1, layers: [tone(520, 0.6, { to: 700, decay: 0.05 })] },
+  },
+  {
+    id: 'sfx-stealth-alerted',
+    recipe: {
+      duration: 0.1,
+      layers: [tone(880, 0.7, { decay: 0.02 }), tone(1175, 0.7, { start: 0.05, decay: 0.025 })],
+    },
+  },
+  {
+    id: 'sfx-stealth-combat',
+    recipe: {
+      duration: 0.1,
+      layers: [click(0.5), tone(220, 0.9, { decay: 0.05 }), tone(1320, 0.5, { decay: 0.03 })],
+    },
+  },
+  {
+    id: 'sfx-stealth-lost',
+    recipe: { duration: 0.1, layers: [tone(620, 0.6, { to: 390, decay: 0.05 })] },
+  },
+].map((spec) => ({
+  ...spec,
+  recipe: { ...spec.recipe, peakDb: UI_PEAK },
+  bus: 'sfx',
+  spatial: true,
+  variants: 1,
+}));
+
 /** Every placeholder, sorted by id. */
 export function placeholderSpecs(): PlaceholderSpec[] {
   return [
@@ -849,5 +895,6 @@ export function placeholderSpecs(): PlaceholderSpec[] {
     ...ARCHERY,
     ...footstepSpecs(),
     ...UI,
+    ...STEALTH,
   ].sort((a, b) => (a.id < b.id ? -1 : 1));
 }

@@ -16,7 +16,8 @@
 // timeline are captured (`onStep`), and each drawn frame the AnimationDriver poses the rig from them.
 // Animation only reads the sim; the body's transform stays the interpolated sim position (root
 // motion is never applied). A crouch lowers the rig's pelvis by CROUCH_DROP × the crouch state's
-// weight, so the bent legs keep the feet on the ground.
+// weight, so the bent legs keep the feet on the ground. While the sim says the player is Exhausted
+// (mw-e04.25) the rig hunches over and heaves with each breath (WindedPose, an additive placeholder).
 //
 // With `ledges` (mw-e02.12) the player mantles onto the scene's crates and ledges, and with the
 // ledge-hang capability grabs, hangs from and shimmies along higher ones (src/sim/climb/mantle.ts);
@@ -58,6 +59,7 @@ import {
   installInteraction,
   installLockOn,
   installPlayer,
+  StaminaComponent,
   lockedTarget,
   placedTargetPosition,
   interacted,
@@ -119,6 +121,7 @@ import {
   type CharacterProbe,
 } from '../animation';
 import type { FrameInfo } from '../loop';
+import { WindedPose } from './winded-pose';
 import type { Quat, RenderSync, SceneBinding, SimView, Transform, Vec3 } from '../loop/render-sync';
 
 /** Reads an entity's transform from the sim (what render sync interpolates). */
@@ -441,6 +444,13 @@ export const readPlayerTransform: TransformReader = (view, entity) => {
   return { position: state.position, rotation: yawRotation(look.yaw) };
 };
 
+/** Whether the sim says `entity` is out of breath (false in worlds without stamina). */
+function isExhausted(view: SimView, entity: EntityId): boolean {
+  return (
+    view.isRegistered(StaminaComponent) && view.get(entity, StaminaComponent)?.exhausted === true
+  );
+}
+
 /**
  * The player's body animated on its own driver (the player is always near the camera): `frame`
  * poses it, lowers its pelvis by the crouch state's weight and publishes the probe.
@@ -452,6 +462,7 @@ function animatedBody(
   moves: MoveTable | undefined,
 ): { readonly driver: AnimationDriver; frame(alpha: number, dt: number): void } {
   const driver = new AnimationDriver(view);
+  const winded = new WindedPose(animation.controller.graph.rig);
   driver.add(entity, {
     name: 'player',
     controller: animation.controller,
@@ -466,11 +477,15 @@ function animatedBody(
       // shield has no guard component and reads none.
       guard: true,
     }),
-    apply: animation.apply,
+    // Out of breath (mw-e04.25): the winded layer over the graph's pose.
+    apply: (pose) => {
+      animation.apply(winded.adjust(pose));
+    },
   });
   return {
     driver,
     frame(alpha, dt) {
+      winded.update(isExhausted(view, entity), dt);
       driver.frame(alpha, dt);
       const probe = driver.probe()['player'];
       if (probe === undefined) return;

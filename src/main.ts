@@ -39,6 +39,7 @@ import {
   installSandboxRules,
   prepareTestbedCombat,
   attachCombatHud,
+  attachExhaustionCues,
   attachScreenFeedback,
   attachTargetHud,
   liveLock,
@@ -60,6 +61,7 @@ import {
   COMBAT_VETO_ID,
   creatureReadout,
   CreatureTelegraphs,
+  FloatingBarks,
   formatPerceptionStats,
   CreatureIdleLoops,
   prepareCreatures,
@@ -225,6 +227,7 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
+  pendingLights,
   probeGrid,
   selectLights,
   type LightSpawn,
@@ -475,6 +478,7 @@ import {
   JournalHud,
   type JournalModel,
   KitPanel,
+  BarkText,
   LockMarker,
   openClassSelect,
   Reticle,
@@ -1376,6 +1380,8 @@ function startRenderer(
       mix.update(performance.now());
     }, 50);
     const recentCues: string[] = [];
+    // How many cues have played in all: a reader of the last ten can tell how many are new (mw-e33.18).
+    let playedCues = 0;
     attachGameAudio({
       world,
       engine: audio,
@@ -1390,6 +1396,7 @@ function startRenderer(
       creatures: content.all('creature'),
       now: () => performance.now(),
       onPlay: (cue) => {
+        playedCues++;
         recentCues.push(cue);
         if (recentCues.length > 10) recentCues.shift();
       },
@@ -1406,7 +1413,7 @@ function startRenderer(
     let publishedAudio = '';
     const publishAudio = (): void => {
       const { state, voices } = audio.stats();
-      const json = JSON.stringify({ state, voices, cues: recentCues });
+      const json = JSON.stringify({ state, voices, cues: recentCues, played: playedCues });
       if (json !== publishedAudio) root.dataset['audio'] = publishedAudio = json;
     };
     const vfxMode = dev?.parseVfxParam(location.search);
@@ -1431,6 +1438,21 @@ function startRenderer(
       vfxStats.textContent = dev.formatVfxStats(stats);
       root.dataset['vfx'] = JSON.stringify(stats);
     };
+
+    // What creatures say as their alert state changes (mw-e09.13), as text over their heads: the
+    // barks the player is in earshot of, fading with distance. #app[data-barks] is the e2e's view.
+    const barkText = new BarkText();
+    ui.hud.append(barkText.element);
+    const floatingBarks = new FloatingBarks({
+      world,
+      player: () => player?.entity,
+      now: () => performance.now(),
+    });
+    let publishedBarks = '';
+    scope.onDispose(() => {
+      floatingBarks.dispose();
+      barkText.element.remove();
+    });
 
     // The creatures now (mw-e12.4 e2e): how many, how many drawn and in view, of which kinds.
     let publishedCreatures = '';
@@ -1689,6 +1711,16 @@ function startRenderer(
             root.clientHeight,
           ),
         );
+        barkText.update(
+          floatingBarks.frame(
+            timeMs,
+            (point) => projectToNdc(camera, point),
+            root.clientWidth,
+            root.clientHeight,
+          ),
+        );
+        const barks = JSON.stringify(floatingBarks.readout());
+        if (barks !== publishedBarks) root.dataset['barks'] = publishedBarks = barks;
         hitOverlay.sync(world);
         publishCreatures();
         publishArrows();
@@ -2331,6 +2363,22 @@ function startRenderer(
             halfFov: horizontalHalfFov(camera.fov, camera.aspect),
           }),
         });
+        // Out of breath (mw-e04.25): the knight pants on a loop from StaminaExhausted until
+        // StaminaRecovered (the gasp and the strained grunt are cue sheet rules; the winded pose is
+        // the testbed player's). Like every cue, nothing starts before the context runs.
+        scope.onDispose(
+          attachExhaustionCues({
+            events: world.events,
+            player: player.entity,
+            play: (cue, options) => {
+              if (audio.context?.state !== 'running') return null;
+              playedCues++;
+              recentCues.push(cue);
+              if (recentCues.length > 10) recentCues.shift();
+              return audio.play(cue, options);
+            },
+          }),
+        );
         const captionWidget = new SoundCaptions();
         ui.hud.append(captionWidget.element);
         soundCaptions = attachSoundCaptions({
@@ -3326,6 +3374,14 @@ function startRenderer(
       persistRestingArrows(world, () => scene.id);
       // The scene's ways into other scenes (mw-e01.11); answered by `transitions` below.
       if (player !== undefined) installSceneTransitions(world, loaded.layout, player.entity);
+      // Size the light pools for the lights the scene starts with before the first frame compiles
+      // its materials, so they compile once rather than again on the first tick (mw-e32.26).
+      const startLights = selectLights(
+        pendingLights(world, light.field),
+        camera.position,
+        lightRig.caps,
+      );
+      lightRig.reserve(startLights.points.length, startLights.spots.length);
       label.textContent = sceneLabel(scene, __BUILD_SHA__);
       root.dataset['scene'] = scene.id;
     } else {

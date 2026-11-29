@@ -21,6 +21,7 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
+  pendingLights,
   probeGrid,
   selectLights,
 } from './index';
@@ -28,7 +29,7 @@ import {
 const at = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
 
 /** The game's wiring (src/main.ts) with the lighting room loaded and stand-in render objects. */
-function lightingRoom(scene = 'lighting-room') {
+function lightingRoom(scene = 'lighting-room', step = true) {
   const content = loadGameContent();
   const physics = new RapierPhysics(RAPIER);
   const light = createGameLight(physics);
@@ -51,7 +52,7 @@ function lightingRoom(scene = 'lighting-room') {
     light: light.field,
   });
   const loaded = loader.load(scene);
-  world.step();
+  if (step) world.step();
   const spawn = (id: string): EntityId =>
     loaded.spawns.find((s) => s.spawn.id === id)?.entity ?? -1;
   return { world, physics, field: light.field, colliders: light.colliders, loader, loaded, spawn };
@@ -130,6 +131,19 @@ describe('game light wiring (mw-e03.37)', () => {
       'torch-west',
       'torch-east',
     ]);
+  });
+
+  it('mw-e32.26: before the first tick, pendingLights gives the emitters the field will hold, and leaves the field empty', () => {
+    const { world, field } = lightingRoom('lighting-room', false);
+    expect(field.lights()).toEqual([]);
+    const pending = pendingLights(world, field);
+    expect(pending).toHaveLength(3); // two torches and the burning crate
+    expect(field.lights()).toEqual([]); // the sim's field is untouched
+    expect(world.tick).toBe(0);
+    world.step();
+    // The same emitters (the crate's physics body settles a little in the step, so not positions).
+    const shape = (l: LightEmitterView) => [l.entity, l.radius, l.level, l.cone];
+    expect(pending.map(shape)).toEqual(field.lights().map(shape));
   });
 
   it('tells fires from lamps', () => {

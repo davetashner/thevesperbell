@@ -62,6 +62,7 @@
     "hooks:install": "git config core.hooksPath .beads/hooks",
     "deps:audit": "pnpm audit --json > audit.json; node scripts/dependency-audit-cli.ts --audit audit.json",
     "beads:validate": "node scripts/validate-beads-cli.ts",
+    "play": "node scripts/play/play-cli.ts",
     "replay:record": "node scripts/replay-cli.ts record",
     "replay:rebless": "node scripts/replay-cli.ts rebless",
     "save:fixture": "node scripts/save-fixture-cli.ts generate",
