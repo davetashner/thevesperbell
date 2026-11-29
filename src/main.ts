@@ -39,6 +39,7 @@ import {
   installSandboxRules,
   prepareTestbedCombat,
   attachCombatHud,
+  attachExhaustionCues,
   attachScreenFeedback,
   attachTargetHud,
   liveLock,
@@ -2361,6 +2362,22 @@ function startRenderer(
             halfFov: horizontalHalfFov(camera.fov, camera.aspect),
           }),
         });
+        // Out of breath (mw-e04.25): the knight pants on a loop from StaminaExhausted until
+        // StaminaRecovered (the gasp and the strained grunt are cue sheet rules; the winded pose is
+        // the testbed player's). Like every cue, nothing starts before the context runs.
+        scope.onDispose(
+          attachExhaustionCues({
+            events: world.events,
+            player: player.entity,
+            play: (cue, options) => {
+              if (audio.context?.state !== 'running') return null;
+              playedCues++;
+              recentCues.push(cue);
+              if (recentCues.length > 10) recentCues.shift();
+              return audio.play(cue, options);
+            },
+          }),
+        );
         const captionWidget = new SoundCaptions();
         ui.hud.append(captionWidget.element);
         soundCaptions = attachSoundCaptions({
