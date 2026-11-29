@@ -2,6 +2,7 @@
 // states with utility selection of activities inside each state, run from behaviour content.
 export * from './alert';
 export * from './awareness';
+export * from './barks';
 export * from './behaviour';
 export * from './combat';
 export * from './conversing';

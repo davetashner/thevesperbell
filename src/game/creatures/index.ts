@@ -74,6 +74,7 @@ import { installCreatureAi, type CreatureAi, type CreatureAiOptions } from './ai
 import type { RenderSync, SceneBinding } from '../loop/render-sync';
 
 export * from './ai';
+export * from './barks';
 export * from './creature-audio';
 export * from './drops';
 export * from './presence';

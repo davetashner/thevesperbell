@@ -107,6 +107,11 @@ export interface Brain {
    * gone once it leaves Searching; absent otherwise, and in brains saved before leashes existed.
    */
   leashSearchUntil?: number;
+  /**
+   * The tick it last barked (mw-e09.13, barks.ts: the bark cooldown counts from it); absent until it
+   * first barks, and in brains saved before barks existed.
+   */
+  barkedTick?: number;
 }
 
 /** The brain component. */

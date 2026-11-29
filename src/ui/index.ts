@@ -28,6 +28,7 @@ export * from './journal-hud';
 export * from './journal-window';
 export * from './kit-panel';
 export * from './pause-menu';
+export * from './bark-text';
 export * from './lock-marker';
 export * from './target-hud';
 export * from './pickup-toasts';

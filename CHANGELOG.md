@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Guards now say what they think: a line floats over a guard's head when he notices something ("Who's there?"), is struck from the dark, loses the trail or gives up ("Must be rats."), fading with distance and silent beyond earshot, and a short stinger sounds each time a creature grows suspicious, is alerted, attacks or loses you. [mw-e09.13]
 - Basins and scale pans keep their water across save and load. [mw-e08.27]
 - Blink now reaches 8 m (a ledge 7 m away and 3 m up) and steps you out of any hold: rooting and other restraints end when you land. [mw-e08.12]
 - New forbidden spell, Animate Bones: with remains within 6 m, a skeleton rises to fight for you for 45 seconds, then crumbles back into remains you can raise again. No remains, no servant, and a lawful witness who sees you cast it will not forget it. Taught by the forbidden tome Animate Bones. [mw-e08.21]

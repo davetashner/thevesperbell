@@ -1,0 +1,41 @@
+{
+  "$schema": "../bark-table.schema.json",
+  "id": "watch",
+  "notes": "The Bridge Watch (mw-e09.13): tired, dry, working people on a long shift at the town end of the Miners' Bridge, never villains. They notice every traveller who passes the post (the watchman behaviour grows Suspicious at anyone in sight, friend or not, and calms down again by timeout), so what they say on seeing someone is a guard's remark to a passer-by, there is no line for that timeout, and the cooldown is long so a traveller who lingers is not talked at. A noise, a blow from the dark and forbidden reading get the sharper lines. PLACEHOLDER writing until the narrative pass (story bible 2.4: funny because of who they are, no modern slang); cooldown and hearing range are placeholders to tune in play.",
+  "behaviours": ["watchman"],
+  "cooldownS": 20,
+  "hearingRangeM": 20,
+  "urgent": ["alerted"],
+  "lines": {
+    "suspicious.heard": [
+      { "text": "Who's there?", "weight": 3 },
+      { "text": "Hm? What was that?", "weight": 2 },
+      { "text": "That's no cat. Cats don't wear boots." }
+    ],
+    "suspicious.saw": [
+      { "text": "Mind how you go.", "weight": 3 },
+      { "text": "Hm. Traveller.", "weight": 2 },
+      { "text": "Lamp's lit. Keep to it.", "weight": 2 },
+      { "text": "I count the doors on my rounds. I count faces too." }
+    ],
+    "investigating.witnessed": [
+      { "text": "Oi. What's that you're reading?", "weight": 2 },
+      { "text": "That book. Let me see it." }
+    ],
+    "alerted.struck": [
+      { "text": "Agh! Who did that?", "weight": 2 },
+      { "text": "That came from over there!", "weight": 2 },
+      { "text": "Right. That was my good tabard." }
+    ],
+    "alerted": [{ "text": "Show yourself!" }, { "text": "I know you're there." }],
+    "searching": [
+      { "text": "They can't have gone far.", "weight": 2 },
+      { "text": "Come out. I've a long shift and short patience." }
+    ],
+    "unaware.done": [
+      { "text": "Must be rats.", "weight": 3 },
+      { "text": "Nothing. Wind off the river.", "weight": 2 },
+      { "text": "Rats. Big ones, mind." }
+    ]
+  }
+}

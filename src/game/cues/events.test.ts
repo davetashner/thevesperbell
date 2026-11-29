@@ -756,7 +756,14 @@ describe('cue event bindings', () => {
     const creature = { ...lookups, creatureAudioOf: () => audio };
     expect(read('aiAlertStateChanged', SAMPLES.aiAlertStateChanged, creature)).toEqual({
       anchors: { entity: { entity: 4 } },
-      facts: { from: 'suspicious', to: 'alerted', cause: 'event:saw-target', bark: 'sfx-t-bark' },
+      facts: {
+        from: 'suspicious',
+        to: 'alerted',
+        cause: 'event:saw-target',
+        bark: 'sfx-t-bark',
+        // mw-e09.13: which way it moved, for the stealth stingers.
+        shift: 'escalated',
+      },
     });
     expect(read('Died', SAMPLES.Died, creature).facts['creatureDeath']).toBe('sfx-t-death');
     expect(read('PoiseBroken', SAMPLES.PoiseBroken, creature).facts['creaturePoiseBreak']).toBe(
