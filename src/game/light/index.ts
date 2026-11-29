@@ -8,6 +8,8 @@
 //   to installGamePhysics as `levelColliders`.
 // - `installGameLight`: registers the field on the world and adds its per-tick system. Add it after
 //   the physics objects (so moved props light from where they are now).
+// - `pendingLights`: the emitters the field will hold after its first tick, for sizing the renderer's
+//   light pools before the first frame (mw-e32.26).
 // - `selectLights`: the per-frame cap. The style bible allows at most 8 dynamic point lights per
 //   pixel (High; 4 on Low), so the renderer keeps a fixed pool and fills it with the emitters that
 //   matter most to the camera: those whose reach is nearest to it.
@@ -49,6 +51,19 @@ export function installGameLight<T>(world: World<T>, field: LightField): World<T
   installLightField(sim, field);
   world.addSystem(lightFieldSystem<T>(field));
   return world;
+}
+
+/**
+ * The point and spot lights `field` will hold once its system first runs, gathered from `world` as
+ * it stands into a scratch field: `field` (sim state) and `world` are left as they are. Before the
+ * first tick the field is empty, so a renderer that sized its light pools from it would compile every
+ * lit material with no point lights for the first frame and again for the second (mw-e32.26: half of
+ * Wendmouth Harbour's load under software GL). Light stimuli are left out; they last one tick.
+ */
+export function pendingLights<T>(world: World<T>, field: LightField): readonly LightEmitterView[] {
+  const scratch = new LightField(field.config);
+  scratch.update(world);
+  return scratch.lights();
 }
 
 /** How many lights of each kind the renderer's pool holds. */

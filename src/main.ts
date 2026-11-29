@@ -227,6 +227,7 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
+  pendingLights,
   probeGrid,
   selectLights,
   type LightSpawn,
@@ -3373,6 +3374,14 @@ function startRenderer(
       persistRestingArrows(world, () => scene.id);
       // The scene's ways into other scenes (mw-e01.11); answered by `transitions` below.
       if (player !== undefined) installSceneTransitions(world, loaded.layout, player.entity);
+      // Size the light pools for the lights the scene starts with before the first frame compiles
+      // its materials, so they compile once rather than again on the first tick (mw-e32.26).
+      const startLights = selectLights(
+        pendingLights(world, light.field),
+        camera.position,
+        lightRig.caps,
+      );
+      lightRig.reserve(startLights.points.length, startLights.spots.length);
       label.textContent = sceneLabel(scene, __BUILD_SHA__);
       root.dataset['scene'] = scene.id;
     } else {
