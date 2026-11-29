@@ -130,6 +130,12 @@ export interface LightRig {
    * are too small, and switches the rest off. Returns the intensity drawn for each emitting entity.
    */
   sync(points: readonly RigLight[], spots: readonly RigLight[]): ReadonlyMap<EntityId, number>;
+  /**
+   * Grows the pools to hold this many point and spot lights (within the caps), drawing nothing. Call
+   * it before the first frame with the lights the scene starts with (mw-e32.26): materials then
+   * compile once with the right light count, instead of once with none and again a frame later.
+   */
+  reserve(points: number, spots: number): void;
   dispose(): void;
 }
 
@@ -211,6 +217,7 @@ export function createLightRig(scene: Scene, options: LightRigOptions = {}): Lig
       });
       return drawn;
     },
+    reserve: grow,
     dispose() {
       for (const { light } of points) scene.remove(light);
       for (const light of spots) scene.remove(light, light.target);
