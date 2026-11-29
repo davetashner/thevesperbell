@@ -495,7 +495,9 @@ ${tokens}
 .vb-lock-marker[hidden] { display: none; }
 /* Floating bark text (mw-e09.13): a line over the head of whoever said it. Each line is placed by
    its bottom centre; the plate keeps it readable over any scene. */
-.vb-barks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* The layer itself has no size (lines are placed from its top-left corner), so it covers no other
+   HUD widget; the game keeps each line's anchor inside the screen. */
+.vb-barks { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .vb-bark {
   position: absolute;
   left: 0;
