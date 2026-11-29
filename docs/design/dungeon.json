@@ -31,7 +31,7 @@
       "tier": "critical",
       "intensity": "heavy",
       "role": "combat",
-      "note": "Square pillared halls; goblin patrols, Tallow Ooze in the half-cut blocks. The first real fight."
+      "note": "Square pillared halls; goblin sentries with nets and alarm pots hold the lit central hall, a dark side working goes round. Tense: being caught means Kettleback, not death."
     },
     {
       "id": "rootcellar-camp",
@@ -47,7 +47,7 @@
       "tier": "critical",
       "intensity": "heavy",
       "role": "combat",
-      "note": "Newer silver workings: Forgotten dead miners still at work, mimics in the ore carts, loom-silk webs creeping in from the breach side."
+      "note": "Newer silver workings: the first Forgotten, come up through the breach and thicker towards the Bell Line; loom-silk webs creeping in from the breach side."
     },
     {
       "id": "vane-sealed-gallery",
@@ -557,7 +557,7 @@
     {
       "area": "old-galleries",
       "intensity": "heavy",
-      "note": "First real fight: goblin patrols and Tallow Ooze."
+      "note": "First real danger: goblin sentries, nets and alarms."
     },
     {
       "area": "rootcellar-camp",
@@ -567,7 +567,7 @@
     {
       "area": "silver-galleries",
       "intensity": "heavy",
-      "note": "Forgotten miners and mimics."
+      "note": "The first Forgotten, thicker towards the Bell Line."
     },
     {
       "area": "vane-sealed-gallery",
@@ -582,7 +582,7 @@
     {
       "area": "knot-outer-ring",
       "intensity": "heavy",
-      "note": "First Forgotten and loom spiders; the Scales gate."
+      "note": "The Forgotten in number and the first loom spiders; the Scales gate."
     },
     {
       "area": "ossuary-galleries",
