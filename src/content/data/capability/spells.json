@@ -15,6 +15,11 @@
       "description": "A point-blank shockwave that knocks creatures down, breaks glass, shakes loose what hangs and wakes the neighbourhood (CONSTITUTION §4)."
     },
     {
+      "id": "spell.animate-bones",
+      "name": "Animate Bones",
+      "description": "Raise nearby remains as a skeletal servant that fights for you for 45 seconds, then crumbles back into remains. Forbidden necromancy: witnesses will not forget it (CONSTITUTION §4)."
+    },
+    {
       "id": "spell.wellspring",
       "name": "Wellspring",
       "description": "Conjure a burst of water where you aim: it soaks everything near, puts out fires and fills basins (CONSTITUTION §4)."

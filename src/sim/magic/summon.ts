@@ -7,7 +7,8 @@
 //   hit rules' ally check) make its attacks skip the caster and the caster's allies, and a hostile
 //   creature regards it by `relation(hostile, summon)`, the stance toward the caster's faction (a
 //   wolf hostile to the player is hostile to the player's summons). A caster in no known faction
-//   leaves the summon in its definition's own faction.
+//   leaves the summon in its definition's own faction, unless `uncommittedCaster` names the faction
+//   such a caster summons for (the game's player has no membership and passes `player`).
 // - Caps. `maxActive` counts live summons of one caster, one spell and one creature. Past it the
 //   OLDEST (earliest spawned, lowest id on a tie) is dismissed with its on-expire ops; the cast is
 //   never refused for the cap. A `count` above `maxActive` therefore keeps only the newest.
@@ -21,6 +22,9 @@
 //   ops run at its feet, it is removed, and `SummonDismissed` is emitted. A summon that dies is
 //   released from the ledger (`died`), its corpse left to the creature rules; on-expire ops run there
 //   too. On-expire ops strike no target, so only point ops (stimulus, force) have effect.
+// - Leaving something behind. `leaves {property}` spawns an inert object with that world property at
+//   the summon's feet when it expires or is replaced (not when it dies: its corpse is the creature's).
+//   Animate Bones leaves `remains`, so the bones can be raised again.
 // - Saves. The state is the `magic.summon` component on the summon, so snapshots, state hashes and
 //   replays carry it. The `magic` save section saves it (mw-e06.18, src/sim/magic/persistence.ts); the
 //   creature section keeps the summon's body and AI, and its faction comes back with the world.
@@ -32,12 +36,13 @@ import { zeroHealth } from '../targeting/lock-on';
 import { defineComponent, type EntityId } from '../core/component';
 import { defineEvent } from '../core/events';
 import type { World } from '../core/world';
+import { CreatureComponent } from '../creatures/components';
 import { spawnCreature, type CreatureSpawnOptions } from '../creatures/spawn';
 import { factionOf } from '../factions';
 import { cos, hypot, sin } from '../math';
-import { forEachWithProperty } from '../properties/components';
+import { addProperties, forEachWithProperty } from '../properties/components';
 import type { WorldPropertyKey } from '../properties/spec';
-import { placementOf } from '../stimulus/placement';
+import { placeEntity, placementOf } from '../stimulus/placement';
 import type { Vec3 } from '../stimulus/shapes';
 import type { CastGate, SpellPipeline } from './pipeline';
 import type { OpContext, OpOf } from './registry';
@@ -48,6 +53,9 @@ type Effect = SpellEntry['effects'][number];
 
 /** Radius of the ring several summons without material stand on, metres. */
 export const SUMMON_RING_RADIUS = 1;
+
+/** Radius of the object a dismissed summon leaves behind, metres. */
+const LEFT_BEHIND_RADIUS = 0.3;
 
 /** Why a summon ends. */
 export type SummonDismissReason = 'expired' | 'replaced' | 'died';
@@ -65,6 +73,8 @@ export interface SummonState {
   readonly expiresTick: number;
   /** Ops applied at its feet when it is dismissed. */
   readonly onExpire: readonly Effect[];
+  /** World property of the inert object left where it stood when it expires or is replaced. */
+  readonly leaves?: string;
 }
 export const SummonComponent = defineComponent<SummonState>('magic.summon');
 
@@ -105,6 +115,12 @@ export const SummonRefused = defineEvent<SummonRefusedInfo>('SummonRefused');
 export interface SummonOptions {
   /** The creatures that can be summoned and the factions they join. */
   readonly creatures: CreatureSpawnOptions;
+  /**
+   * The faction a caster with no faction membership summons for. The game passes `player`: the
+   * player entity is in no faction, so without it their servant would keep its definition's own
+   * faction (a Forgotten skeleton) and turn on them. Omitted: such a caster's summon keeps its own.
+   */
+  readonly uncommittedCaster?: string;
 }
 
 /** One entity of the required material and where it stands. */
@@ -126,6 +142,9 @@ function materialNear(
   forEachWithProperty(world, consumes.property as WorldPropertyKey, (entity) => {
     const at = placementOf(world, entity);
     if (entity === caster || at === undefined) return;
+    // Material is inert: a living creature that carries the property (a skeleton that is `remains`
+    // in name only) is never raised. A dead one, at zero health, is.
+    if (world.has(entity, CreatureComponent) && !zeroHealth(world, entity)) return;
     const apart = distance(at, point);
     if (apart <= consumes.radius) found.push({ entity, at, apart });
   });
@@ -172,6 +191,12 @@ export function installSpellSummons(
       };
       for (const op of state.onExpire) pipeline.ops.require(op.op)(ctx, op);
     }
+    if (at !== null && state.leaves !== undefined && reason !== 'died') {
+      // What it was made of stays behind, inert and usable again (a summoned skeleton's bones).
+      const left = world.spawn();
+      addProperties(world, left, { [state.leaves]: true });
+      placeEntity(world, left, at, LEFT_BEHIND_RADIUS);
+    }
     world.events.emit(SummonDismissed, {
       tick: world.tick,
       caster: state.caster,
@@ -217,7 +242,7 @@ export function installSpellSummons(
       return undefined;
     }
 
-    const casterFaction = factionOf(world, ctx.caster);
+    const casterFaction = factionOf(world, ctx.caster) ?? options.uncommittedCaster;
     const faction =
       casterFaction !== undefined && options.creatures.factions.has(casterFaction)
         ? casterFaction
@@ -243,6 +268,7 @@ export function installSpellSummons(
         spawnedTick: world.tick,
         expiresTick: world.tick + ticks,
         onExpire: op.onExpire,
+        ...(op.leaves !== undefined && { leaves: op.leaves.property }),
       });
       world.add(result.entity, SummonComponent, state);
       // A destroyed id can be reused by this very spawn.

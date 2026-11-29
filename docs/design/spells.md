@@ -120,6 +120,33 @@ set `unstable` (a follow-up: setting it moves those scenes' state hashes).
 
 Taught by the tome `thunderclap` (`item/thunderclap.json`); the class starts do not include it. Not `tooUseful`.
 
+## Animate Bones (necromancy, tier 2)
+
+The first necromancy spell and the first summon a player can cast (`mw-e08.21`). Remains within reach are raised as
+a temporary skeletal servant that fights for the caster; when it expires it crumbles back into remains. It is
+forbidden magic: a lawful witness who sees the cast emits `ContrabandWitnessed` (`src/sim/magic/legality.ts`).
+Nothing in `src/sim` names it; it is data over the generic `summon` op. Conservative first numbers.
+
+| Field | Value | Why |
+|---|---|---|
+| Mana | 35 | A little over a third of a sorcerer's pool, less than Thunderclap's 40 because it needs scarce material |
+| Cast time / cooldown | 1.2 s / 15 s | A slow, visible rite; the long rest keeps it from becoming an army |
+| Delivery | `summonPoint`, 2 m, no line of sight | The point is at the caster's feet; the material search does the reaching |
+| Material | `consumes` `remains`, 6 m, 1 | No remains within 6 m of the point: refused by the `summon` gate as `no-material` (a `SpellFizzled`, no mana taken) |
+| Servant | `forgotten-skeleton-servant`: 60 hp, 30 poise, the miner's chop and slash | A lighter, frailer Forgotten than the miner (100 hp); it joins the caster's faction |
+| Duration / cap | 45 s / `maxActive` 2 | A third servant dismisses the oldest, which leaves its bones behind |
+| Leaves | `leaves` `remains` | On expiry or replacement an inert `remains` object stands where it fell, so the bones can be raised again. A servant that is killed leaves its corpse to the creature rules |
+| Noise | 25 dB at release | Quiet but not silent |
+
+**Only inert remains qualify.** The material scan skips any entity with a creature body and health left, even one
+that carries the `remains` property (the servant itself does, so a dead one can be raised again). A hostile living
+skeleton is never converted; one at zero health is raisable.
+
+Taught by the forbidden tome `animate-bones` (`item/animate-bones.json`; `legality: forbidden`, `noSell`); the class
+starts do not include it. Necromancy's miscast table is `miscast-table/necromancy.json` (a chill, a loud rattle, a
+slowing weight). Remains in the world: nothing in the shipped scenes carries the property yet; a defeated Forgotten
+leaves a corpse, which the creature rules own. Placing remains and the tome is E24-E26.
+
 ## Wellspring (conjuration, tier 1)
 
 A burst of conjured water at an aimed point (`mw-e08.6`): the connective tissue for combinations. It douses fire,

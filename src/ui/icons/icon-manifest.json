@@ -292,6 +292,10 @@
     "placeholder": true
   },
   {
+    "id": "icon-item-animate-bones-01",
+    "placeholder": true
+  },
+  {
     "id": "icon-item-wellspring-01",
     "placeholder": true
   },
@@ -489,6 +493,10 @@
   },
   {
     "id": "icon-spell-thunderclap",
+    "placeholder": true
+  },
+  {
+    "id": "icon-spell-animate-bones",
     "placeholder": true
   },
   {

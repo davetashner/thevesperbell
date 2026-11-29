@@ -275,6 +275,14 @@ const opSchemas = [
         .optional()
         .describe('World material the summon needs and uses up (e.g. property "remains").'),
       onExpire: onExpireSchema,
+      leaves: z
+        .strictObject({
+          property: propertyKey,
+        })
+        .optional()
+        .describe(
+          'An inert object with this world property (e.g. "remains") is left at the summon’s feet when it expires or is replaced, so the material can be used again.',
+        ),
     })
     .describe('Summons a temporary creature (e06.10).'),
   z

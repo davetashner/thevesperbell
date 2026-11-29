@@ -118,7 +118,7 @@ const raise = (id: string, effect: Summon): SpellEntry =>
     effects: [effect],
   });
 
-function scene(spells: readonly SpellEntry[]) {
+function scene(spells: readonly SpellEntry[], extra: { uncommittedCaster?: string } = {}) {
   const { world, pipeline, spawn } = spellWorld(spells);
   world.register(CharacterController);
   registerCreatureComponents(world);
@@ -127,7 +127,7 @@ function scene(spells: readonly SpellEntry[]) {
   installSpellDisplace(world, pipeline, {
     collision: new FakeCollisionWorld([box(v(-50, -1, -50), v(50, 0, 50))]),
   });
-  installSpellSummons(world, pipeline, { creatures: spawnOptions });
+  installSpellSummons(world, pipeline, { creatures: spawnOptions, ...extra });
   const fizzled: string[] = [];
   const refused: string[] = [];
   const spawned: EntityId[] = [];
@@ -427,5 +427,72 @@ describe('summon allegiance (mw-e06.10)', () => {
     const [a, b] = s.live() as [EntityId, EntityId];
     expect(factionOf(s.world, a)).toBe('crows');
     expect(factionOf(s.world, b)).toBe(UNALIGNED_FACTION);
+  });
+});
+
+describe('summon leaves and living material (mw-e08.21)', () => {
+  const leaving = op({ leaves: { property: 'remains' }, maxActive: 1, duration: 5 });
+  const remainsAt = (s: ReturnType<typeof scene>, at: Vec3): EntityId[] =>
+    [...s.world.query(PlacementComponent).ids()].filter(
+      (e) =>
+        hasProperty(s.world, e, 'remains') &&
+        placementOf(s.world, e)?.x === at.x &&
+        placementOf(s.world, e)?.z === at.z,
+    );
+
+  it('AC-4: an expired summon leaves an inert object with the property where it stood', () => {
+    const s = scene([raise('r', leaving)]);
+    const who = s.caster(PLAYER_FACTION, ['r']);
+    s.cast(who, 'r', v(2, 0, 3));
+    s.steps(6);
+    expect(s.live()).toEqual([]);
+    const [left] = remainsAt(s, v(2, 0, 3));
+    expect(left).toBeDefined();
+    expect(s.world.has(must(left), SummonComponent)).toBe(false);
+  });
+
+  it('a summon replaced past the cap leaves its object too, and one that dies leaves only its corpse', () => {
+    const s = scene([raise('r', { ...leaving, duration: 60 })]);
+    const who = s.caster(PLAYER_FACTION, ['r']);
+    s.cast(who, 'r', v(1, 0, 0));
+    s.cast(who, 'r', v(4, 0, 0));
+    expect(s.dismissed.map((d) => d.reason)).toEqual(['replaced']);
+    expect(remainsAt(s, v(1, 0, 0))).toHaveLength(1);
+    const [dying] = s.live() as [EntityId];
+    s.world.set(dying, HealthComponent, { max: 40, current: 0 });
+    s.steps(3);
+    expect(s.dismissed.at(-1)?.reason).toBe('died');
+    expect(remainsAt(s, v(4, 0, 0))).toEqual([]);
+  });
+
+  it('AC-5: a living creature that carries the property is not material, a dead one is', () => {
+    const needy = raise('needy', op({ consumes: { property: 'remains', radius: 6, count: 1 } }));
+    const s = scene([needy]);
+    const who = s.caster(PLAYER_FACTION, ['needy']);
+    const wolfEntity = must(
+      (
+        spawnCreature(s.world, spawnOptions, {
+          creature: 'wolf',
+          at: v(3, 0, 0),
+        }) as { entity?: EntityId }
+      ).entity,
+    );
+    addProperties(s.world, wolfEntity, { remains: true });
+    s.world.step();
+    expect(s.cast(who, 'needy')).toMatchObject({ status: 'fizzled', reason: 'no-material' });
+    expect(s.world.isAlive(wolfEntity)).toBe(true);
+    s.world.set(wolfEntity, HealthComponent, { max: 40, current: 0 });
+    s.world.step();
+    s.cast(who, 'needy');
+    expect(s.world.isAlive(wolfEntity)).toBe(false);
+    expect(s.live()).toHaveLength(1);
+  });
+
+  it('a caster with no faction summons for `uncommittedCaster` when the game names one', () => {
+    const s = scene([raise('r', op())], { uncommittedCaster: PLAYER_FACTION });
+    const loner = s.caster(null, ['r']);
+    s.cast(loner, 'r');
+    const [summon] = s.live() as [EntityId];
+    expect(factionOf(s.world, summon)).toBe(PLAYER_FACTION);
   });
 });
