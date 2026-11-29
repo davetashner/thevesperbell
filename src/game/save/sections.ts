@@ -2,10 +2,11 @@
 // loading and the save-schema gate (pnpm save:check, tests/save-fixtures) all build their registry
 // here, so a system that adds a section registers it in exactly one place and the gate fingerprints
 // it automatically. Sections: the built-in world section, then inventory (mw-e17.8), creatures
-// (mw-e12.14), world facts and level deltas (mw-e27.4), then merchants (mw-e20.4), the game clock's schedule (mw-e27.12) and the contest runner (mw-opf6).
+// (mw-e12.14), world facts and level deltas (mw-e27.4), then merchants (mw-e20.4), the game clock's schedule (mw-e27.12), the contest runner (mw-opf6) and magic (mw-e06.18).
 
 import {
   CapabilitiesComponent,
+  InsightsComponent,
   DispositionComponent,
   NavRouteComponent,
   PlayerClassComponent,
@@ -19,6 +20,7 @@ import {
   settleRemoteHolds,
   SpellHotbarComponent,
   StatsComponent,
+  WaterVesselComponent,
 } from '@sim/index';
 import { contestsSaveSection } from './contests';
 import { creaturesSaveSection } from './creatures';
@@ -26,6 +28,7 @@ import { gameClockSaveSection } from './game-clock';
 import { SaveRegistry } from './format';
 import { inventorySaveSection, type InventorySectionOptions } from './inventory';
 import { levelDeltasSaveSection } from './level-deltas';
+import { magicSaveSection } from './magic';
 import { merchantsSaveSection } from './merchants';
 import { worldFactsSaveSection } from './world-facts';
 
@@ -36,7 +39,8 @@ import { worldFactsSaveSection } from './world-facts';
  * title, mw-e01.7) or whose creatures have not moved yet (a save mid-fight with the slice's skeleton,
  * mw-e01.5), or whose puzzles have not left dormant yet (mw-e15.3: the puzzle record is only made
  * when a puzzle is first touched), or whose critical puzzle objects are not marked yet (mw-e15.7), or where no creature's disposition
- * toward the player has changed yet (mw-e12.9: the record is made on its first change).
+ * toward the player has changed yet (mw-e12.9: the record is made on its first change), or no
+ * water vessel has been made yet (mw-e08.27: `makeWaterVessel` registers the component on first use).
  */
 export const ON_DEMAND_COMPONENTS = Object.freeze([
   PlayerClassComponent,
@@ -48,6 +52,8 @@ export const ON_DEMAND_COMPONENTS = Object.freeze([
   PuzzleStateComponent,
   PuzzleCriticalComponent,
   DispositionComponent,
+  InsightsComponent,
+  WaterVesselComponent,
 ]);
 
 /** What the game's sections need from the running build. */
@@ -85,5 +91,6 @@ export function createGameSaveRegistry(options: GameSaveOptions = {}): SaveRegis
     .register(levelDeltasSaveSection({ ...(warn && { warn }) }))
     .register(merchantsSaveSection(options))
     .register(gameClockSaveSection())
-    .register(contestsSaveSection());
+    .register(contestsSaveSection())
+    .register(magicSaveSection());
 }

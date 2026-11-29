@@ -131,12 +131,15 @@ export interface SpellInterruptedInfo {
 }
 export const SpellInterrupted = defineEvent<SpellInterruptedInfo>('SpellInterrupted');
 
-/** A wind-up was called off (by the player, or by moving): no miscast, mana freed in full. */
+/** Why a cast was called off: the player, the caster moving, or a save being loaded. */
+export type CastCancelReason = 'player' | 'moved' | 'loaded';
+
+/** A wind-up was called off (by the player, by moving, or by a load): no miscast, mana freed in full. */
 export interface CastCancelledInfo {
   readonly tick: number;
   readonly caster: EntityId;
   readonly spell: string;
-  readonly reason: 'player' | 'moved';
+  readonly reason: CastCancelReason;
 }
 export const CastCancelled = defineEvent<CastCancelledInfo>('CastCancelled');
 
@@ -153,7 +156,7 @@ export interface ChannelTickedInfo {
 export const ChannelTicked = defineEvent<ChannelTickedInfo>('ChannelTicked');
 
 export type ChannelEndReason =
-  'duration' | 'cancelled' | 'moved' | 'out-of-mana' | 'fizzled' | 'interrupted';
+  'duration' | 'cancelled' | 'moved' | 'loaded' | 'out-of-mana' | 'fizzled' | 'interrupted';
 
 /** A channel stopped. */
 export interface ChannelEndedInfo {
@@ -207,6 +210,45 @@ function castLedger(world: World<never>): readonly [EntityId, CastLedger] {
   const first = found[0];
   if (first === undefined) throw new Error('casting is not installed in this world');
   return first;
+}
+
+/** Ends a channel: drops it, starts the spell's cooldown, and says why. */
+function endChannelOf(
+  w: World<never>,
+  caster: EntityId,
+  st: CastState,
+  reason: ChannelEndReason,
+): void {
+  dropCast(w, caster);
+  if (st.cooldownTicks > 0) setCooldown(w, caster, st.spell, w.tick + st.cooldownTicks);
+  w.events.emit(ChannelEnded, { tick: w.tick, caster, spell: st.spell, reason, ticks: st.ticks });
+}
+
+/** Calls off `caster`'s running cast: a channel ends, a wind-up is dropped and its mana freed in full. */
+function cancelCastOf(w: World<never>, caster: EntityId, reason: CastCancelReason): boolean {
+  const st = castStateOf(w, caster);
+  if (st === undefined) return false;
+  if (st.phase === 'channeling') {
+    endChannelOf(w, caster, st, reason === 'player' ? 'cancelled' : reason);
+    return true;
+  }
+  dropCast(w, caster);
+  if (st.reserved > 0) releaseMana(w, caster, st.reserved, false);
+  w.events.emit(CastCancelled, { tick: w.tick, caster, spell: st.spell, reason });
+  return true;
+}
+
+/**
+ * Calls off every cast a save held (mw-e06.18): a loaded game never resumes mid-cast. A wind-up gives
+ * its held mana back in full; a channel ends with its spell's cooldown started, and the mana its
+ * earlier ticks drained stays spent. A world without casting installed has nothing to cancel.
+ * Returns how many casts were called off.
+ */
+export function cancelCastsOnLoad(world: World<never>): number {
+  if (!world.isRegistered(CastLedgerComponent)) return 0;
+  const [, ledger] = castLedger(world);
+  for (const { caster } of ledger.casts) cancelCastOf(world, caster, 'loaded');
+  return ledger.casts.length;
 }
 
 /** The cast state of `caster`, or undefined when idle. */
@@ -272,15 +314,7 @@ export function installCasting<TInput>(
   });
 
   const endChannel = (caster: EntityId, st: CastState, reason: ChannelEndReason): void => {
-    dropCast(w, caster);
-    if (st.cooldownTicks > 0) setCooldown(w, caster, st.spell, w.tick + st.cooldownTicks);
-    w.events.emit(ChannelEnded, {
-      tick: w.tick,
-      caster,
-      spell: st.spell,
-      reason,
-      ticks: st.ticks,
-    });
+    endChannelOf(w, caster, st, reason);
   };
 
   /** Checks and charges the gates, then enters the channel (the caster has no state). Refusal fizzles. */
@@ -392,18 +426,8 @@ export function installCasting<TInput>(
     return true;
   };
 
-  const cancel = (caster: EntityId, reason: 'player' | 'moved' = 'player'): boolean => {
-    const st = castStateOf(w, caster);
-    if (st === undefined) return false;
-    if (st.phase === 'channeling') {
-      endChannel(caster, st, reason === 'player' ? 'cancelled' : 'moved');
-      return true;
-    }
-    dropCast(w, caster);
-    if (st.reserved > 0) releaseMana(w, caster, st.reserved, false);
-    w.events.emit(CastCancelled, { tick: w.tick, caster, spell: st.spell, reason });
-    return true;
-  };
+  const cancel = (caster: EntityId, reason: 'player' | 'moved' = 'player'): boolean =>
+    cancelCastOf(w, caster, reason);
 
   const begin = (request: CastRequest): BeginResult => {
     const fizzle = (reason: string): BeginResult => {

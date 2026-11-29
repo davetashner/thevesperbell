@@ -298,6 +298,7 @@ export class SpellPipeline {
         target: hit.target,
         point: hit.point,
         delivery,
+        spell: spell.id,
         damage: this.damage,
         statuses: this.statuses,
       };

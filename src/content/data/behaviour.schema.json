@@ -214,7 +214,8 @@
                           "type": "string",
                           "enum": [
                             "damaged-by-unseen",
-                            "ally-alarm"
+                            "ally-alarm",
+                            "contraband-witnessed"
                           ],
                           "description": "Queued external event."
                         }

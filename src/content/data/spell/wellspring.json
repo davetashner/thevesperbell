@@ -1,0 +1,47 @@
+{
+  "$schema": "../spell.schema.json",
+  "id": "wellspring",
+  "name": "Wellspring",
+  "school": "conjuration",
+  "tier": 1,
+  "next": [],
+  "cost": { "mana": 12 },
+  "castTime": 0.6,
+  "cooldown": 6,
+  "delivery": {
+    "kind": "aoe",
+    "shape": { "kind": "sphere", "radius": 3 },
+    "origin": "aim",
+    "range": 12,
+    "settle": 10,
+    "lineOfSight": true,
+    "falloff": "none"
+  },
+  "effects": [
+    {
+      "op": "stimulus",
+      "element": "water",
+      "intensity": 1,
+      "radius": 0,
+      "contact": true,
+      "duration": 0,
+      "falloff": "none"
+    },
+    {
+      "op": "spawnVolume",
+      "shape": { "kind": "decal", "radius": 3 },
+      "element": "water",
+      "intensity": 0.1,
+      "duration": 15,
+      "tickInterval": 0.5,
+      "falloff": "none"
+    },
+    { "op": "noise", "phase": "release", "loudness": 30 },
+    { "op": "noise", "phase": "impact", "loudness": 40 }
+  ],
+  "tags": ["conjuration", "water", "area", "utility"],
+  "vfxCue": "vfx-spell-wellspring-burst",
+  "sfxCue": "sfx-spell-wellspring-splash",
+  "bookId": "wellspring",
+  "flags": { "tooUseful": false, "castWhileMoving": false, "allowOvercast": false }
+}

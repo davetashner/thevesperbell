@@ -86,7 +86,7 @@ describe('fixture worlds', () => {
     const withFacts = buildFixtureWorld({ ...core, facts: { 'bell.rung': true } });
     expect(withFacts.facts.get('bell.rung')).toBe(true);
     expect(() => buildFixtureWorld({ ...core, scenario: 'nope' })).toThrow(
-      /unknown scenario "nope" \(registered: core, creature-guards\)/,
+      /unknown scenario "nope" \(registered: core, creature-guards, magic-sorcery\)/,
     );
   });
 

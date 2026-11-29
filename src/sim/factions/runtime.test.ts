@@ -13,6 +13,7 @@ import {
   FactionStancesComponent,
   improveFactionStance,
   isFriendlyToPlayer,
+  isHostileTo,
   installFactions,
   joinFaction,
   membershipFromCreature,
@@ -374,5 +375,55 @@ describe('witnessed-kill rule', () => {
     });
     expect(asked).toEqual([death(player)]);
     expect(seen.map((c) => [c.from, c.to, c.after])).toEqual([['goblins', 'player', 'hostile']]);
+  });
+});
+
+describe('who a creature fights (mw-e11.28)', () => {
+  it('AC-1: hostile and prey stances are fought; allies, friends and the indifferent never', () => {
+    const w = world();
+    const goblin = member(w, 'goblins');
+    const spider = member(w, 'spiders');
+    const sheep = member(w, 'sheep');
+    const goblin2 = member(w, 'goblins');
+    w.step();
+    expect(isHostileTo(w, table, goblin, spider)).toBe(true);
+    expect(isHostileTo(w, table, spider, goblin)).toBe(true);
+    expect(isHostileTo(w, table, goblin, goblin2)).toBe(false); // allies
+    expect(isHostileTo(w, table, goblin, sheep)).toBe(false); // neutral both ways
+    expect(isHostileTo(w, table, goblin, goblin)).toBe(false); // never itself
+  });
+
+  it('AC-1: a creature answers one that is hostile to it, which is how a player’s summon fights', () => {
+    const w = world();
+    // The player's faction has no stance of its own (always neutral): the summon fights on the
+    // strength of what is hostile to it.
+    const summon = member(w, PLAYER_FACTION);
+    const spider = member(w, 'spiders');
+    const sheep = member(w, 'sheep');
+    w.step();
+    expect(relation(w, table, summon, spider)).toBe('neutral');
+    expect(isHostileTo(w, table, summon, spider)).toBe(true);
+    expect(isHostileTo(w, table, summon, sheep)).toBe(false);
+    expect(isHostileTo(w, table, spider, summon)).toBe(true);
+  });
+
+  it('a hunted creature does not fight its hunter, and a friend does not answer one that is hostile to it', () => {
+    const w = world();
+    const wolf = member(w, 'wolves');
+    const sheep = member(w, 'sheep');
+    const friend = member(w, 'goblins', { spiders: 'friendly' });
+    const spider = member(w, 'spiders');
+    w.step();
+    expect(isHostileTo(w, table, wolf, sheep)).toBe(true); // the wolf hunts
+    expect(isHostileTo(w, table, sheep, wolf)).toBe(false); // the sheep flees
+    expect(isHostileTo(w, table, spider, friend)).toBe(true); // the spider is hostile to it
+    expect(isHostileTo(w, table, friend, spider)).toBe(false); // but it is the spider's friend
+  });
+
+  it('the player’s own faction counts as friendly to the player', () => {
+    const w = world();
+    const summon = member(w, PLAYER_FACTION);
+    w.step();
+    expect(isFriendlyToPlayer(w, table, summon)).toBe(true);
   });
 });

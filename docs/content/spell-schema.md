@@ -78,6 +78,37 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `delivery.onExpire[].consumes.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `delivery.onExpire[].consumes.radius` | number > 0 | required | Search radius around the summon point, metres. |
 | `delivery.onExpire[].consumes.count` | integer 1–10 | `1` | Entities with the property consumed. |
+| `delivery.onExpire[].onExpire` | list of object | `[]` | Ops applied at the summon’s feet when it is dismissed (expiry, replaced past maxActive, or death); no target is struck, so damage and status ops do nothing here. |
+| `delivery.onExpire[].onExpire[].amounts` | map of `"slash"` \| `"pierce"` \| `"blunt"` \| `"fire"` \| `"frost"` \| `"shock"` \| `"arcane"` \| `"poison"` → number ≥ 0 | required | Damage points per damage type (before resistances); unlisted types deal 0. |
+| `delivery.onExpire[].onExpire[].poiseDamage` | number ≥ 0 | `0` | Poise damage in points. |
+| `delivery.onExpire[].onExpire[].staminaDamage` | number ≥ 0 | `0` | Stamina drained from a blocker, in points (before shield stability). |
+| `delivery.onExpire[].onExpire[].impulse` | object | `{"x":0,"y":0,"z":0}` | Knockback impulse, N·s, in the attacker’s frame (+z forward, +y up). |
+| `delivery.onExpire[].onExpire[].impulse.x` | number | required |  |
+| `delivery.onExpire[].onExpire[].impulse.y` | number | required |  |
+| `delivery.onExpire[].onExpire[].impulse.z` | number | required |  |
+| `delivery.onExpire[].onExpire[].impactForce` | number ≥ 0 | `0` | Peak impact force, N (breakables, knockdown). |
+| `delivery.onExpire[].onExpire[].tags` | list of id | `[]` | Damage-packet tags every hit carries, e.g. "critical" (damage model tags). |
+| `delivery.onExpire[].onExpire[].op` | `"damage"` | required |  |
+| `delivery.onExpire[].onExpire[].op` | `"stimulus"` | required |  |
+| `delivery.onExpire[].onExpire[].element` | `"heat"` \| `"cold"` \| `"water"` \| `"charge"` \| `"force"` \| `"gas"` \| `"light"` \| `"blunt"` \| `"slash"` \| `"pierce"` | required | Stimulus element (stimulus API). |
+| `delivery.onExpire[].onExpire[].intensity` | number ≥ 0 | required | Total amount at full falloff, in the element’s unit (°C, wetness, N·s, J…). |
+| `delivery.onExpire[].onExpire[].radius` | number ≥ 0 | `0` | Sphere radius around each hit point, metres; 0 needs `ray` or `contact`. |
+| `delivery.onExpire[].onExpire[].ray` | object | — | A ray from the caster to each hit point instead of a sphere (a lance, a jet). |
+| `delivery.onExpire[].onExpire[].ray.width` | number > 0 | `0.25` | Radius of the ray, metres. |
+| `delivery.onExpire[].onExpire[].contact` | boolean | `false` | Radius 0 only: act on the entity struck (or the bare hit point), nothing near. |
+| `delivery.onExpire[].onExpire[].duration` | number ≥ 0 | `0` | Seconds to spread the intensity over; 0 = at once. |
+| `delivery.onExpire[].onExpire[].falloff` | `"linear"` \| `"none"` | `"linear"` | Intensity falloff inside the shape (stimulus API): linear to the rim, or none. |
+| `delivery.onExpire[].onExpire[].gas` | id | — | Gas type id; required for (and only for) element "gas". |
+| `delivery.onExpire[].onExpire[].op` | `"force"` | required |  |
+| `delivery.onExpire[].onExpire[].mode` | `"push"` \| `"pull"` \| `"impulse"` \| `"lift"` | required | push away, pull toward, directed impulse or sustained lift. |
+| `delivery.onExpire[].onExpire[].impulse` | number > 0 | required | Impulse, N·s (per second for a sustained lift). |
+| `delivery.onExpire[].onExpire[].duration` | number ≥ 0 | `0` | Seconds a sustained force lasts; 0 = one impulse. |
+| `delivery.onExpire[].onExpire[].op` | `"status"` | required |  |
+| `delivery.onExpire[].onExpire[].status` | id | required | Status id, e.g. "rooted" (a status content entry; checked at load, e06.9). |
+| `delivery.onExpire[].onExpire[].duration` | number > 0 | required | Seconds the status lasts. |
+| `delivery.onExpire[].onExpire[].stacks` | integer 1–99 | `1` | Stacks applied. |
+| `delivery.onExpire[].leaves` | object | — | An inert object with this world property (e.g. "remains") is left at the summon’s feet when it expires or is replaced, so the material can be used again. |
+| `delivery.onExpire[].leaves.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `delivery.onExpire[].op` | `"transform"` | required |  |
 | `delivery.onExpire[].into` | ref → creature | required | Creature form the target takes. |
 | `delivery.onExpire[].duration` | number > 0 | required | Seconds before it changes back. |
@@ -125,6 +156,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `delivery.shape.radius` | number > 0 | required | Radius of the ground patch, metres. |
 | `delivery.origin` | `"caster"` \| `"aim"` | `"caster"` | Centred on the caster or the aim point. |
 | `delivery.range` | number ≥ 0 | `0` | Farthest aim point from the caster, metres (0 for caster-centred areas). |
+| `delivery.settle` | number ≥ 0 | `0` | Aimed areas only: metres the centre may fall straight down onto the first solid collider under the aim point (0: it stays where aimed). With no floor in reach the cast fizzles: the water fell out of the world. |
 | `delivery.lineOfSight` | boolean | `false` | Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked. |
 | `delivery.falloff` | `"linear"` \| `"none"` | `"none"` | Magnitude by distance from the centre (sphere, decal), the apex (cone) or the axis (line): linear is 100% at the centre and 0% at the rim; none is 100% throughout. |
 | `delivery.kind` | `"beam"` | required |  |
@@ -179,6 +211,37 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `effects[].consumes.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `effects[].consumes.radius` | number > 0 | required | Search radius around the summon point, metres. |
 | `effects[].consumes.count` | integer 1–10 | `1` | Entities with the property consumed. |
+| `effects[].onExpire` | list of object | `[]` | Ops applied at the summon’s feet when it is dismissed (expiry, replaced past maxActive, or death); no target is struck, so damage and status ops do nothing here. |
+| `effects[].onExpire[].amounts` | map of `"slash"` \| `"pierce"` \| `"blunt"` \| `"fire"` \| `"frost"` \| `"shock"` \| `"arcane"` \| `"poison"` → number ≥ 0 | required | Damage points per damage type (before resistances); unlisted types deal 0. |
+| `effects[].onExpire[].poiseDamage` | number ≥ 0 | `0` | Poise damage in points. |
+| `effects[].onExpire[].staminaDamage` | number ≥ 0 | `0` | Stamina drained from a blocker, in points (before shield stability). |
+| `effects[].onExpire[].impulse` | object | `{"x":0,"y":0,"z":0}` | Knockback impulse, N·s, in the attacker’s frame (+z forward, +y up). |
+| `effects[].onExpire[].impulse.x` | number | required |  |
+| `effects[].onExpire[].impulse.y` | number | required |  |
+| `effects[].onExpire[].impulse.z` | number | required |  |
+| `effects[].onExpire[].impactForce` | number ≥ 0 | `0` | Peak impact force, N (breakables, knockdown). |
+| `effects[].onExpire[].tags` | list of id | `[]` | Damage-packet tags every hit carries, e.g. "critical" (damage model tags). |
+| `effects[].onExpire[].op` | `"damage"` | required |  |
+| `effects[].onExpire[].op` | `"stimulus"` | required |  |
+| `effects[].onExpire[].element` | `"heat"` \| `"cold"` \| `"water"` \| `"charge"` \| `"force"` \| `"gas"` \| `"light"` \| `"blunt"` \| `"slash"` \| `"pierce"` | required | Stimulus element (stimulus API). |
+| `effects[].onExpire[].intensity` | number ≥ 0 | required | Total amount at full falloff, in the element’s unit (°C, wetness, N·s, J…). |
+| `effects[].onExpire[].radius` | number ≥ 0 | `0` | Sphere radius around each hit point, metres; 0 needs `ray` or `contact`. |
+| `effects[].onExpire[].ray` | object | — | A ray from the caster to each hit point instead of a sphere (a lance, a jet). |
+| `effects[].onExpire[].ray.width` | number > 0 | `0.25` | Radius of the ray, metres. |
+| `effects[].onExpire[].contact` | boolean | `false` | Radius 0 only: act on the entity struck (or the bare hit point), nothing near. |
+| `effects[].onExpire[].duration` | number ≥ 0 | `0` | Seconds to spread the intensity over; 0 = at once. |
+| `effects[].onExpire[].falloff` | `"linear"` \| `"none"` | `"linear"` | Intensity falloff inside the shape (stimulus API): linear to the rim, or none. |
+| `effects[].onExpire[].gas` | id | — | Gas type id; required for (and only for) element "gas". |
+| `effects[].onExpire[].op` | `"force"` | required |  |
+| `effects[].onExpire[].mode` | `"push"` \| `"pull"` \| `"impulse"` \| `"lift"` | required | push away, pull toward, directed impulse or sustained lift. |
+| `effects[].onExpire[].impulse` | number > 0 | required | Impulse, N·s (per second for a sustained lift). |
+| `effects[].onExpire[].duration` | number ≥ 0 | `0` | Seconds a sustained force lasts; 0 = one impulse. |
+| `effects[].onExpire[].op` | `"status"` | required |  |
+| `effects[].onExpire[].status` | id | required | Status id, e.g. "rooted" (a status content entry; checked at load, e06.9). |
+| `effects[].onExpire[].duration` | number > 0 | required | Seconds the status lasts. |
+| `effects[].onExpire[].stacks` | integer 1–99 | `1` | Stacks applied. |
+| `effects[].leaves` | object | — | An inert object with this world property (e.g. "remains") is left at the summon’s feet when it expires or is replaced, so the material can be used again. |
+| `effects[].leaves.property` | string | required | A canonical world property key (docs/design/world-properties.md). |
 | `effects[].op` | `"transform"` | required |  |
 | `effects[].into` | ref → creature | required | Creature form the target takes. |
 | `effects[].duration` | number > 0 | required | Seconds before it changes back. |

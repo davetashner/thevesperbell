@@ -41,11 +41,6 @@ async function crossBy(page: Page, line: string, scene: string): Promise<void> {
   await ready(page, scene);
 }
 
-async function rendererMemory(page: Page): Promise<{ geometries: number; textures: number }> {
-  const raw = await page.locator('#app').getAttribute('data-renderer-memory');
-  return JSON.parse(raw ?? '{}') as { geometries: number; textures: number };
-}
-
 test('AC-1: crossing valley-01’s north gate arrives in valley-02 at its named spawn, and the south gate returns', async ({
   page,
 }) => {
@@ -146,13 +141,8 @@ test('AC-1: crossing valley-01’s north gate arrives in valley-02 at its named 
   expect(
     await page.evaluate(() => (window as unknown as Record<string, unknown>)['__sameDocument']),
   ).toBe(true);
-  // AC-3: swapping areas in place does not grow the renderer's memory without bound (mw-e32.12):
-  // the third visit to valley-01 holds no more GPU resources than the second.
-  const second = await rendererMemory(page);
-  await crossBy(page, 'tp 6 0 52.5', 'valley-02');
-  await crossBy(page, 'tp 0 0 1', 'valley-01');
-  const third = await rendererMemory(page);
-  expect(third.geometries).toBeLessThanOrEqual(second.geometries);
-  expect(third.textures).toBeLessThanOrEqual(second.textures);
+  // AC-3 (renderer memory does not grow across in-place swaps) lives in the perf tier's leak project,
+  // e2e/perf/leak.perf.ts: 20 valley-01/valley-02 cycles against post-warm-up medians. A one-shot
+  // compare here read counts that live effects keep changing, so it was dropped (mw-e11.28).
   expect(problems).toEqual([]);
 });

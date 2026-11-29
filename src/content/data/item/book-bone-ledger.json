@@ -1,0 +1,35 @@
+{
+  "$schema": "../item.schema.json",
+  "id": "book-bone-ledger",
+  "category": "book",
+  "name": "The Bone Ledger",
+  "description": "The Bone Ledger, author struck from the register.",
+  "notes": "Inventory item for the story book text data/book/book-bone-ledger.json (mw-e07.6). A forbidden Necromancy treatise: the Lantern Court burns these (bible 3.3, 7.2), the Bridge Watch will want it, and it murmurs from 22:00 to 04:00 while carried. Lore only; the Animate Bones book is mw-e08.21. Value 350 is a lore book's price, owner to confirm; placement is its own bead.",
+  "icon": "icon-item-book-bone-ledger-01",
+  "value": 350,
+  "flags": {
+    "unique": true,
+    "noSell": true
+  },
+  "book": {
+    "title": "The Bone Ledger",
+    "author": "A hand struck from the Court's register",
+    "kind": "tome",
+    "school": "necromancy",
+    "pages": [
+      {
+        "textKey": "book.book-bone-ledger.page-1"
+      }
+    ],
+    "legality": "forbidden",
+    "rarity": "unique",
+    "cursedWhispers": true,
+    "whispers": {
+      "fromHour": 22,
+      "toHour": 4,
+      "intervalSeconds": 60,
+      "loudness": 30,
+      "attracts": ["undead-lure"]
+    }
+  }
+}

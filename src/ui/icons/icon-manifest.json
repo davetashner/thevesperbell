@@ -32,6 +32,10 @@
     "placeholder": true
   },
   {
+    "id": "icon-item-book-bone-ledger-01",
+    "placeholder": true
+  },
+  {
     "id": "icon-item-book-briarwood-almanac-01",
     "placeholder": true
   },
@@ -288,6 +292,14 @@
     "placeholder": true
   },
   {
+    "id": "icon-item-animate-bones-01",
+    "placeholder": true
+  },
+  {
+    "id": "icon-item-wellspring-01",
+    "placeholder": true
+  },
+  {
     "id": "icon-item-mage-hand-01",
     "placeholder": true
   },
@@ -481,6 +493,14 @@
   },
   {
     "id": "icon-spell-thunderclap",
+    "placeholder": true
+  },
+  {
+    "id": "icon-spell-animate-bones",
+    "placeholder": true
+  },
+  {
+    "id": "icon-spell-wellspring",
     "placeholder": true
   },
   {

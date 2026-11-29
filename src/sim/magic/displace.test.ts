@@ -388,6 +388,24 @@ describe('teleport placement (mw-e06.12)', () => {
     expect(plan).toEqual({ ok: true, landing: v(0, 0, -3), falling: true });
   });
 
+  it('mw-e08.12: an op run outside a cast (no status lookup) still moves the caster and frees nothing', () => {
+    const s = scene([], [teleportSpell()]);
+    const caster = s.person(v(0, 0, 0));
+    const detail = s.pipeline.ops.require('displace')(
+      {
+        world: s.world,
+        caster,
+        target: null,
+        point: v(0, 0, -5),
+        delivery: caster,
+        damage: s.pipeline.damage,
+      },
+      { op: 'displace', mode: 'teleport', distance: 8, lineOfSight: true },
+    );
+    expect(detail).toEqual({ mode: 'teleport', falling: false, freed: 0 });
+    expect(s.feet(caster).z).toBeCloseTo(-5, 3);
+  });
+
   it('the fit helper', () => {
     const collision = new FakeCollisionWorld([FLOOR, box(v(1, 0, -1), v(2, 2, 1))]);
     expect(fitsAt({ collision }, DISPLACE_DEFAULT_CAPSULE, v(0, 0, 0))).toBe(true);

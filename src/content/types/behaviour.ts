@@ -148,7 +148,11 @@ export function behaviourInputRange(name: string): InputRange {
 }
 
 /** External events queued on an agent and read by `{ "event": … }` conditions. */
-export const BEHAVIOUR_EVENTS = ['damaged-by-unseen', 'ally-alarm'] as const;
+export const BEHAVIOUR_EVENTS = [
+  'damaged-by-unseen',
+  'ally-alarm',
+  'contraband-witnessed',
+] as const;
 
 /** An external AI event name. */
 export type BehaviourEvent = (typeof BEHAVIOUR_EVENTS)[number];

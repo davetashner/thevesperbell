@@ -102,14 +102,20 @@ export interface AnomalySighting {
 
 const ENTITY_SOURCE = /^entity:(\d+)$/;
 
+/** The entity a source names (`entitySource`), or undefined for any other source (a sound, an anomaly). */
+export function sourceEntity(source: PerceptSource): EntityId | undefined {
+  const entity = ENTITY_SOURCE.exec(source)?.[1];
+  return entity === undefined ? undefined : Number(entity);
+}
+
 /**
  * Whether what `source` names still exists in `world`: an entity source while its entity is alive;
  * anomaly and sound sources always (they are not things that despawn). For whoever wires awareness
  * to a world (src/sim/ai/awareness.ts takes it as a port; agent code never reads the world).
  */
 export function perceptSourcePresent(world: World<never>, source: PerceptSource): boolean {
-  const entity = ENTITY_SOURCE.exec(source)?.[1];
-  return entity === undefined || world.isAlive(Number(entity));
+  const entity = sourceEntity(source);
+  return entity === undefined || world.isAlive(entity);
 }
 
 /** A target that passed the cone test, for debug views and the scenario timeline. */
@@ -145,6 +151,13 @@ export interface PerceptionOptions {
   readonly unitsPerTick?: number;
   /** Who can be perceived, in a fixed order; defaults to every character-controlled entity. */
   readonly targets?: (world: World<never>) => readonly EntityId[];
+  /**
+   * Whether `agent` perceives `target` at all (default: it does). The game lets creatures perceive
+   * the creatures they are hostile to (mw-e11.28) and not the rest, so a creature that has no
+   * hostile relation to another pays nothing for it and builds no awareness of it. It also gates
+   * the footfalls of that target.
+   */
+  readonly considers?: (agent: EntityId, target: EntityId) => boolean;
   /** Anomalies in the level right now; none by default. */
   readonly anomalies?: (world: World<never>) => readonly AnomalySighting[];
   /** Occlusion volumes in the level right now (smoke, foliage); none by default. */
@@ -250,7 +263,12 @@ export function perceptionSystem<TInput>(
     // they pay attention to them: a patrol is not suspicious of its colleagues' steps (mw-e09.5).
     if (isMovementNoise(heard.noise.kind)) {
       const { source } = heard.noise;
-      if (!isTarget(source) || options.noticesMovement?.(heard.listener, source) === false) return;
+      if (
+        !isTarget(source) ||
+        options.considers?.(heard.listener, source) === false ||
+        options.noticesMovement?.(heard.listener, source) === false
+      )
+        return;
     }
     // An agent hears only once perception has given it a listener, which comes with its bookkeeping.
     w.get(heard.listener, PerceptionAgentComponent)?.heard.push(heard);
@@ -337,25 +355,42 @@ export function perceptionSystem<TInput>(
       };
       const sampleBody = (entity: EntityId): TargetBody | undefined => {
         const state = w.get(entity, CharacterController);
+        if (state === undefined) return sampleCreature(entity);
         const movement = movementProfileOf(w, entity, options.controller);
-        if (state === undefined || movement === undefined) return undefined;
+        if (movement === undefined) return undefined;
         const feet = state.position;
         const height = movement.silhouetteHeight;
         const { x, z } = state.velocity;
-        return {
-          entity,
-          source: entitySource(entity),
-          feet,
-          height,
-          centre: { x: feet.x, y: feet.y + tuning.sight.aimHeight * height, z: feet.z },
-          speed: Math.sqrt(x * x + z * z),
-          stance: movement.stance,
-          profile: w.isRegistered(VisibilityProfileComponent)
-            ? w.get(entity, VisibilityProfileComponent)
-            : undefined,
-          concealment: concealmentOf(w, entity),
-        };
+        return bodyAt(entity, feet, height, Math.sqrt(x * x + z * z), movement.stance);
       };
+      // A creature as a target (mw-e11.28): it stands at its placement (its feet), as tall as its
+      // nav agent, and counts as still: creatures carry no velocity.
+      const sampleCreature = (entity: EntityId): TargetBody | undefined => {
+        const at = w.get(entity, PlacementComponent);
+        // Agents exist, so the creature components are registered.
+        const nav = w.get(entity, CreatureNavComponent);
+        if (at === undefined || nav === undefined) return undefined;
+        return bodyAt(entity, { x: at.x, y: at.y, z: at.z }, nav.height, 0, 'standing');
+      };
+      const bodyAt = (
+        entity: EntityId,
+        feet: Vec3,
+        height: number,
+        speed: number,
+        stance: 'standing' | 'crouched',
+      ): TargetBody => ({
+        entity,
+        source: entitySource(entity),
+        feet,
+        height,
+        centre: { x: feet.x, y: feet.y + tuning.sight.aimHeight * height, z: feet.z },
+        speed,
+        stance,
+        profile: w.isRegistered(VisibilityProfileComponent)
+          ? w.get(entity, VisibilityProfileComponent)
+          : undefined,
+        concealment: concealmentOf(w, entity),
+      });
       const lightOn = (body: TargetBody): number[] => {
         let samples = lightSamples.get(body.entity);
         if (samples === undefined) {
@@ -466,10 +501,14 @@ export function perceptionSystem<TInput>(
             ? w.get(agent, CombatFacingComponent)?.facing
             : undefined) ?? FORWARD_FACING;
 
+        // What this agent perceives: the targets it considers, never itself (cheap: only the
+        // hostile are ever sampled, so a world of friends costs the relation checks alone).
+        const mine = targetIds().filter(
+          (target) => target !== agent && options.considers?.(agent, target) !== false,
+        );
         const { sight, hearing, special } = senses;
         if (sight !== undefined) {
-          for (const target of targetIds()) {
-            if (target === agent) continue;
+          for (const target of mine) {
             const body = bodyOf(target);
             // Hidden out of sight queries altogether: only a search (mw-e11) finds it (mw-e03.23).
             if (body === undefined || body.concealment >= 1) continue;
@@ -497,8 +536,8 @@ export function perceptionSystem<TInput>(
           for (const [channel, sense] of Object.entries(special)) {
             const handler = channels.handler(channel);
             if (handler === undefined) continue;
-            senseTargets ??= targetIds().flatMap((target) => {
-              const body = target === agent ? undefined : bodyOf(target);
+            senseTargets ??= mine.flatMap((target) => {
+              const body = bodyOf(target);
               return body === undefined ? [] : [body];
             });
             percepts.push(
@@ -508,8 +547,8 @@ export function perceptionSystem<TInput>(
         }
 
         const radius = nav?.radius ?? at.radius;
-        for (const target of targetIds()) {
-          const body = target === agent ? undefined : bodyOf(target);
+        for (const target of mine) {
+          const body = bodyOf(target);
           const touched = body === undefined ? undefined : touchPercept(at, radius, body, tuning);
           if (touched !== undefined) percepts.push(touched);
         }

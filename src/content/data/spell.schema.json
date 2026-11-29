@@ -554,6 +554,270 @@
                           "radius"
                         ],
                         "additionalProperties": false
+                      },
+                      "onExpire": {
+                        "default": [],
+                        "description": "Ops applied at the summon’s feet when it is dismissed (expiry, replaced past maxActive, or death); no target is struck, so damage and status ops do nothing here.",
+                        "maxItems": 4,
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amounts": {
+                                  "type": "object",
+                                  "propertyNames": {
+                                    "type": "string",
+                                    "enum": [
+                                      "slash",
+                                      "pierce",
+                                      "blunt",
+                                      "fire",
+                                      "frost",
+                                      "shock",
+                                      "arcane",
+                                      "poison"
+                                    ]
+                                  },
+                                  "additionalProperties": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  "description": "Damage points per damage type (before resistances); unlisted types deal 0."
+                                },
+                                "poiseDamage": {
+                                  "default": 0,
+                                  "description": "Poise damage in points.",
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "staminaDamage": {
+                                  "default": 0,
+                                  "description": "Stamina drained from a blocker, in points (before shield stability).",
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "impulse": {
+                                  "description": "Knockback impulse, N·s, in the attacker’s frame (+z forward, +y up).",
+                                  "default": {
+                                    "x": 0,
+                                    "y": 0,
+                                    "z": 0
+                                  },
+                                  "type": "object",
+                                  "properties": {
+                                    "x": {
+                                      "type": "number"
+                                    },
+                                    "y": {
+                                      "type": "number"
+                                    },
+                                    "z": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "x",
+                                    "y",
+                                    "z"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "impactForce": {
+                                  "default": 0,
+                                  "description": "Peak impact force, N (breakables, knockdown).",
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "tags": {
+                                  "description": "Damage-packet tags every hit carries, e.g. \"critical\" (damage model tags).",
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                  }
+                                },
+                                "op": {
+                                  "type": "string",
+                                  "const": "damage"
+                                }
+                              },
+                              "required": [
+                                "amounts",
+                                "op"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Deals a damage packet through the damage model (same template as a move’s)."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "op": {
+                                  "type": "string",
+                                  "const": "stimulus"
+                                },
+                                "element": {
+                                  "type": "string",
+                                  "enum": [
+                                    "heat",
+                                    "cold",
+                                    "water",
+                                    "charge",
+                                    "force",
+                                    "gas",
+                                    "light",
+                                    "blunt",
+                                    "slash",
+                                    "pierce"
+                                  ],
+                                  "description": "Stimulus element (stimulus API)."
+                                },
+                                "intensity": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "description": "Total amount at full falloff, in the element’s unit (°C, wetness, N·s, J…)."
+                                },
+                                "radius": {
+                                  "default": 0,
+                                  "description": "Sphere radius around each hit point, metres; 0 needs `ray` or `contact`.",
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "ray": {
+                                  "description": "A ray from the caster to each hit point instead of a sphere (a lance, a jet).",
+                                  "type": "object",
+                                  "properties": {
+                                    "width": {
+                                      "default": 0.25,
+                                      "description": "Radius of the ray, metres.",
+                                      "type": "number",
+                                      "exclusiveMinimum": 0
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                "contact": {
+                                  "default": false,
+                                  "description": "Radius 0 only: act on the entity struck (or the bare hit point), nothing near.",
+                                  "type": "boolean"
+                                },
+                                "duration": {
+                                  "default": 0,
+                                  "description": "Seconds to spread the intensity over; 0 = at once.",
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "falloff": {
+                                  "default": "linear",
+                                  "description": "Intensity falloff inside the shape (stimulus API): linear to the rim, or none.",
+                                  "type": "string",
+                                  "enum": [
+                                    "linear",
+                                    "none"
+                                  ]
+                                },
+                                "gas": {
+                                  "description": "Gas type id; required for (and only for) element \"gas\".",
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                }
+                              },
+                              "required": [
+                                "op",
+                                "element",
+                                "intensity"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Emits a world stimulus; properties decide what burns, freezes or conducts (e06.5)."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "op": {
+                                  "type": "string",
+                                  "const": "force"
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "push",
+                                    "pull",
+                                    "impulse",
+                                    "lift"
+                                  ],
+                                  "description": "push away, pull toward, directed impulse or sustained lift."
+                                },
+                                "impulse": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "description": "Impulse, N·s (per second for a sustained lift)."
+                                },
+                                "duration": {
+                                  "default": 0,
+                                  "description": "Seconds a sustained force lasts; 0 = one impulse.",
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "op",
+                                "mode",
+                                "impulse"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Pushes, pulls or lifts what it reaches, scaled by weight (e06.8)."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "op": {
+                                  "type": "string",
+                                  "const": "status"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "Status id, e.g. \"rooted\" (a status content entry; checked at load, e06.9)."
+                                },
+                                "duration": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "description": "Seconds the status lasts."
+                                },
+                                "stacks": {
+                                  "default": 1,
+                                  "description": "Stacks applied.",
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99
+                                }
+                              },
+                              "required": [
+                                "op",
+                                "status",
+                                "duration"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Applies a status (rooted, slowed, levitating, …)."
+                            }
+                          ]
+                        }
+                      },
+                      "leaves": {
+                        "description": "An inert object with this world property (e.g. \"remains\") is left at the summon’s feet when it expires or is replaced, so the material can be used again.",
+                        "type": "object",
+                        "properties": {
+                          "property": {
+                            "type": "string",
+                            "description": "A canonical world property key (docs/design/world-properties.md)."
+                          }
+                        },
+                        "required": [
+                          "property"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -997,6 +1261,12 @@
               "type": "number",
               "minimum": 0
             },
+            "settle": {
+              "default": 0,
+              "description": "Aimed areas only: metres the centre may fall straight down onto the first solid collider under the aim point (0: it stays where aimed). With no floor in reach the cast fizzles: the water fell out of the world.",
+              "type": "number",
+              "minimum": 0
+            },
             "lineOfSight": {
               "default": false,
               "description": "Only targets with line of sight to the centre are affected; a target is covered only when every sight line to it is blocked.",
@@ -1431,6 +1701,270 @@
                 "required": [
                   "property",
                   "radius"
+                ],
+                "additionalProperties": false
+              },
+              "onExpire": {
+                "default": [],
+                "description": "Ops applied at the summon’s feet when it is dismissed (expiry, replaced past maxActive, or death); no target is struck, so damage and status ops do nothing here.",
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amounts": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "slash",
+                              "pierce",
+                              "blunt",
+                              "fire",
+                              "frost",
+                              "shock",
+                              "arcane",
+                              "poison"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "description": "Damage points per damage type (before resistances); unlisted types deal 0."
+                        },
+                        "poiseDamage": {
+                          "default": 0,
+                          "description": "Poise damage in points.",
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "staminaDamage": {
+                          "default": 0,
+                          "description": "Stamina drained from a blocker, in points (before shield stability).",
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "impulse": {
+                          "description": "Knockback impulse, N·s, in the attacker’s frame (+z forward, +y up).",
+                          "default": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                          },
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number"
+                            },
+                            "y": {
+                              "type": "number"
+                            },
+                            "z": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "z"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "impactForce": {
+                          "default": 0,
+                          "description": "Peak impact force, N (breakables, knockdown).",
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "tags": {
+                          "description": "Damage-packet tags every hit carries, e.g. \"critical\" (damage model tags).",
+                          "default": [],
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                          }
+                        },
+                        "op": {
+                          "type": "string",
+                          "const": "damage"
+                        }
+                      },
+                      "required": [
+                        "amounts",
+                        "op"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Deals a damage packet through the damage model (same template as a move’s)."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "const": "stimulus"
+                        },
+                        "element": {
+                          "type": "string",
+                          "enum": [
+                            "heat",
+                            "cold",
+                            "water",
+                            "charge",
+                            "force",
+                            "gas",
+                            "light",
+                            "blunt",
+                            "slash",
+                            "pierce"
+                          ],
+                          "description": "Stimulus element (stimulus API)."
+                        },
+                        "intensity": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "Total amount at full falloff, in the element’s unit (°C, wetness, N·s, J…)."
+                        },
+                        "radius": {
+                          "default": 0,
+                          "description": "Sphere radius around each hit point, metres; 0 needs `ray` or `contact`.",
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "ray": {
+                          "description": "A ray from the caster to each hit point instead of a sphere (a lance, a jet).",
+                          "type": "object",
+                          "properties": {
+                            "width": {
+                              "default": 0.25,
+                              "description": "Radius of the ray, metres.",
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "contact": {
+                          "default": false,
+                          "description": "Radius 0 only: act on the entity struck (or the bare hit point), nothing near.",
+                          "type": "boolean"
+                        },
+                        "duration": {
+                          "default": 0,
+                          "description": "Seconds to spread the intensity over; 0 = at once.",
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "falloff": {
+                          "default": "linear",
+                          "description": "Intensity falloff inside the shape (stimulus API): linear to the rim, or none.",
+                          "type": "string",
+                          "enum": [
+                            "linear",
+                            "none"
+                          ]
+                        },
+                        "gas": {
+                          "description": "Gas type id; required for (and only for) element \"gas\".",
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "element",
+                        "intensity"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Emits a world stimulus; properties decide what burns, freezes or conducts (e06.5)."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "const": "force"
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "push",
+                            "pull",
+                            "impulse",
+                            "lift"
+                          ],
+                          "description": "push away, pull toward, directed impulse or sustained lift."
+                        },
+                        "impulse": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "description": "Impulse, N·s (per second for a sustained lift)."
+                        },
+                        "duration": {
+                          "default": 0,
+                          "description": "Seconds a sustained force lasts; 0 = one impulse.",
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "mode",
+                        "impulse"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Pushes, pulls or lifts what it reaches, scaled by weight (e06.8)."
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "op": {
+                          "type": "string",
+                          "const": "status"
+                        },
+                        "status": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                          "description": "Status id, e.g. \"rooted\" (a status content entry; checked at load, e06.9)."
+                        },
+                        "duration": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "description": "Seconds the status lasts."
+                        },
+                        "stacks": {
+                          "default": 1,
+                          "description": "Stacks applied.",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        }
+                      },
+                      "required": [
+                        "op",
+                        "status",
+                        "duration"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Applies a status (rooted, slowed, levitating, …)."
+                    }
+                  ]
+                }
+              },
+              "leaves": {
+                "description": "An inert object with this world property (e.g. \"remains\") is left at the summon’s feet when it expires or is replaced, so the material can be used again.",
+                "type": "object",
+                "properties": {
+                  "property": {
+                    "type": "string",
+                    "description": "A canonical world property key (docs/design/world-properties.md)."
+                  }
+                },
+                "required": [
+                  "property"
                 ],
                 "additionalProperties": false
               }

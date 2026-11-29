@@ -1,0 +1,12 @@
+{
+  "$schema": "../insight-rule.schema.json",
+  "id": "oil-flare",
+  "title": "Oil takes the flame and keeps it",
+  "text": "A spark on water is a hiss. A spark on oil is a promise. It lights at once and burns long after the spell has forgotten it; mind your eyebrows, and your boots.",
+  "trigger": {
+    "stimulus": "heat",
+    "target": [{ "property": "material", "is": "oil" }],
+    "change": { "property": "burning", "to": true }
+  },
+  "grants": { "kind": "variant", "id": "flaring-ember" }
+}

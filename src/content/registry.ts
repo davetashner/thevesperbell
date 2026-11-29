@@ -84,6 +84,10 @@ import { shieldSchema } from './types/shield.ts';
 import { signalGraphSchema } from './types/signal-graph.ts';
 import { checkSocketTracks, socketTrackSchema } from './types/socket-track.ts';
 import { spellSchema } from './types/spell.ts';
+import { miscastTableSchema } from './types/miscast-table.ts';
+import { checkMiscastTables } from './miscast-checks.ts';
+import { insightRuleSchema } from './types/insight-rule.ts';
+import { checkInsightRules } from './insight-checks.ts';
 import { spellVfxTemplateSchema } from './types/spell-vfx.ts';
 import { checkSpellVfx } from './spell-vfx-checks.ts';
 import { statusSchema } from './types/status.ts';
@@ -144,6 +148,8 @@ export const contentTypes = {
   narration: narrationSchema,
   persuasion: persuasionSchema,
   contest: contestSchema,
+  'miscast-table': miscastTableSchema,
+  'insight-rule': insightRuleSchema,
   'reach-class': reachClassSchema,
   rumor: rumorSchema,
   'respawn-rules': respawnRulesSchema,
@@ -196,6 +202,8 @@ export const contentChecks: readonly ContentCheck[] = [
   checkVariants,
   checkSpellStatuses,
   checkSpellVfx,
+  checkMiscastTables,
+  checkInsightRules,
   checkWeakpoints,
   checkWorld,
   checkReadables,

@@ -77,9 +77,12 @@ A short teleport (`mw-e06.12`, CONSTITUTION: "teleport several meters"): the `di
 |---|---|---|
 | Mana | 20 | A fifth of a sorcerer's pool: a route-opener, not a spammable dodge |
 | Cast time / cooldown | 0.3 s / 4 s | Quick to cast, slow to repeat; balance is mana, cast time and cooldown only |
-| Range | 6 m, line of sight | Clears a 2.5 m gap with room to spare; `mw-e08.12` may raise it to its 8 m |
+| Range | 8 m, line of sight | Clears a 2.5 m gap with room to spare and reaches a ledge 7 m away and 3 m up (`mw-e08.12`) |
 | Placement | Capsule swept 0.5 m above the feet, fits back from the wall in 0.25 m steps, floor within 1 m | Never inside geometry; knee-high clutter (a plank bridge) is flown over |
 | No floor within 1 m | Arrives at the point and falls | Failure creates stories (`mw-e06.12` AC-4) |
+| Restraints | Any `restraint`-tagged status (rooted…) on the caster ends when Blink lands | Stepping out of a hold is the point (`mw-e08.12` AC-4); no per-status exceptions |
+| Seen | A guard that watched the caster leave remembers the origin as the last-known position | Nothing in Blink tells the AI where the destination is; only perception does (`mw-e08.12` AC-5) |
+| Cues | `vfx-spell-blink-depart` / `sfx-spell-blink-depart` placeholders | The spell entry holds one cue each; an arrival cue is the asset beads' to add |
 | Refused | `no-line-of-sight`, `no-space`, `out-of-reach` | A refusal is a gate failure: nothing is spent |
 | Noise / light | 25 dB at each end, a small flash at the arrival | Stealth hears and sees a Blink |
 
@@ -119,3 +122,66 @@ cut) and `unstableToppled` is emitted. Nothing is unstable until a material or a
 set `unstable` (a follow-up: setting it moves those scenes' state hashes).
 
 Taught by the tome `thunderclap` (`item/thunderclap.json`); the class starts do not include it. Not `tooUseful`.
+
+## Animate Bones (necromancy, tier 2)
+
+The first necromancy spell and the first summon a player can cast (`mw-e08.21`). Remains within reach are raised as
+a temporary skeletal servant that fights for the caster; when it expires it crumbles back into remains. It is
+forbidden magic: a lawful witness who sees the cast emits `ContrabandWitnessed` (`src/sim/magic/legality.ts`).
+Nothing in `src/sim` names it; it is data over the generic `summon` op. Conservative first numbers.
+
+| Field | Value | Why |
+|---|---|---|
+| Mana | 35 | A little over a third of a sorcerer's pool, less than Thunderclap's 40 because it needs scarce material |
+| Cast time / cooldown | 1.2 s / 15 s | A slow, visible rite; the long rest keeps it from becoming an army |
+| Delivery | `summonPoint`, 2 m, no line of sight | The point is at the caster's feet; the material search does the reaching |
+| Material | `consumes` `remains`, 6 m, 1 | No remains within 6 m of the point: refused by the `summon` gate as `no-material` (a `SpellFizzled`, no mana taken) |
+| Servant | `forgotten-skeleton-servant`: 60 hp, 30 poise, the miner's chop and slash | A lighter, frailer Forgotten than the miner (100 hp); it joins the caster's faction |
+| Duration / cap | 45 s / `maxActive` 2 | A third servant dismisses the oldest, which leaves its bones behind |
+| Leaves | `leaves` `remains` | On expiry or replacement an inert `remains` object stands where it fell, so the bones can be raised again. A servant that is killed leaves its corpse to the creature rules |
+| Noise | 25 dB at release | Quiet but not silent |
+
+**Only inert remains qualify.** The material scan skips any entity with a creature body and health left, even one
+that carries the `remains` property (the servant itself does, so a dead one can be raised again). A hostile living
+skeleton is never converted; one at zero health is raisable.
+
+Taught by the forbidden tome `animate-bones` (`item/animate-bones.json`; `legality: forbidden`, `noSell`); the class
+starts do not include it. Necromancy's miscast table is `miscast-table/necromancy.json` (a chill, a loud rattle, a
+slowing weight). Remains in the world: nothing in the shipped scenes carries the property yet; a defeated Forgotten
+leaves a corpse, which the creature rules own. Placing remains and the tome is E24-E26.
+
+## Wellspring (conjuration, tier 1)
+
+A burst of conjured water at an aimed point (`mw-e08.6`): the connective tissue for combinations. It douses fire,
+soaks things so storm and frost spells bite harder, and fills basins and scale pans. Every consequence is a
+property or the one stimulus API; nothing in `src/sim` names Wellspring. Conservative first numbers; tune with
+playtesting.
+
+| Field | Value | Why |
+|---|---|---|
+| Mana | 12 | A first-step utility: cheaper than Ember's firebolt-class peers, so it is used on puzzles and fires, not saved |
+| Cast time / cooldown | 0.6 s / 6 s | A short wind-up; the cooldown keeps it from being a hose |
+| Delivery | `aoe` sphere, 3 m, `origin: aim`, range 12 m, `settle` 10 m, line of sight, no falloff | Full soak anywhere in the 3 m; walls shelter what they cover |
+| Splash | `stimulus` water, 1.0 wetness, contact, on each thing reached | Raises `wetness` (capped by `absorbency`). At 0.5 or more a thing is soaked: it will not ignite and conducts charge; burning things are extinguished by the fire rules. Wet lasts as long as the drying rules say (120 s default), not a spell timer |
+| Puddle | `spawnVolume` decal 3 m, water 0.1 per second, 15 s, tick 0.5 s | Keeps soaking whatever stands in it, so a creature that steps in after the splash is wetted; it is a stimulus volume, not a `waterSurface` entity, and is gone at 15 s |
+| Noise | 30 dB at release, 40 dB at the splash | Quiet: a splash, not a boom |
+
+**Settling onto the floor.** The `aoe` delivery's `settle` (metres, default 0) lets an aimed centre fall straight
+down onto the first solid collider under the aim point, within that distance, and sit 0.1 m above it so its own
+line of sight does not start inside the floor. With no floor in reach the cast fizzles (`no-floor`) and nothing
+is spent: the water fell out of the world. It needs the area's sight world; without one the centre stays where
+it was aimed.
+
+**Vessels** (`src/sim/mechanisms/vessels.ts`). An entity given a `WaterVesselComponent` (a capacity in kg, and the
+`container` property by the scene author) takes `wetness x 20 kg` from every water stimulus that reaches it, up to
+its capacity, and its `weight` property rises by what it took, so a pressure plate under it reads the water. One
+splash is 20 kg; the puddle tops it up, 1 kg per tick-interval at full overlap. Nothing is a vessel until a scene
+makes it one, so no existing scene or save changes.
+
+**Miscast** (`miscast-table/conjuration.json`, the school's first table): `stray-splash` (low, a cupful wets the
+caster's boots), `soaking-gush` (low and mid, the water forms around the caster: soaked, and so conductive),
+`burst-pipe` (mid and high, a 3 m soak and a small push).
+
+Taught by the tome `wellspring` (`item/wellspring.json`, restricted as the story bible's Conjuration is, uncommon);
+the class starts do not include it. Not `tooUseful`. Placeholder cues: `vfx-spell-wellspring-burst`,
+`sfx-spell-wellspring-splash`, icons `icon-spell-wellspring` and `icon-item-wellspring-01`.

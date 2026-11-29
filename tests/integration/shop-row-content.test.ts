@@ -47,7 +47,9 @@ const NOT_FOR_SALE = new Set([
   'ember',
   'mage-hand',
   'blink', // mw-e06.12: the Blink tome; world placement is E24-E26
+  'animate-bones', // mw-e08.21: the forbidden Animate Bones tome; world placement is E24-E26
   'thunderclap', // mw-e08.8: the Thunderclap tome; world placement is E24-E26
+  'wellspring', // mw-e08.6: the Wellspring tome; world placement is E24-E26
 ]);
 
 /** The owner's shop list, as predicates over an item id and its definition. */

@@ -458,6 +458,26 @@ const bookSchema = z
       .boolean()
       .default(false)
       .describe('Whispers from the pages while it is carried or read.'),
+    whispers: z
+      .strictObject({
+        fromHour: z.int().min(0).max(23).describe('Game hour the whispers start (0-23).'),
+        toHour: z
+          .int()
+          .min(0)
+          .max(23)
+          .describe('Game hour they stop; below fromHour the window wraps past midnight.'),
+        intervalSeconds: z.number().positive().describe('Seconds between whispers.'),
+        loudness: z.number().positive().describe('Level 1 m from the book, dB (a quiet murmur).'),
+        attracts: z
+          .array(z.string().min(1))
+          .default([])
+          .describe('Noise tags creatures may answer (mw-e07.6); `whisper` is always added.'),
+      })
+      .refine((w) => w.fromHour !== w.toHour, 'an empty hour window never whispers')
+      .optional()
+      .describe(
+        'Whisper side effect (mw-e07.6): while the player carries the book, a quiet noise at the player every intervalSeconds between fromHour and toHour. A dropped or stashed book is silent.',
+      ),
     clueFor: z
       .array(ref('puzzle'))
       .default([])

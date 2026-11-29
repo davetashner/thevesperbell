@@ -1,0 +1,66 @@
+{
+  "$schema": "../miscast-table.schema.json",
+  "id": "miscast-conjuration",
+  "school": "conjuration",
+  "notes": "Conjuration slips the way a poured cup does: it gives you more of the thing than you asked for, in the wrong place.",
+  "outcomes": [
+    {
+      "id": "stray-splash",
+      "weight": 5,
+      "bands": ["low"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "water",
+          "intensity": 0.3,
+          "radius": 1.5,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        { "op": "noise", "phase": "release", "loudness": 30 }
+      ],
+      "vfxCue": "vfx-miscast-conjuration-stray-splash",
+      "sfxCue": "sfx-miscast-conjuration-stray-splash",
+      "notes": "A cupful of water appears at the caster's feet and wets their boots."
+    },
+    {
+      "id": "soaking-gush",
+      "weight": 4,
+      "bands": ["low", "mid"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "water",
+          "intensity": 1,
+          "radius": 2,
+          "duration": 0,
+          "falloff": "linear"
+        },
+        { "op": "noise", "phase": "release", "loudness": 45 }
+      ],
+      "vfxCue": "vfx-miscast-conjuration-soaking-gush",
+      "sfxCue": "sfx-miscast-conjuration-soaking-gush",
+      "notes": "The conjured water forms around the caster, not at the target: soaked to the skin, and a bad moment to meet lightning."
+    },
+    {
+      "id": "burst-pipe",
+      "weight": 3,
+      "bands": ["mid", "high"],
+      "effects": [
+        {
+          "op": "stimulus",
+          "element": "water",
+          "intensity": 1,
+          "radius": 3,
+          "duration": 0,
+          "falloff": "none"
+        },
+        { "op": "force", "mode": "push", "impulse": 200, "duration": 0 },
+        { "op": "noise", "phase": "release", "loudness": 60 }
+      ],
+      "vfxCue": "vfx-miscast-conjuration-burst-pipe",
+      "sfxCue": "sfx-miscast-conjuration-burst-pipe",
+      "notes": "A gout of water bursts out in every direction and knocks the caster back a step, soaking anything near."
+    }
+  ]
+}

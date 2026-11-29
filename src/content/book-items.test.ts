@@ -36,3 +36,21 @@ it('AC-1: Nine Sleeps is forbidden, unique and never sold', () => {
   expect(item.book.legality).toBe('forbidden');
   expect(item.book.rarity).toBe('unique');
 });
+
+it('AC-1: The Bone Ledger is a forbidden Necromancy book that whispers 22:00-04:00', () => {
+  const item = loadGameContent()
+    .all('item')
+    .find((candidate) => candidate.id === 'book-bone-ledger');
+  if (item?.category !== 'book') throw new Error('book-bone-ledger is not a book item');
+  expect(item.book).toMatchObject({ school: 'necromancy', legality: 'forbidden' });
+  expect(item.book.teaches).toEqual({ kind: 'lore' });
+  expect(item.book.whispers).toMatchObject({ fromHour: 22, toHour: 4, intervalSeconds: 60 });
+});
+
+it('AC-1: the Bridge Watch is the lawful faction', () => {
+  const lawful = loadGameContent()
+    .all('faction')
+    .filter((faction) => faction.lawful)
+    .map((faction) => faction.id);
+  expect(lawful).toEqual(['bridge-watch']);
+});

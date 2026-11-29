@@ -33,6 +33,7 @@ import {
   perceptionBudgetUnits,
   perceptionSystem,
   PERCEPTION_UNITS_PER_MS,
+  sourceEntity,
   type PerceptionOptions,
   type TargetSighting,
 } from './system';
@@ -821,5 +822,105 @@ describe('perception: hidden targets (mw-e03.23)', () => {
     expect(plain).toBeGreaterThan(0);
     expect(dimmed).toBeGreaterThan(0);
     expect(dimmed).toBeLessThan(plain);
+  });
+});
+
+describe('perception: creatures as targets (mw-e11.28)', () => {
+  it('AC-1: a creature the agent considers is seen as a target, with the cone and light a character gets', () => {
+    let rival: EntityId = -1;
+    const { world, reports, step } = setup({ targets: () => [rival] });
+    const guard = addAgent(world);
+    rival = addAgent(world, HUMANOID, ahead(10, 20));
+    step();
+    const [seen, ...rest] = perceptsOf(reports, guard);
+    expect(rest).toEqual([]);
+    expect(seen).toMatchObject({
+      source: entitySource(rival),
+      kind: 'seen-target',
+      position: ahead(10, 20),
+    });
+    expect(seen?.strength).toBeGreaterThan(0.5);
+  });
+
+  it('AC-5: a creature it does not consider costs nothing: no sight lines, light samples or touch', () => {
+    let rival: EntityId = -1;
+    const considered: [EntityId, EntityId][] = [];
+    const { world, system, reports, step } = setup({
+      targets: () => [rival],
+      considers: (agent, target) => {
+        considered.push([agent, target]);
+        return false;
+      },
+    });
+    const guard = addAgent(world);
+    rival = addAgent(world, HUMANOID, { x: 0, y: 0, z: 0.3 }); // in its face, touching
+    step();
+    expect(perceptsOf(reports, guard)).toEqual([]);
+    expect(considered).toContainEqual([guard, rival]);
+    expect(considered.every(([agent, target]) => agent !== target)).toBe(true);
+    const units: number[] = [];
+    for (let i = 0; i < PERIOD; i++) {
+      world.step();
+      units.push(system.lastUnits);
+    }
+    expect(Math.max(...units)).toBeLessThanOrEqual(2); // the agents' own evaluations only
+  });
+
+  it('AC-5: a creature touching a hostile one feels it, whatever the light', () => {
+    let rival: EntityId = -1;
+    const { world, reports, step } = setup({ targets: () => [rival], light: lit(0) });
+    const guard = addAgent(world);
+    rival = addAgent(world, HUMANOID, { x: 0, y: 0, z: -0.3 }); // behind it, touching
+    step();
+    expect(perceptsOf(reports, guard).map((p) => p.kind)).toEqual(['touched']);
+  });
+
+  it('a target that is no body (no controller, no nav agent) is not perceived', () => {
+    let thing: EntityId = -1;
+    const { world, reports, step } = setup({ targets: () => [thing] });
+    const guard = addAgent(world);
+    thing = world.spawn();
+    world.add(thing, PlacementComponent, { ...ahead(5), radius: 0.3 });
+    step();
+    expect(perceptsOf(reports, guard)).toEqual([]);
+    const other = world.spawn();
+    world.add(other, CreatureSensesComponent, HUMANOID); // a creature with no placement either
+    thing = other;
+    step();
+    expect(perceptsOf(reports, guard)).toEqual([]);
+  });
+
+  it('AC-5: the footsteps of a creature are heard only by those that consider it', () => {
+    let walker: EntityId = -1;
+    const GRAPH = buildSoundGraph({
+      rooms: [{ id: 'hall', min: { x: -10, y: 0, z: -5 }, max: { x: 10, y: 3, z: 5 } }],
+      portals: [],
+    });
+    const friend: EntityId[] = [];
+    const { world, reports, step } = setup({
+      targets: () => [walker],
+      considers: (agent) => !friend.includes(agent),
+    });
+    installNoisePropagation(world, { graph: GRAPH });
+    const foe = addAgent(world, HUMANOID, { x: 5, y: 0, z: -4 });
+    const pal = addAgent(world, HUMANOID, { x: 5, y: 0, z: -3 });
+    friend.push(pal);
+    walker = addAgent(world, HUMANOID, { x: 8, y: 0, z: -4 });
+    step(1);
+    emitNoise(world, {
+      position: { x: 8, y: 0, z: -4 },
+      loudness: 60,
+      kind: 'footstep',
+      entity: walker,
+      source: walker,
+    });
+    step();
+    expect(perceptsOf(reports, foe).map((p) => p.source)).toEqual([entitySource(walker)]);
+    expect(perceptsOf(reports, pal)).toEqual([]);
+  });
+
+  it('names the entity of an entity source, and of nothing else', () => {
+    expect(sourceEntity(entitySource(12))).toBe(12);
+    expect(sourceEntity('sound:throw' as never)).toBeUndefined();
   });
 });

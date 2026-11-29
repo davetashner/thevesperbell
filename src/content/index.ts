@@ -746,6 +746,7 @@ export {
   SPELL_SCHEMA_VERSION,
   SPELL_SCHOOLS,
   SPELL_STIMULUS_ELEMENTS,
+  spellEffectSchema,
   spellSchema,
   type SpellDefinition,
   type SpellDefinitionInput,
@@ -769,6 +770,27 @@ export {
   type SpellVfxTemplateDefInput,
 } from './types/spell-vfx.ts';
 export { checkSpellVfx } from './spell-vfx-checks.ts';
+export {
+  MISCAST_BANDS,
+  MISCAST_EFFECT_OPS,
+  miscastTableSchema,
+  type MiscastBand,
+  type MiscastTableDef,
+  type MiscastTableDefInput,
+  type MiscastTableEntry,
+} from './types/miscast-table.ts';
+export { checkMiscastTables } from './miscast-checks.ts';
+export {
+  INSIGHT_DEFAULT_WITHIN_SECONDS,
+  INSIGHT_GRANT_KINDS,
+  INSIGHT_PROPERTIES,
+  insightRuleSchema,
+  type InsightProperty,
+  type InsightRuleDef,
+  type InsightRuleDefInput,
+  type InsightRuleEntry,
+} from './types/insight-rule.ts';
+export { checkInsightRules } from './insight-checks.ts';
 export {
   HEX_COLOUR_PATTERN,
   VFX_BLEND_MODES,

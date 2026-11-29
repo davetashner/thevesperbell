@@ -28,7 +28,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `states.<key>.transitions[].when.gte.tuning` | string | required | Tuning key. |
 | `states.<key>.transitions[].when.lt` | number or object | — | True when the input is below this. |
 | `states.<key>.transitions[].when.lt.tuning` | string | required | Tuning key. |
-| `states.<key>.transitions[].when.event` | `"damaged-by-unseen"` \| `"ally-alarm"` | required | Queued external event. |
+| `states.<key>.transitions[].when.event` | `"damaged-by-unseen"` \| `"ally-alarm"` \| `"contraband-witnessed"` | required | Queued external event. |
 | `states.<key>.transitions[].when.done` | id | required | Activity of this state. |
 | `states.<key>.transitions[].when.failed` | id | required | Activity of this state. |
 | `states.<key>.activities` | list of id (at least 1) | required | Activities scored in this state, in tie order. |

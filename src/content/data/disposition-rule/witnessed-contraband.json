@@ -1,0 +1,6 @@
+{
+  "$schema": "../disposition-rule.schema.json",
+  "id": "witnessed-contraband",
+  "notes": "A lawful creature saw the player read a forbidden book or openly cast a forbidden-school spell (mw-e07.6). Emitted by the contraband watch with the witness as target; milder than theft, since knowledge is not yet a crime anyone was robbed of.",
+  "delta": -15
+}

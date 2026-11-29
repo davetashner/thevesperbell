@@ -1,0 +1,30 @@
+{
+  "$schema": "../item.schema.json",
+  "id": "animate-bones",
+  "category": "book",
+  "name": "Animate Bones: A Hearing for the Dead",
+  "description": "A narrow ledger bound in grey calfskin, its spine stitched with what looks like fine wire. The first page is a drawing of a hand, finger bones spread, each one labelled in a cramped scholar's script.",
+  "notes": "The tome that teaches the Animate Bones spell (mw-e08.21). Item id equals the spell id so the cover art id is ui-book-cover-animate-bones. Forbidden necromancy (the Lantern Court burns these, story bible 3.3, 7.2): carrying it past a lawful witness is contraband, and casting it in view is witnessed. Study time 120 minutes: longer than Thunderclap because it is forbidden, tier 2 and the first summon. Value 380 sits above The Bone Ledger (350); it is noSell, as the Court's burning makes no shop buy it. World placement is E24-E26. The author is the same struck hand as The Bone Ledger.",
+  "icon": "icon-item-animate-bones-01",
+  "value": 380,
+  "weightClass": "light",
+  "flags": {
+    "noSell": true
+  },
+  "book": {
+    "title": "Animate Bones: A Hearing for the Dead",
+    "author": "A hand struck from the Court's register",
+    "kind": "tome",
+    "school": "necromancy",
+    "teaches": { "kind": "spell", "spell": "animate-bones" },
+    "pages": [
+      { "textKey": "book.animate-bones.page-1" },
+      { "textKey": "book.animate-bones.page-2" }
+    ],
+    "language": "common",
+    "comprehensionDifficulty": 0.5,
+    "studyMinutes": 120,
+    "legality": "forbidden",
+    "rarity": "rare"
+  }
+}

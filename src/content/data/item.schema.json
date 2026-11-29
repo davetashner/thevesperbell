@@ -1027,6 +1027,50 @@
               "description": "Whispers from the pages while it is carried or read.",
               "type": "boolean"
             },
+            "whispers": {
+              "description": "Whisper side effect (mw-e07.6): while the player carries the book, a quiet noise at the player every intervalSeconds between fromHour and toHour. A dropped or stashed book is silent.",
+              "type": "object",
+              "properties": {
+                "fromHour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23,
+                  "description": "Game hour the whispers start (0-23)."
+                },
+                "toHour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23,
+                  "description": "Game hour they stop; below fromHour the window wraps past midnight."
+                },
+                "intervalSeconds": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Seconds between whispers."
+                },
+                "loudness": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Level 1 m from the book, dB (a quiet murmur)."
+                },
+                "attracts": {
+                  "default": [],
+                  "description": "Noise tags creatures may answer (mw-e07.6); `whisper` is always added.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "fromHour",
+                "toHour",
+                "intervalSeconds",
+                "loudness"
+              ],
+              "additionalProperties": false
+            },
             "clueFor": {
               "description": "Puzzles its text is a clue to (mw-e15.5): reading it adds `clue.<item id>` to each puzzle’s trail, so a solve and its hint attribution can say a book helped. The text itself says what the clue is.",
               "type": "array",

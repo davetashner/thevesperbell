@@ -13,13 +13,21 @@
 // else: what it can cast is what it has learned (`learn-spell`, from the console until books and
 // scrolls teach, mw-ju8.17).
 
-import type { GameContent, SpellEntry, StatusEntry } from '@content/index';
+import type {
+  GameContent,
+  InsightRuleEntry,
+  MiscastTableEntry,
+  SpellEntry,
+  StatusEntry,
+} from '@content/index';
 import { createCapabilityRegistry } from '../capabilities';
 import {
   DEFAULT_MANA_PROFILE,
   giveMana,
   installCasting,
+  installInsights,
   installMana,
+  installMiscasts,
   installSpellEmission,
   installSpellHotbar,
   installSpellLearning,
@@ -32,10 +40,13 @@ import {
   installRemoteHold,
   installSpellDisplace,
   installSpellForces,
+  installSpellSummons,
+  PLAYER_FACTION,
   installSpellTether,
   installSpellVolumes,
   type CastController,
   type CollisionWorld,
+  type CreatureSpawnOptions,
   type DamageModel,
   type EntityId,
   type InvulnerabilityRule,
@@ -63,8 +74,14 @@ export interface GameMagicOptions {
   readonly water?: (point: Vec3) => boolean;
   /** How the console's `learn-spell` teaches (see `debugSpellLearner`). */
   readonly learn: SpellLearner;
+  /** Miscast tables, one per school (mw-e06.13); omitted: a botched cast has no outcome. */
+  readonly miscastTables?: readonly MiscastTableEntry[];
+  /** Experiment insight rules (mw-e07.7); omitted: nothing is discovered by experimenting. */
+  readonly insightRules?: readonly InsightRuleEntry[];
   /** Solid colliders that block a tether's line of sight (RapierSightWorld); omitted: none block. */
   readonly sight?: SightWorld;
+  /** The creatures a summon spell can raise (mw-e06.10); omitted: summon ops are not installed. */
+  readonly creatures?: CreatureSpawnOptions;
 }
 
 /** What the game keeps of the installed magic. */
@@ -100,6 +117,8 @@ export function installGameMagic<TInput>(
   installSpellHotbar(world);
   installMana(world, pipeline);
   const casting = installCasting(world, pipeline);
+  installMiscasts(world, pipeline, options.miscastTables ?? []);
+  installInsights(world, options.insightRules ?? []);
   installSpellProjectiles(world, pipeline, {
     collision: options.collision,
     invulnerable: options.invulnerable,
@@ -113,6 +132,13 @@ export function installGameMagic<TInput>(
     ...(options.sight !== undefined && { sight: options.sight }),
   });
   installSpellForces(world);
+  if (options.creatures !== undefined) {
+    installSpellSummons(world, pipeline, {
+      creatures: options.creatures,
+      // The player entity is in no faction; its summons are still the player's side.
+      uncommittedCaster: PLAYER_FACTION,
+    });
+  }
   installRemoteHold(world);
   installSpellEmission(world, pipeline);
   const tether = installSpellTether(world, pipeline, {
