@@ -22,7 +22,8 @@
 //   released from the ledger (`died`), its corpse left to the creature rules; on-expire ops run there
 //   too. On-expire ops strike no target, so only point ops (stimulus, force) have effect.
 // - Saves. The state is the `magic.summon` component on the summon, so snapshots, state hashes and
-//   replays carry it. The creature save section does not (mw-e06.18 owns persisting active effects).
+//   replays carry it. The `magic` save section saves it (mw-e06.18, src/sim/magic/persistence.ts); the
+//   creature section keeps the summon's body and AI, and its faction comes back with the world.
 //
 // Deterministic: sim clock and spawn order only; no randomness.
 

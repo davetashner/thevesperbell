@@ -92,6 +92,7 @@ describe('pnpm save:fixture / save:check', () => {
       'merchants',
       'game-clock',
       'contests',
+      'magic',
     ]);
     expect(real.worlds.length).toBeGreaterThan(0);
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
