@@ -1,0 +1,13 @@
+{
+  "$schema": "../book.schema.json",
+  "id": "book-bone-ledger",
+  "title": "The Bone Ledger",
+  "author": "A hand struck from the Court's register",
+  "notes": "mw-e07.6 fixture: a forbidden Necromancy treatise, lore pages only, that whispers at night while carried. It teaches no spell; Animate Bones and its book are mw-e08.21. Placement is its own bead. Voice: a dry scholar's account, dread kept in the footnotes (bible 7.2).",
+  "locations": ["place-customs-house"],
+  "pages": [
+    {
+      "text": "THE BONE LEDGER: an accounting of what the dead are owed, and what may be asked of them.\n\nThe Court holds that the dead are owed silence. The author holds that the dead are owed a hearing, and that a ledger kept honestly will show how much of the silence was the living's own doing.\n\nEvery bone remembers one thing: the shape of the hand that last held it. Ask gently and it will hold that shape again. Ask loudly and you will learn what else it remembers.\n\nRead this at night, if you must read it, and keep it closed in company. It is not shy. It will say its own name."
+    }
+  ]
+}

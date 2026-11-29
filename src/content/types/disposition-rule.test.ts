@@ -30,6 +30,7 @@ const EXPECTED: Readonly<Record<string, number>> = {
   theft: -10,
   fed: 15,
   'witnessed-theft': -20,
+  'witnessed-contraband': -15,
   'helped-ally': 25,
 };
 

@@ -34,8 +34,14 @@ describe('faction schema', () => {
       towardMembers: 'ally',
       towardOthers: 'neutral',
       dispositionSpread: 0,
+      lawful: false,
       relations: [],
     });
+  });
+
+  it('AC-1 (mw-e07.6): lawful defaults to false and takes a boolean', () => {
+    expect(factionSchema.parse({ ...wolves, lawful: true }).lawful).toBe(true);
+    expect(problems({ ...wolves, lawful: 'yes' })).toHaveLength(1);
   });
 
   it('AC-3: dispositionSpread is a fraction 0..1 of a member’s disposition change', () => {

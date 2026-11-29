@@ -50,6 +50,12 @@ export const factionSchema = z
     towardOthers: stance
       .default('neutral')
       .describe('Stance toward any faction not listed in `relations`.'),
+    lawful: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Members enforce the Lantern Court’s law (mw-e07.6): one that sees the player read a forbidden book or openly cast a forbidden-school spell reacts (disposition drop, alert, confiscation attempt).',
+      ),
     dispositionSpread: z
       .number()
       .min(0)
