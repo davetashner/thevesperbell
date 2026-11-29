@@ -86,6 +86,8 @@ export interface CompiledState {
   readonly postAlert: CompiledPostAlert | null;
   readonly transitions: readonly CompiledTransition[];
   readonly activities: readonly CompiledActivity[];
+  /** Shouts on entering the state (mw-e11.12), or null. */
+  readonly shout: StepRunner | null;
 }
 
 /** The heightened baseline after standing down (tuning `postAlertS`, `postAlertAwarenessRate`). */
@@ -229,6 +231,10 @@ export function compileBehaviour(def: Frozen<BehaviourDef>): CompiledBehaviour {
         ...condition(where, t.when),
       })),
       activities: s.activities.map((a) => activity(where, a)),
+      shout:
+        s.shout === undefined
+          ? null
+          : compileStep({ do: 'shout', db: s.shout.db, cooldownS: s.shout.cooldownS }, num(where)),
     });
   }
   const combat = states.get('combat');

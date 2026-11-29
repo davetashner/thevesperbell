@@ -49,6 +49,7 @@ import {
   hasAttackToken,
   pickWeighted,
 } from './combat';
+import { AiAlarmRung, hasCalledOut, nearestAlarm } from './alarm';
 import { AiCuePlayed, AiTargetShared, RouteBlocked, type Brain } from './components';
 import { leashOf, withinLeash } from './leash';
 import { recall } from './memory';
@@ -85,6 +86,10 @@ type Compilers = {
 
 /** The `kind` of the noises `emit-noise` raises on `noiseEmitted` (mw-e09.22). */
 export const AI_NOISE_KIND = 'ai';
+
+/** The `kind` of the noises `shout` raises, and the tag friends listen for (mw-e11.12). */
+export const SHOUT_NOISE_KIND = 'shout';
+export const ALERT_NOISE_TAG = 'alert';
 
 /** Metres within which `follow-route` counts a waypoint as reached. */
 export const WAYPOINT_RADIUS = 0.25;
@@ -182,6 +187,10 @@ function targetPoint(v: AgentView, target: BehaviourTarget): Vec3 | undefined {
       return leashOf(v)?.post ?? v.creature?.origin.at;
     case 'nearest-waypoint':
       return activeRoute(v)?.route.waypoints[at(v.brain.stepData, 0)]?.at;
+    case 'alarm': {
+      const here = selfAt(v);
+      return here === undefined ? undefined : nearestAlarm(v.world, here)?.at;
+    }
   }
 }
 
@@ -583,6 +592,63 @@ const COMPILERS: Compilers = {
       return 'success';
     },
   }),
+
+  shout: (step, num) => {
+    const db = num(step.db);
+    const cooldown = num(step.cooldownS);
+    return {
+      primitive: 'shout',
+      update(v) {
+        const here = selfAt(v);
+        if (here === undefined) return 'failure';
+        const { brain } = v;
+        // Once per entry into a state, and not within the cooldown of the last call.
+        if (hasCalledOut(brain)) return 'success';
+        if (
+          brain.calledTick !== undefined &&
+          v.tick - brain.calledTick < ticks(cooldown(v), v.hz)
+        ) {
+          // Held to silence by the cooldown: it counts as called (so it does not retry at once),
+          // and a creature flapping between states stays quiet for as long as it flaps.
+          brain.calledTick = v.tick;
+          return 'success';
+        }
+        brain.calledTick = v.tick;
+        emitNoise(v.world, {
+          position: here,
+          loudness: db(v),
+          kind: SHOUT_NOISE_KIND,
+          entity: v.entity,
+          source: v.entity,
+          tags: [ALERT_NOISE_TAG, 'voice'],
+        });
+        return 'success';
+      },
+    };
+  },
+
+  'ring-alarm': (step, num) => {
+    const within = num(step.within);
+    return {
+      primitive: 'ring-alarm',
+      update(v) {
+        const here = selfAt(v);
+        if (here === undefined) return 'failure';
+        if (hasCalledOut(v.brain)) return 'success';
+        const alarm = nearestAlarm(v.world, here);
+        if (alarm === undefined || alarm.distance > within(v)) return 'failure';
+        if (!alarm.alarm.working) return 'failure';
+        v.brain.calledTick = v.tick;
+        v.world.events.emit(AiAlarmRung, {
+          tick: v.tick,
+          entity: v.entity,
+          device: alarm.device,
+          lkp: v.brain.blackboard.lkp,
+        });
+        return 'success';
+      },
+    };
+  },
 
   'forget-stimulus': () => ({
     primitive: 'forget-stimulus',

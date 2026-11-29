@@ -126,13 +126,21 @@ function timeoutClock(view: AgentView, state: CompiledState): number {
   return view.tick - since;
 }
 
-function enter(view: AgentView, from: CompiledState, to: AlertState, cause: string): void {
+function enter(
+  view: AgentView,
+  behaviour: CompiledBehaviour,
+  from: CompiledState,
+  to: AlertState,
+  cause: string,
+): void {
   const brain = view.brain;
   if (to === 'unaware' && from.postAlert !== null) {
     const until = view.tick + ticks(from.postAlert.seconds(view), view.hz);
     brain.postAlertUntil = Math.max(brain.postAlertUntil, until);
     brain.postAlertRate = from.postAlert.rate(view);
   }
+  // Roused by an ally's call (a shout, a signal, an alarm), it does not call again: it was made.
+  if (cause.startsWith('event:ally-')) brain.calledTick = view.tick;
   brain.state = to;
   brain.enteredTick = view.tick;
   brain.activity = null;
@@ -147,6 +155,8 @@ function enter(view: AgentView, from: CompiledState, to: AlertState, cause: stri
     to,
     cause,
   });
+  // A state that shouts on entry does it now, not at the next think (mw-e11.12).
+  got(behaviour.states, to).shout?.update(view);
 }
 
 /** Phase 1 for one agent (see the file header). */
@@ -179,7 +189,7 @@ function think(view: AgentView, behaviour: CompiledBehaviour): void {
   }
   brain.ended = null;
   brain.events = [];
-  if (next !== null) enter(view, state, next, cause);
+  if (next !== null) enter(view, behaviour, state, next, cause);
   if (isStaggered(view.world, view.entity)) return;
 
   const current = brain.activity === null ? undefined : behaviour.activities.get(brain.activity);
@@ -223,7 +233,7 @@ function checkLeash(view: AgentView, behaviour: CompiledBehaviour): void {
   board.stimulus = null;
   board.awareness = brain.awareness.reduce((top, r) => Math.max(top, r.level), 0);
   board.lkp = { x: here.x, y: here.y, z: here.z };
-  enter(view, got(behaviour.states, 'combat'), 'searching', 'leash');
+  enter(view, behaviour, got(behaviour.states, 'combat'), 'searching', 'leash');
   brain.leashSearchUntil = view.tick + ticks(behaviour.leashSearch(view), view.hz);
 }
 
@@ -315,20 +325,19 @@ function aiSystem<TInput>(runtime: AiRuntime): System<TInput> {
         if (behaviour !== undefined) checkLeash(view, behaviour);
       });
       let budget = runtime.maxThinks;
-      // Owed thinks first (only a budget creates them), longest-waiting first, then agents due now.
-      if (budget !== Infinity) {
-        const owed: [EntityId, Brain][] = [];
-        brains.forEach((entity, brain) => {
-          if (brain.owed) owed.push([entity, brain]);
-        });
-        owed.sort(([ea, a], [eb, b]) => a.thoughtTick - b.thoughtTick || ea - eb);
-        for (const [entity, brain] of owed) {
-          const behaviour = budget === 0 ? undefined : focus(entity, brain);
-          if (behaviour === undefined) continue;
-          brain.owed = false;
-          budget--;
-          think(view, behaviour);
-        }
+      // Owed thinks first (a budget creates them, and `wakeAgent` does), longest-waiting first, then
+      // agents due now.
+      const owed: [EntityId, Brain][] = [];
+      brains.forEach((entity, brain) => {
+        if (brain.owed) owed.push([entity, brain]);
+      });
+      owed.sort(([ea, a], [eb, b]) => a.thoughtTick - b.thoughtTick || ea - eb);
+      for (const [entity, brain] of owed) {
+        const behaviour = budget === 0 ? undefined : focus(entity, brain);
+        if (behaviour === undefined) continue;
+        brain.owed = false;
+        budget--;
+        think(view, behaviour);
       }
       brains.forEach((entity, brain) => {
         const behaviour = focus(entity, brain);
@@ -493,6 +502,17 @@ export function writeBlackboard(
   }
   if (lkp !== undefined) board.lkp = copy(lkp);
   if (patch.targetVisible === true) board.targetSeenTick = world.tick;
+  return true;
+}
+
+/**
+ * Makes `entity` think on the next tick, whatever its think rate (an alarm that must be answered at
+ * once). Returns false without a brain.
+ */
+export function wakeAgent(world: World<never>, entity: EntityId): boolean {
+  const brain = getIf(world, entity, BrainComponent);
+  if (brain === undefined) return false;
+  brain.owed = true;
   return true;
 }
 

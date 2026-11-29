@@ -23,21 +23,26 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `states.<key>.transitions` | list of object | `[]` | Checked in order after the timeout; at most one is taken per think. |
 | `states.<key>.transitions[].to` | `"unaware"` \| `"suspicious"` \| `"investigating"` \| `"searching"` \| `"alerted"` \| `"combat"` | required | State it moves to (defined in this behaviour). |
 | `states.<key>.transitions[].when` | object | required | Transition condition. |
-| `states.<key>.transitions[].when.input` | string | required | An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, trait.<trait> or need.<need>. |
+| `states.<key>.transitions[].when.input` | string | required | An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, calledOut, alarmDistance, trait.<trait> or need.<need>. |
 | `states.<key>.transitions[].when.gte` | number or object | — | True when the input is at least this. |
 | `states.<key>.transitions[].when.gte.tuning` | string | required | Tuning key. |
 | `states.<key>.transitions[].when.lt` | number or object | — | True when the input is below this. |
 | `states.<key>.transitions[].when.lt.tuning` | string | required | Tuning key. |
-| `states.<key>.transitions[].when.event` | `"damaged-by-unseen"` \| `"ally-alarm"` \| `"contraband-witnessed"` | required | Queued external event. |
+| `states.<key>.transitions[].when.event` | `"damaged-by-unseen"` \| `"ally-alarm"` \| `"contraband-witnessed"` \| `"ally-shout"` \| `"ally-signal"` | required | Queued external event. |
 | `states.<key>.transitions[].when.done` | id | required | Activity of this state. |
 | `states.<key>.transitions[].when.failed` | id | required | Activity of this state. |
 | `states.<key>.activities` | list of id (at least 1) | required | Activities scored in this state, in tie order. |
+| `states.<key>.shout` | object | — | Shouts the moment it enters this state (the `shout` primitive, without waiting for a think or an activity: mw-e11.12), so a fight does not start a beat late. |
+| `states.<key>.shout.db` | number 0–140 or object | required | Loudness at the source, dB. |
+| `states.<key>.shout.db.tuning` | string | required | Tuning key. |
+| `states.<key>.shout.cooldownS` | number ≥ 0 or object | `10` | Seconds before it may shout again. |
+| `states.<key>.shout.cooldownS.tuning` | string | required | Tuning key. |
 | `activities` | map of id → object | required | Activities by id. |
 | `activities.<key>.weight` | number ≥ 0 | `1` | Score multiplier. |
 | `activities.<key>.interruptible` | boolean | `true` | false holds the activity until it ends or the state changes. |
 | `activities.<key>.retryAfterS` | number ≥ 0 | `2` | Seconds a failed activity is excluded from scoring. |
 | `activities.<key>.considerations` | list of object | `[]` | Input × curve factors; none = always its weight. |
-| `activities.<key>.considerations[].input` | string | required | An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, trait.<trait> or need.<need>. |
+| `activities.<key>.considerations[].input` | string | required | An input: awareness, hasStimulus, targetVisible, targetLostS, healthFraction, timeInState, offRoute, targetDistance, attackToken, targetUnreachableS, fromPost, calledOut, alarmDistance, trait.<trait> or need.<need>. |
 | `activities.<key>.considerations[].curve` | object | required | Response curve. |
 | `activities.<key>.considerations[].curve.kind` | `"linear"` | required |  |
 | `activities.<key>.considerations[].curve.slope` | number | required |  |
@@ -50,7 +55,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `activities.<key>.considerations[].curve.exponent` | integer 1–8 | required |  |
 | `activities.<key>.steps` | list of object (at least 1) | required | Primitives run in order. |
 | `activities.<key>.steps[].do` | `"move-to"` | required |  |
-| `activities.<key>.steps[].target` | `"stimulus"` \| `"target"` \| `"lkp"` \| `"nearest-waypoint"` \| `"origin"` \| `"post"` | required | Where to go. |
+| `activities.<key>.steps[].target` | `"stimulus"` \| `"target"` \| `"lkp"` \| `"nearest-waypoint"` \| `"origin"` \| `"post"` \| `"alarm"` | required | Where to go. |
 | `activities.<key>.steps[].within` | number > 0 or object | `0.5` | Arrives within this many metres. |
 | `activities.<key>.steps[].within.tuning` | string | required | Tuning key. |
 | `activities.<key>.steps[].gait` | `"sneak"` \| `"walk"` \| `"run"` | `"walk"` | Gait (its speed comes from the creature). |
@@ -58,7 +63,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `activities.<key>.steps[].dwellS` | number ≥ 0 or object | `0` | Seconds it stands at each waypoint that sets no dwell of its own. |
 | `activities.<key>.steps[].dwellS.tuning` | string | required | Tuning key. |
 | `activities.<key>.steps[].do` | `"look-at"` | required |  |
-| `activities.<key>.steps[].target` | `"stimulus"` \| `"target"` \| `"lkp"` \| `"nearest-waypoint"` \| `"origin"` \| `"post"` | required | What to face. |
+| `activities.<key>.steps[].target` | `"stimulus"` \| `"target"` \| `"lkp"` \| `"nearest-waypoint"` \| `"origin"` \| `"post"` \| `"alarm"` | required | What to face. |
 | `activities.<key>.steps[].seconds` | number ≥ 0 or object | required | How long it looks. |
 | `activities.<key>.steps[].seconds.tuning` | string | required | Tuning key. |
 | `activities.<key>.steps[].do` | `"look-around"` | required |  |
@@ -83,3 +88,8 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `activities.<key>.steps[].do` | `"guard"` | required |  |
 | `activities.<key>.steps[].seconds` | number ≥ 0 or object | required | How long it holds its shield up. |
 | `activities.<key>.steps[].do` | `"share-target"` | required |  |
+| `activities.<key>.steps[].do` | `"shout"` | required |  |
+| `activities.<key>.steps[].cooldownS` | number ≥ 0 or object | `10` | Seconds before it may shout again. |
+| `activities.<key>.steps[].cooldownS.tuning` | string | required | Tuning key. |
+| `activities.<key>.steps[].do` | `"ring-alarm"` | required |  |
+| `activities.<key>.steps[].within` | number > 0 or object | `1.5` | Metres from the device it can reach it. |

@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Enemies now call for help: a Forgotten skeleton or Bridge Watch guard that is startled shouts once, and allies who hear it (muffled by closed doors) or see it alert come to look; a Watch guard will run to a working alarm bell and ring it to rouse the guards around it, or shout instead if the bell is jammed or gone. Silence the first one, or break the bell. [mw-e11.12]
 - A Bridge Watch guard who sees you read forbidden magic now turns, walks over to within arm's reach and holds there to ask for the book, then goes back to his patrol; he never draws a weapon. [mw-e07.15]
 - Forbidden magic now carries a social cost: a Bridge Watch guard who sees you study a forbidden book or openly cast a forbidden-school spell thinks worse of you and may want the book, and a forbidden book such as The Bone Ledger whispers at night, from 22:00 to 04:00, while you carry it. [mw-e07.6]
 - Saving mid-fight now keeps your magic: mana, spell cooldowns, statuses, lingering fire and frost, and a summoned ally (same side, same time left) all come back when you load. A spell you were winding up or channelling is called off on load, and the mana it held is yours again. [mw-e06.18]

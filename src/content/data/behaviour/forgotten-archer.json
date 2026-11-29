@@ -1,14 +1,16 @@
 {
   "$schema": "../behaviour.schema.json",
   "id": "forgotten-archer",
-  "notes": "The Forgotten archer's fight (mw-ju8.19, ADR-0005): the Forgotten's habit-driven alert states (see behaviour forgotten) with its own Combat. It keeps its distance: at 4.5 m or more with the shot ready it draws and looses (the attack's own range and cooldown gate it), inside 6.5 m it backs away at a run (a circle to a 9 m ring, so it also sidesteps), and closed on within 1.8 m it shoves with the bow stave (melee fallback) before backing off again. Out of reach it rattles. The shot and the shove are not interruptible, so the draw is never walked out of.",
+  "notes": "The Forgotten archer's fight (mw-ju8.19, ADR-0005): the Forgotten's habit-driven alert states (see behaviour forgotten) with its own Combat. It keeps its distance: at 4.5 m or more with the shot ready it draws and looses (the attack's own range and cooldown gate it), inside 6.5 m it backs away at a run (a circle to a 9 m ring, so it also sidesteps), and closed on within 1.8 m it shoves with the bow stave (melee fallback) before backing off again. Out of reach it rattles. The shot and the shove are not interruptible, so the draw is never walked out of. Alert sharing (mw-e11.12): on entering Alerted or Combat it shouts once (a noise tagged alert, 10 s cooldown), and a friend's shout or a friend seen alerted makes it Suspicious, to go and look where it was.",
   "tuning": {
     "suspiciousTimeoutS": 12,
     "searchingTimeoutS": 20,
     "alertedTimeoutS": 15,
     "combatLostS": 6,
     "preferredRange": 9,
-    "leashSearchS": 2
+    "leashSearchS": 2,
+    "shoutDb": 70,
+    "shoutCooldownS": 10
   },
   "thinkHz": 10,
   "inertia": 0.1,
@@ -29,6 +31,18 @@
           "to": "alerted",
           "when": {
             "event": "damaged-by-unseen"
+          }
+        },
+        {
+          "to": "suspicious",
+          "when": {
+            "event": "ally-shout"
+          }
+        },
+        {
+          "to": "suspicious",
+          "when": {
+            "event": "ally-signal"
           }
         }
       ],
@@ -111,7 +125,15 @@
           }
         }
       ],
-      "activities": ["hunt"]
+      "activities": ["hunt"],
+      "shout": {
+        "db": {
+          "tuning": "shoutDb"
+        },
+        "cooldownS": {
+          "tuning": "shoutCooldownS"
+        }
+      }
     },
     "combat": {
       "transitions": [
@@ -125,7 +147,15 @@
           }
         }
       ],
-      "activities": ["shoot", "stab", "kite", "strafe", "rattle"]
+      "activities": ["shoot", "stab", "kite", "strafe", "rattle"],
+      "shout": {
+        "db": {
+          "tuning": "shoutDb"
+        },
+        "cooldownS": {
+          "tuning": "shoutCooldownS"
+        }
+      }
     }
   },
   "activities": {
