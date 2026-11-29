@@ -28,7 +28,7 @@ async function stamina(page: Page): Promise<number | undefined> {
 test('emptying the stamina bar starts the panting loop on the knight, with no console errors', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const problems: string[] = [];
   page.on('console', (msg) => {
     if (msg.type() !== 'error' && msg.type() !== 'warning') return;
@@ -57,14 +57,31 @@ test('emptying the stamina bar starts the panting loop on the knight, with no co
   await page.getByTestId('game-canvas').click();
   await expect.poll(async () => (await audio(page))?.state).toBe('running');
 
-  // Mash dodge (R), as a tired player does, until the bar is empty and the knight is out of breath.
-  const panting = async () =>
-    (await audio(page))?.cues.includes('sfx-knight-breath-heavy-loop') === true;
-  for (let i = 0; i < 100 && !(await panting()); i++) {
-    await page.keyboard.press('KeyR');
-    await page.waitForTimeout(100);
-  }
-  expect(await panting()).toBe(true);
+  // Mash dodge (R), as a tired player does, until the knight is out of breath. The press is sent on
+  // every drawn frame, so the next dodge is always buffered and they chain back to back however fast
+  // the runner draws (a fixed wall-clock rhythm lets regen keep up on a slow runner).
+  const panting = await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const started = performance.now();
+        const press = () => {
+          const app = document.querySelector<HTMLElement>('#app');
+          if (app?.dataset['audio']?.includes('sfx-knight-breath-heavy-loop') === true) {
+            resolve(true);
+            return;
+          }
+          if (performance.now() - started > 45_000) {
+            resolve(false);
+            return;
+          }
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r' }));
+          window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR', key: 'r' }));
+          requestAnimationFrame(press);
+        };
+        requestAnimationFrame(press);
+      }),
+  );
+  expect(panting).toBe(true);
   expect(await stamina(page)).toBeLessThan(20);
   expect((await audio(page))?.cues).toContain('sfx-knight-stamina-exhausted');
   expect(problems).toEqual([]);
