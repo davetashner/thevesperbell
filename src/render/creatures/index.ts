@@ -27,10 +27,10 @@ import {
   Color,
   Group,
   Mesh,
-  MeshStandardMaterial,
   SphereGeometry,
   type Object3D,
 } from 'three';
+import { StylizedMaterial } from '../materials/index.ts';
 import type { GreyboxRig, Rig } from '../animation/index';
 import { createKnightRig } from '../player/knight-model';
 import { loadForgottenMiner } from './forgotten-model';
@@ -91,13 +91,13 @@ export function createCreatureProxy({
   pivot.name = COLLAPSE_PIVOT;
   group.add(pivot);
   const length = Math.max(height - 2 * radius, 0);
-  const skin = new MeshStandardMaterial({ color: new Color(armed ? RUST : SLATE), roughness: 1 });
+  const skin = new StylizedMaterial({ color: new Color(armed ? RUST : SLATE), roughness: 1 });
   const body = new Mesh(new CapsuleGeometry(radius, length, 4, 12), skin);
   body.name = 'body';
   body.position.y = radius + length / 2;
   const visor = new Mesh(
     new BoxGeometry(radius * 1.2, Math.min(0.12, height * 0.15), radius * 0.5),
-    new MeshStandardMaterial({ color: new Color(VISOR), roughness: 0.6 }),
+    new StylizedMaterial({ color: new Color(VISOR), roughness: 0.6 }),
   );
   visor.position.set(0, Math.max(height - radius * 0.9, radius), radius * 0.8);
   const parts = [body, visor, ...(mesh === CAPSULE_BONES_MESH ? bones(radius, height) : [])];
@@ -182,7 +182,7 @@ export function createCreatureProxy({
 
 /** A skull, a spine and four ribs over a capsule of `radius` and `height`, facing +z. */
 function bones(radius: number, height: number): Mesh[] {
-  const bone = new MeshStandardMaterial({ color: new Color(BONE), roughness: 0.9 });
+  const bone = new StylizedMaterial({ color: new Color(BONE), roughness: 0.9 });
   const skull = new Mesh(new SphereGeometry(radius * 0.55, 10, 8), bone);
   skull.position.set(0, height - radius * 0.35, radius * 0.25);
   const spine = new Mesh(new BoxGeometry(radius * 0.18, height * 0.55, radius * 0.18), bone);
