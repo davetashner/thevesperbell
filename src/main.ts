@@ -1378,6 +1378,8 @@ function startRenderer(
       mix.update(performance.now());
     }, 50);
     const recentCues: string[] = [];
+    // How many cues have played in all: a reader of the last ten can tell how many are new (mw-e33.18).
+    let playedCues = 0;
     attachGameAudio({
       world,
       engine: audio,
@@ -1392,6 +1394,7 @@ function startRenderer(
       creatures: content.all('creature'),
       now: () => performance.now(),
       onPlay: (cue) => {
+        playedCues++;
         recentCues.push(cue);
         if (recentCues.length > 10) recentCues.shift();
       },
@@ -1408,7 +1411,7 @@ function startRenderer(
     let publishedAudio = '';
     const publishAudio = (): void => {
       const { state, voices } = audio.stats();
-      const json = JSON.stringify({ state, voices, cues: recentCues });
+      const json = JSON.stringify({ state, voices, cues: recentCues, played: playedCues });
       if (json !== publishedAudio) root.dataset['audio'] = publishedAudio = json;
     };
     const vfxMode = dev?.parseVfxParam(location.search);

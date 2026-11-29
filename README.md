@@ -172,6 +172,7 @@ Dying plays a death beat, then the death screen lets you reload a save or restar
 | `pnpm content:schemas`  | Regenerates `src/content/data/<type>.schema.json` for editor autocompletion |
 | `pnpm content:docs`     | Regenerates the field reference `docs/content/<type>-schema.md` for each content type |
 | `pnpm nav:bake [scene…]` | Bakes creature navmeshes into `src/content/data/navmesh/<scene>.json` (`nav:check` fails when one is stale) |
+| `pnpm play --script <file>` | Plays a scene from an input script and writes contact sheets, a GIF and a timeline (see [Agent playtest harness](#agent-playtest-harness)) |
 | `pnpm replay:record`    | Records a registered sim scenario into a golden replay in `tests/replays/` |
 | `pnpm replay:rebless`   | Re-records golden replays after an intended sim/content change (review the diff) |
 
@@ -240,6 +241,86 @@ tick, keyed by distance and tick number only, `FieldLod` in `src/sim/field/diffu
 Every run writes `test-results/perf-report.json` and prints a per-budget table. `perf-baseline`
 (`/?scene=perf-baseline`) is the stress scene: 64 crates kept tumbling by force blasts at its
 `perf-agitator` markers, eight lamps and moonlight, fixed camera.
+
+## Agent playtest harness
+
+`pnpm play` plays a scene in the production build from a timed input script and writes a folder to
+review. It exists so that an agent (or anyone) can see what a change looks like before it merges.
+
+```bash
+pnpm play --script scripts/play/examples/combat-exhaust.json   # knight rolls until out of stamina
+pnpm play --script scripts/play/examples/stealth-alert.json    # a guard hears, then sees, the knight
+pnpm play --script my.json --scene testbed --out /tmp/run      # --scene overrides the script's scene
+pnpm play --script my.json --no-build                          # serve the dist/ that is there
+pnpm play --script my.json --url http://127.0.0.1:4173         # a build that is already being served
+```
+
+Output goes to `play-output/<scene>-<script>/` (gitignored) unless `--out` says otherwise:
+
+| File | What it is |
+| --- | --- |
+| `sheet-01.png`, … | **Contact sheets**, the main output: the sampled frames in a grid, read left to right. Each tile's label has the frame number, the sim time, the tick and the probe values the script asks for. |
+| `run.gif` | The same frames as an animation, for people and PR descriptions. |
+| `frames/0000.png`, … | Every sampled frame at full size, for a closer look at one tile. |
+| `timeline.json` | Per frame: the script's probes, the sound cues and captions since the previous frame, console errors and warnings, and frame times. |
+| `summary.md` | Scene, script, duration, error count, result, the files, and the events by frame. |
+
+The exit code is 0 for a clean run, 1 when a step failed or the console logged an error (the folder
+is still written, with the frames up to the failure), and 2 for a bad command line or script.
+
+**How it runs.** The harness owns the page's clock: sim time passes only when the script lets it, a
+few ticks per drawn frame, and the frame is held while a screenshot is taken. Frames are sampled
+every `sampleEveryTicks` sim ticks, so two runs of a script give the same frames whatever the
+machine's speed, and a run takes seconds, not the scene's real time. Sound cannot be captured, so
+the cues that played (`#app[data-audio]`) and the captions shown (captions are switched on) are
+listed instead.
+
+**The script** is JSON (`scripts/play/script.ts` has the schema; a bad script fails naming the step):
+
+```json
+{
+  "scene": "combat-sandbox",
+  "sampleEveryTicks": 10,
+  "probes": { "stamina": "player.combat.stamina" },
+  "sheet": { "label": ["stamina"], "crop": { "x": 0.2, "y": 0.3, "width": 0.6, "height": 0.6 } },
+  "steps": [
+    { "do": "press", "code": "F3" },
+    { "do": "repeat", "times": 20, "until": { "probe": "stamina", "op": "<=", "value": 0 },
+      "steps": [{ "do": "press", "code": "KeyR" }, { "do": "wait", "ticks": 4 }] },
+    { "do": "snapshot", "label": "empty" },
+    { "do": "click" },
+    { "do": "wait", "ticks": 90 }
+  ]
+}
+```
+
+| Step | Fields | Does |
+| --- | --- | --- |
+| `key` | `code`, `action` (`down`/`up`) | Holds or lets go of a key (`KeyW`, `Space`, `ShiftLeft`). |
+| `press` | `code`, `holdTicks` (2) | Key down, wait, key up. |
+| `mouse` | `button`, `action` | Holds or lets go of a mouse button. |
+| `click` | `button` (`left`), `holdTicks` (2) | Button down, wait, button up. |
+| `look` | `dx`, `dy` | Mouse look, in mouse counts (0.003 rad each; negative `dx` turns left). |
+| `wait` | `ticks` | Lets sim ticks pass (60 a second). |
+| `waitFor` | `until`, `timeoutTicks` | Waits until the condition holds; the run fails at the timeout. |
+| `snapshot` | `label` | Adds a labelled frame now. |
+| `console` | `command` | Runs a debug-console line (`tp station-6`); needs the console (`"query": "debug=1"`). |
+| `repeat` | `times`, `until`, `steps` | Repeats steps, stopping once `until` holds. |
+
+Header fields: `scene`, `query`, `description`, `viewport` (1280×720), `sampleEveryTicks` (12),
+`maxTicks` (3600), `takeControl` (clicks for pointer lock; true), `settings` (merged over the
+defaults), `probes`, and `sheet` (`columns` 3, `rows` 4, `tileWidth` 512, `label`, `crop`).
+
+A **probe** is a path into what the page publishes on `#app` for tests: `player.position.x`
+(`data-player`), `ai.agents.1.state`, `frameData.fighters.role=player.phase` (the array element whose
+`role` is `player`). `dom:<selector>@<attribute>` reads the page instead, for values that only the
+HUD shows. A condition is `{ "probe", "op", "value" }` with `==`, `!=`, `<`, `<=`, `>`, `>=`,
+`includes` or `exists`.
+
+Tips for a sheet that reads well: hide debug overlays first (F3 in the combat sandbox), crop to the
+subject, put the values that matter in `sheet.label`, and pick a sample interval that is not a
+multiple of the animation you are looking at (a 36-tick roll sampled every 12 ticks shows the same
+three poses).
 
 ## Combat sandbox
 
