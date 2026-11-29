@@ -136,6 +136,7 @@ with `?debug=1`. Handy commands:
 | `?allclasses` | Unlock every class on the class-select screen (builds with the debug console) |
 | `?debug=1` | Enable the debug console on a production build |
 | `?frames` / `?hitboxes` | Combat frame-data overlay / hit-volume wireframes |
+| `?markers` | Draw the start-point and arrival cones (level building) |
 | `?perf` | Frame-time probe |
 | **F2** (key) | Free-fly debug camera (WASD, Q/E down/up, Shift fast, drag to look) |
 

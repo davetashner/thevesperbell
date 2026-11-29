@@ -379,7 +379,7 @@ export interface GreyboxView {
 export interface GreyboxOptions {
   /**
    * Whether the start point and arrival markers (MARKER_CONE_TAGS) are drawn (mw-e01.22). They mark
-   * where a player appears for whoever builds the level, so only a debug page (`?debug=1`) shows
+   * where a player appears for whoever builds the level, so only a page that asks (`?markers`) shows
    * them; elsewhere the cone is built hidden, so the scene graph is the same either way.
    */
   readonly spawnMarkers?: boolean;

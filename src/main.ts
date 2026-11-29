@@ -1899,9 +1899,11 @@ function startRenderer(
     // The scene loader fills the world from content (mw-e00.21); static colliders go into the
     // sim's Rapier world, bound to stone piece entities, and movable props become physics objects
     // drawn from their sim pose (mw-e03.39).
-    // The start and arrival cones are a level-building aid: only ?debug=1 pages draw them (mw-e01.22).
+    // The start and arrival cones are a level-building aid: only ?markers pages draw them (mw-e01.22).
+    // Not tied to ?debug=1, which the e2e specs and playtest scripts use for the console, so their
+    // frames show what a player sees.
     const greybox = createGreyboxView(view.renderer, view.scene, {
-      spawnMarkers: new URLSearchParams(location.search).get('debug') === '1',
+      spawnMarkers: new URLSearchParams(location.search).has('markers'),
     });
     const scenes = new SceneLoader({
       world,
