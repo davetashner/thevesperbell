@@ -3,13 +3,15 @@ import { stubPointerLock } from './helpers/player';
 
 // mw-e09.13: barks in the production build (Chromium), ?scene=briar-glen-lane. The traveller starts
 // at the town end of the Miners' Bridge, a few metres from the Bridge Watch's post. The Watch lets a
-// traveller who goes openly be (mw-e09.25), so the traveller sneaks: crouched, backing toward the
-// post. A guard notices them within a few seconds of sim time and says so. The page reports the
-// barks the player heard on #app[data-barks], and the bark layer is in the HUD.
+// traveller who goes openly be (mw-e09.25), so the traveller sneaks: crouched, where they stand
+// (walking back from there crosses onto the bridge and swaps the area). A guard notices them within
+// a few seconds of sim time and says so. The page reports the barks the player heard on
+// #app[data-barks], and the bark layer is in the HUD.
 //
-// One short test, two held keys and no long wait on sim time (the first bark comes 1 to 6 sim
-// seconds in, by where the guards are looking when the keys go down; the headless game world gives
-// the same). The floating line itself runs out on the wall clock, so on a slow runner it may be gone by
+// One short test, one held key and no long wait on sim time (the first bark comes 2 to 3 sim
+// seconds in when the key goes down in the first second, 11 at worst, by where the guards are
+// looking; the headless game world gives the same). The floating line itself runs out on the wall
+// clock, so on a slow runner it may be gone by
 // the time it is looked for: the sticky `heard` count is what is asserted; the line's drawing is
 // covered by unit tests (src/ui/bark-text.test.ts, src/game/creatures/barks.test.ts).
 
@@ -43,7 +45,6 @@ test('a Bridge Watch guard who notices the traveller sneaking barks, and the pla
   await page.getByTestId('game-canvas').click();
   await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
   await page.keyboard.down('KeyC');
-  await page.keyboard.down('KeyS');
 
   await expect
     .poll(
@@ -54,7 +55,6 @@ test('a Bridge Watch guard who notices the traveller sneaking barks, and the pla
       { timeout: 90_000 },
     )
     .toBeGreaterThanOrEqual(1);
-  await page.keyboard.up('KeyS');
   await page.keyboard.up('KeyC');
 
   expect(problems).toEqual([]);
