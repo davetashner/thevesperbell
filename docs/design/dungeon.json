@@ -47,7 +47,7 @@
       "tier": "critical",
       "intensity": "heavy",
       "role": "combat",
-      "note": "Newer silver workings: Hollow patrols, mimics in the ore carts, loom-silk webs creeping in from the breach side."
+      "note": "Newer silver workings: Forgotten dead miners still at work, mimics in the ore carts, loom-silk webs creeping in from the breach side."
     },
     {
       "id": "vane-sealed-gallery",
@@ -567,7 +567,7 @@
     {
       "area": "silver-galleries",
       "intensity": "heavy",
-      "note": "Hollow patrols and mimics."
+      "note": "Forgotten miners and mimics."
     },
     {
       "area": "vane-sealed-gallery",

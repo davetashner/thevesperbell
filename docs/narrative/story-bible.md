@@ -191,7 +191,8 @@ the empire's new one.
 **Harrow Vane**, grandson of the man who struck the silver, has been dreaming of the vein running rich below
 the Line — dreams the abbot has been gently sending. He dug below the Bell
 Line and broke into the Knot's outer ring. He found Hornfolk horn-coins and carvings, sold them quietly
-to a buyer in the city, and sealed the lower mine "for safety." The relics go downriver packed among the dressed blocks of
+to a buyer in the city, and sealed the lower mine "for safety." To bring them up unseen he sank the winch shaft past the
+Bell Line to a haulage landing in his own gallery, and chained it from inside. The relics go downriver packed among the dressed blocks of
 ordinary stone barges, sit in Vane's bay of the **bonded warehouse** in Wendmouth under a customs seal that no one
 opens, and sail on the merchantman **Gilded Tern** to "Mr. S—." Vane is also deeply in debt to Wendmouth's
 merchant factors, who have fronted him credit against silver he has promised the mint and cannot reach. The breach cut the Knot's sentence. The
@@ -291,7 +292,7 @@ empty hut; the millpond and the drowned lane; the priory road.
 signal mirror on the roof; a collapsed supply tunnel into the upper Deepworks.
 
 **The Deepworks (stone and silver mine)** — the boarded main gate with the Bell Line rule carved above it;
-the winch house; the old glenstone galleries (square pillared halls, half-cut blocks still in the walls);
+the winch house, with a keeper's lamp in the window that faces the mine road; the old glenstone galleries (square pillared halls, half-cut blocks still in the walls);
 the silver galleries; Vane's sealed lower gallery; the breach; the Rootcellar goblin camp in the old cutting
 hall.
 

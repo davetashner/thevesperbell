@@ -4,7 +4,7 @@
 
 It is data first: [`dungeon.json`](dungeon.json) holds the areas, routes, puzzles, pacing, respawn rules and ending tables below, and `src/content/dungeon.test.ts` proves them against [`connectivity.json`](../../src/content/data/world/connectivity.json) (the area graph), the puzzle and fact registries, the class files and the [route matrix](route-matrix.md). Canon is the [story bible](../narrative/story-bible.md) (§3.5 places, §4.1 beats, §4.2 the Warden, §4.4 endings, §4.5 failure). Anything the bible does not say is a **PROPOSAL** and is listed under "Open questions for the owner".
 
-Area ids are connectivity node ids. The class routes named below are the route matrix's, several of which are still `proposal` there and share its owner review.
+The mine's interior is refined by [`deepworks.md`](deepworks.md) (ADR-0009, epic mw-e42): one rest lamp in the winch house and three shortcuts that return to it. Area ids are connectivity node ids. The class routes named below are the route matrix's, several of which are still `proposal` there and share its owner review.
 
 ## Area graph
 
@@ -98,7 +98,7 @@ The Knot has two land entries from outside and one from the priory: the **breach
 | `winch-house` | Deepworks | critical | quiet | interior | First interior; the winch cage and the Bell Line rule. |
 | `old-galleries` | Deepworks | critical | heavy | combat | Pillared halls; goblin patrols and Tallow Ooze. |
 | `rootcellar-camp` | Deepworks | critical | quiet | social | Goblin camp; parley by default. |
-| `silver-galleries` | Deepworks | critical | heavy | combat | Silver workings; Hollow patrols and mimics. |
+| `silver-galleries` | Deepworks | critical | heavy | combat | Silver workings; Forgotten miners and mimics. |
 | `vane-sealed-gallery` | Deepworks | critical | quiet | lore | Ledger, horn-ring, the breach. |
 | `breach` | Deepworks | critical | light | transition | The hole into the Knot. |
 | `lower-deepworks` | Deepworks | optional | light | puzzle | Flooded gallery; Frozen Channel. |
@@ -214,7 +214,7 @@ Rule (AC-4): between any two **heavy** (combat-heavy) areas on the critical path
 | 2 | `winch-house` | quiet | Breathing room; mechanisms, the Bell Line rule. |
 | 3 | `old-galleries` | heavy | First real fight: goblin patrols and Tallow Ooze. |
 | 4 | `rootcellar-camp` | quiet | Parley by default; the goblins' account of the Big One. |
-| 5 | `silver-galleries` | heavy | Hollow patrols and mimics. |
+| 5 | `silver-galleries` | heavy | Forgotten miners and mimics. |
 | 6 | `vane-sealed-gallery` | quiet | Ledger and horn-ring; the Knot's dread builds. |
 | 7 | `breach` | light | The threshold; first sight of the Knot. |
 | 8 | `knot-outer-ring` | heavy | First Forgotten and loom spiders; the Scales gate. |
@@ -316,6 +316,6 @@ Decides (`match` any): `abbot.fate` = joined, or `bell.rung` = false. Modifies: 
 3. **What does the Sunbeam puzzle give?** The bible places no puzzle in the crypt stair. The proposal makes it optional, lore only, with the crypt sealed from this side whatever the player does (`crypt-stair-crypt` follows `world.priory-crypt.unsealed`). If the owner wants Sunbeam to open the crypt from the priory side, the edge's unlock changes to `sunbeam-hall.solved`; that contradicts bible §4.1 beat 9 ("the crypt door is sealed from the other side").
 4. **Is there a priory gate?** The bible names the priory road and the nave, nothing between. The proposal adds `priory-gate` (mw-e26.5 says "priory road gate") with `priory-road-gate` and `priory-gate-nave`.
 5. **Where does the ridge path from Mooring's Watch leave the watch?** The edge `moorings-priory-ridge` exists (mw-e25.25), the bible gives no start (also in `world-map.md`).
-6. **Where do deaths in the Deepworks and the priory wake the player?** Only the Knot and the Briarwood are canon (§4.5). The proposal wakes Deepworks deaths at the goblin camp (or the last save with hostile goblins) and priory deaths at the Sleeping Ox.
-7. **Frozen Channel's reward.** The bible gives the puzzle no home; it is placed in the flooded lower Deepworks guarding a cache; what the cache holds is open.
+6. **Where do deaths in the Deepworks and the priory wake the player?** *Deepworks answered 2026-11-29 (ADR-0009): at the lit winch-house lamp, or before Kettleback when goblins brought you down; the table above changes with mw-e42.2. The priory is still open.* Only the Knot and the Briarwood are canon (§4.5). The proposal wakes Deepworks deaths at the goblin camp (or the last save with hostile goblins) and priory deaths at the Sleeping Ox.
+7. **Frozen Channel's reward.** *Answered 2026-11-29 (ADR-0009): solving it drains the Weeping Adit into a walkable route (mw-e42.13).* The bible gives the puzzle no home; it is placed in the flooded lower Deepworks guarding a cache; what the cache holds is open.
 8. **Alias of the breach fact.** The registry has `knot.breach-sealed`; the brief and bible text say "breach sealed". If the main quest renames it, the endings table follows.
