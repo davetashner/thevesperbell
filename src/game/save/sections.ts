@@ -5,6 +5,7 @@
 // (mw-e12.14), world facts and level deltas (mw-e27.4), then merchants (mw-e20.4), the game clock's schedule (mw-e27.12), the contest runner (mw-opf6) and magic (mw-e06.18).
 
 import {
+  AlarmDeviceComponent,
   CapabilitiesComponent,
   InsightsComponent,
   DispositionComponent,
@@ -40,7 +41,8 @@ import { worldFactsSaveSection } from './world-facts';
  * mw-e01.5), or whose puzzles have not left dormant yet (mw-e15.3: the puzzle record is only made
  * when a puzzle is first touched), or whose critical puzzle objects are not marked yet (mw-e15.7), or where no creature's disposition
  * toward the player has changed yet (mw-e12.9: the record is made on its first change), or no
- * water vessel has been made yet (mw-e08.27: `makeWaterVessel` registers the component on first use).
+ * water vessel has been made yet (mw-e08.27: `makeWaterVessel` registers the component on first use),
+ * or no alarm device has been made yet (mw-e11.29: `addAlarm` registers `ai.alarm` on first use).
  */
 export const ON_DEMAND_COMPONENTS = Object.freeze([
   PlayerClassComponent,
@@ -54,6 +56,7 @@ export const ON_DEMAND_COMPONENTS = Object.freeze([
   DispositionComponent,
   InsightsComponent,
   WaterVesselComponent,
+  AlarmDeviceComponent,
 ]);
 
 /** What the game's sections need from the running build. */
