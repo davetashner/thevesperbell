@@ -120,7 +120,7 @@ describe('play script validation', () => {
   it('the example scripts are valid and name their scene', () => {
     const dir = join(import.meta.dirname, 'examples');
     const files = readdirSync(dir).filter((file) => file.endsWith('.json'));
-    expect(files).toEqual(['combat-exhaust.json', 'stealth-alert.json']);
+    expect(files).toEqual(['barred-door.json', 'combat-exhaust.json', 'stealth-alert.json']);
     for (const file of files) {
       const parsed = parsePlayScript(JSON.parse(readFileSync(join(dir, file), 'utf8')));
       expect(parsed, file).toMatchObject({ ok: true });
