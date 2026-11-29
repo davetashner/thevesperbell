@@ -375,8 +375,23 @@ export interface GreyboxView {
   dispose(): void;
 }
 
+/** What the greybox view draws beyond the level itself. */
+export interface GreyboxOptions {
+  /**
+   * Whether the start point and arrival markers (MARKER_CONE_TAGS) are drawn (mw-e01.22). They mark
+   * where a player appears for whoever builds the level, so only a debug page (`?debug=1`) shows
+   * them; elsewhere the cone is built hidden, so the scene graph is the same either way.
+   */
+  readonly spawnMarkers?: boolean;
+}
+
 /** Sets up greybox lighting in `scene` and returns the builders for scene objects. */
-export function createGreyboxView(renderer: WebGLRenderer, scene: Scene): GreyboxView {
+export function createGreyboxView(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  options: GreyboxOptions = {},
+): GreyboxView {
+  const spawnMarkers = options.spawnMarkers ?? false;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   scene.background = new Color(BACKGROUND);
@@ -744,13 +759,15 @@ export function createGreyboxView(renderer: WebGLRenderer, scene: Scene): Greybo
         );
       } else if (spawn.prop === undefined && MARKER_CONE_TAGS.some((t) => spawn.tags.includes(t))) {
         // An arrival or the start point: a flat cone lying down, pointing the way the spawn faces
-        // (+z at yaw 0). It stands on the ground, so it cannot mislead.
+        // (+z at yaw 0). It stands on the ground, so it cannot mislead. A level-building aid: hidden
+        // unless the page asked for spawn markers (mw-e01.22).
         mesh = new Mesh(
           new ConeGeometry(0.3, 0.8, 12),
           new StylizedMaterial({ color: new Color(MARKER_COLOUR), roughness: 0.6 }),
         );
         mesh.rotation.x = Math.PI / 2;
         mesh.position.y = 0.3;
+        mesh.visible = spawnMarkers;
       } else if (spawn.prop === undefined) {
         // Any other marker (a banner, a path, a bridge end): a small flat disc, so it does not
         // read as a thing in the world (mw-ju8.42).

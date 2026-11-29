@@ -1,0 +1,20 @@
+{
+  "description": "The first frames of a scene as a player sees them (mw-e01.22): no debug flag and no click to take control, so nothing the harness does changes the view. The knight should be whole on frame 0 and no start-point cone at its feet.",
+  "scene": "combat-sandbox",
+  "takeControl": false,
+  "sampleEveryTicks": 2,
+  "sheet": {
+    "crop": {
+      "x": 0.2,
+      "y": 0.3,
+      "width": 0.6,
+      "height": 0.6
+    }
+  },
+  "steps": [
+    {
+      "do": "wait",
+      "ticks": 22
+    }
+  ]
+}
