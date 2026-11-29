@@ -250,6 +250,7 @@ review. It exists so that an agent (or anyone) can see what a change looks like 
 ```bash
 pnpm play --script scripts/play/examples/combat-exhaust.json   # knight rolls until out of stamina
 pnpm play --script scripts/play/examples/stealth-alert.json    # a guard hears, then sees, the knight
+pnpm play --script scripts/play/examples/first-frame.json      # a scene's first frames, no debug flag or click
 pnpm play --script my.json --scene testbed --out /tmp/run      # --scene overrides the script's scene
 pnpm play --script my.json --no-build                          # serve the dist/ that is there
 pnpm play --script my.json --url http://127.0.0.1:4173         # a build that is already being served

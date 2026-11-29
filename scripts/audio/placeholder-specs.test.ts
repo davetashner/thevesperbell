@@ -112,10 +112,11 @@ describe('placeholder set (mw-e28.2)', () => {
     }
   });
 
-  it('loops are the two -loop ids, rendered at full length', () => {
+  it('loops are the three -loop ids, rendered at full length', () => {
     const loops = specs.filter((s) => s.loop === true);
     expect(loops.map((s) => s.id)).toEqual([
       'sfx-bow-draw-creak-loop',
+      'sfx-knight-breath-heavy-loop',
       'sfx-ui-low-health-heartbeat-loop',
     ]);
     for (const spec of loops) expect(spec.recipe.loop).toBe(true);

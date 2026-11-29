@@ -450,15 +450,6 @@
     "placeholder": true
   },
   {
-    "id": "sfx-combat-exhausted",
-    "variants": [
-      "sfx-combat-exhausted-01"
-    ],
-    "bus": "combat",
-    "spatial": true,
-    "placeholder": true
-  },
-  {
     "id": "sfx-combat-glance",
     "variants": [
       "sfx-combat-glance-01",
@@ -898,6 +889,16 @@
     ],
     "bus": "combat",
     "spatial": true,
+    "placeholder": true
+  },
+  {
+    "id": "sfx-knight-breath-heavy-loop",
+    "variants": [
+      "sfx-knight-breath-heavy-loop-01"
+    ],
+    "bus": "combat",
+    "spatial": true,
+    "loop": true,
     "placeholder": true
   },
   {
