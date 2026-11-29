@@ -2,7 +2,7 @@
 // per-creature cooldown and the hearing-range rule. The guard and its table are written tersely in
 // the test (sim tests may not load content).
 
-import type { BarkTableEntry, BehaviourDef, Frozen } from '@content/index';
+import type { AlertState, BarkTableEntry, BehaviourDef, Frozen } from '@content/index';
 import { describe, expect, it } from 'vitest';
 import type { EntityId } from '../core/component';
 import { World } from '../core/world';
@@ -142,7 +142,9 @@ function heardBark(seed: number): Bark {
   t.run(2);
   expect(t.changes.map((c) => `${c.from}>${c.to}`)).toEqual(['unaware>suspicious']);
   expect(t.barks).toHaveLength(1);
-  return t.barks[0] as Bark;
+  const [bark] = t.barks;
+  if (bark === undefined) throw new Error('no bark');
+  return bark;
 }
 
 describe('bark selection (mw-e09.13)', () => {
@@ -307,5 +309,19 @@ describe('bark selection (mw-e09.13)', () => {
     expect(alertShift('searching', 'unaware')).toBe('relaxed');
     expect(alertShift('suspicious', 'unaware')).toBe('relaxed');
     expect(alertShift('alerted', 'alerted')).toBe('relaxed');
+    // Calmest first, as content's ALERT_STATES: each next state is an escalation.
+    const order: AlertState[] = [
+      'unaware',
+      'suspicious',
+      'investigating',
+      'searching',
+      'alerted',
+      'combat',
+    ];
+    for (let i = 1; i < order.length; i++) {
+      const [calmer, sharper] = [order[i - 1], order[i]];
+      if (calmer === undefined || sharper === undefined) throw new Error('no state');
+      expect(alertShift(calmer, sharper)).toBe('escalated');
+    }
   });
 });

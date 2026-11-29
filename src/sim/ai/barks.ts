@@ -22,7 +22,7 @@
 //   gets it. The sim speaks the bark whoever is near (its draws never depend on a listener); the
 //   game drops barks the player is out of range of.
 
-import { ALERT_STATES, type AlertState, type BarkCause, type BarkTableEntry } from '@content/index';
+import type { AlertState, BarkCause, BarkTableEntry } from '@content/index';
 import type { EntityId } from '../core/component';
 import { defineEvent } from '../core/events';
 import type { World } from '../core/world';
@@ -30,7 +30,7 @@ import type { Weighted } from '../rng';
 import type { Vec3 } from '../stimulus/shapes';
 import { topRecord } from './awareness';
 import { AlertStateChanged, BrainComponent, type AlertStateChange, type Brain } from './components';
-import { getIf } from './util';
+import { getIf, got } from './util';
 
 /** The world RNG stream bark lines are picked on. */
 export const BARK_RNG_STREAM = 'ai.barks';
@@ -57,33 +57,46 @@ export interface Bark {
 export const BarkSpoken = defineEvent<Bark>('aiBarkSpoken');
 
 /** Machine causes that are a bark cause as they stand, or by a fixed name. */
-const FIXED_CAUSES: Readonly<Record<string, BarkCause>> = {
-  timeout: 'timeout',
-  leash: 'leash',
-  'event:damaged-by-unseen': 'struck',
-  'event:ally-alarm': 'warned',
-  'event:contraband-witnessed': 'witnessed',
-  'input:targetLostS': 'lost',
-  'input:targetUnreachableS': 'lost',
-};
+const FIXED_CAUSES: ReadonlyMap<string, BarkCause> = new Map([
+  ['timeout', 'timeout'],
+  ['leash', 'leash'],
+  ['event:damaged-by-unseen', 'struck'],
+  ['event:ally-alarm', 'warned'],
+  ['event:contraband-witnessed', 'witnessed'],
+  ['input:targetLostS', 'lost'],
+  ['input:targetUnreachableS', 'lost'],
+]);
 
-const SENSE_CAUSES: Readonly<Record<string, BarkCause>> = { sight: 'saw', hearing: 'heard' };
+const SENSE_CAUSES: ReadonlyMap<string, BarkCause> = new Map([
+  ['sight', 'saw'],
+  ['hearing', 'heard'],
+]);
 
 /** The bark cause of an alert change with machine cause `cause`, for the agent with `brain`. */
 export function barkCause(cause: string, brain: Readonly<Brain>): BarkCause {
-  if (Object.hasOwn(FIXED_CAUSES, cause)) return FIXED_CAUSES[cause] as BarkCause;
+  const fixed = FIXED_CAUSES.get(cause);
+  if (fixed !== undefined) return fixed;
   if (cause.startsWith('done:')) return 'done';
   if (cause.startsWith('failed:')) return 'failed';
   if (brain.blackboard.targetVisible) return 'saw';
-  const sense = topRecord(brain.awareness)?.cause.sense ?? '';
-  return Object.hasOwn(SENSE_CAUSES, sense) ? (SENSE_CAUSES[sense] as BarkCause) : 'sensed';
+  return SENSE_CAUSES.get(topRecord(brain.awareness)?.cause.sense ?? '') ?? 'sensed';
 }
 
 /** Which way an alert change moved: up, down having lost its quarry, or just down. */
 export type AlertShift = 'escalated' | 'lost' | 'relaxed';
 
-const rank = (state: AlertState): number => ALERT_STATES.indexOf(state);
-const ALERTED_RANK = rank('alerted');
+/** The alert states, calmest first (content's ALERT_STATES order; the sim imports content as types only). */
+const ALERT_RANK: Readonly<Record<AlertState, number>> = {
+  unaware: 0,
+  suspicious: 1,
+  investigating: 2,
+  searching: 3,
+  alerted: 4,
+  combat: 5,
+};
+
+const rank = (state: AlertState): number => ALERT_RANK[state];
+const ALERTED_RANK = ALERT_RANK.alerted;
 
 /**
  * Which way a change from `from` to `to` moved (the stealth stingers key on it): `escalated` to a
@@ -175,8 +188,7 @@ export function selectBark(
   const cooldown = Math.round(table.cooldownS * world.clock.hz);
   const cooling = last !== undefined && change.tick - last < cooldown;
   if (cooling && !table.urgent.has(change.to)) return undefined;
-  const lines = table.lines.get(key) as readonly Weighted<BarkLine>[];
-  const { line, text } = world.random(BARK_RNG_STREAM).weighted(lines);
+  const { line, text } = world.random(BARK_RNG_STREAM).weighted(got(table.lines, key));
   brain.barkedTick = change.tick;
   return {
     tick: change.tick,
