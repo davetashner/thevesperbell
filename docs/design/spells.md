@@ -77,9 +77,12 @@ A short teleport (`mw-e06.12`, CONSTITUTION: "teleport several meters"): the `di
 |---|---|---|
 | Mana | 20 | A fifth of a sorcerer's pool: a route-opener, not a spammable dodge |
 | Cast time / cooldown | 0.3 s / 4 s | Quick to cast, slow to repeat; balance is mana, cast time and cooldown only |
-| Range | 6 m, line of sight | Clears a 2.5 m gap with room to spare; `mw-e08.12` may raise it to its 8 m |
+| Range | 8 m, line of sight | Clears a 2.5 m gap with room to spare and reaches a ledge 7 m away and 3 m up (`mw-e08.12`) |
 | Placement | Capsule swept 0.5 m above the feet, fits back from the wall in 0.25 m steps, floor within 1 m | Never inside geometry; knee-high clutter (a plank bridge) is flown over |
 | No floor within 1 m | Arrives at the point and falls | Failure creates stories (`mw-e06.12` AC-4) |
+| Restraints | Any `restraint`-tagged status (rooted…) on the caster ends when Blink lands | Stepping out of a hold is the point (`mw-e08.12` AC-4); no per-status exceptions |
+| Seen | A guard that watched the caster leave remembers the origin as the last-known position | Nothing in Blink tells the AI where the destination is; only perception does (`mw-e08.12` AC-5) |
+| Cues | `vfx-spell-blink-depart` / `sfx-spell-blink-depart` placeholders | The spell entry holds one cue each; an arrival cue is the asset beads' to add |
 | Refused | `no-line-of-sight`, `no-space`, `out-of-reach` | A refusal is a gate failure: nothing is spent |
 | Noise / light | 25 dB at each end, a small flash at the arrival | Stealth hears and sees a Blink |
 

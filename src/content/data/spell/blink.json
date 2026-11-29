@@ -8,9 +8,9 @@
   "cost": { "mana": 20 },
   "castTime": 0.3,
   "cooldown": 4,
-  "delivery": { "kind": "summonPoint", "range": 6, "lineOfSight": true },
+  "delivery": { "kind": "summonPoint", "range": 8, "lineOfSight": true },
   "effects": [
-    { "op": "displace", "mode": "teleport", "distance": 6, "lineOfSight": true },
+    { "op": "displace", "mode": "teleport", "distance": 8, "lineOfSight": true },
     { "op": "light", "intensity": 30, "radius": 3, "duration": 0, "attach": "point" },
     { "op": "noise", "phase": "release", "loudness": 25 },
     { "op": "noise", "phase": "impact", "loudness": 25 }

@@ -10,6 +10,7 @@ under Unreleased, or carries the `no-changelog` label if nothing visible changes
 check enforces this).
 
 ## [Unreleased]
+- Blink now reaches 8 m (a ledge 7 m away and 3 m up) and steps you out of any hold: rooting and other restraints end when you land. [mw-e08.12]
 - New forbidden spell, Animate Bones: with remains within 6 m, a skeleton rises to fight for you for 45 seconds, then crumbles back into remains you can raise again. No remains, no servant, and a lawful witness who sees you cast it will not forget it. Taught by the forbidden tome Animate Bones. [mw-e08.21]
 - Wellspring, a new conjuration spell: conjure a burst of water where you aim, within 12 m. It soaks everything within 3 m and puts out burning things, leaves a puddle that keeps soaking for 15 s (wet things conduct lightning), fills basins and scale pans, and falls to the floor if aimed at the air; a botched conjuration now gives a stray splash, a soaking or a burst pipe, and the tome "Wellspring: A Cup That Does Not Empty" teaches it. [mw-e08.6]
 - A Bridge Watch guard who sees you read forbidden magic now turns, walks over to within arm's reach and holds there to ask for the book, then goes back to his patrol; he never draws a weapon. [mw-e07.15]

@@ -29,6 +29,7 @@ import type { EntityId } from '../core/component';
 import type { World } from '../core/world';
 import { hypot } from '../math';
 import type { SightWorld } from '../sight/sight-world';
+import { dispelStatuses } from './statuses';
 import { PlacementComponent, placementOf } from '../stimulus/placement';
 import type { Vec3 } from '../stimulus/shapes';
 import type { CastGate, SpellPipeline } from './pipeline';
@@ -340,6 +341,11 @@ export function installSpellDisplace(
       return undefined;
     }
     const falling = planned.moves.some((m) => m.falling);
+    // Stepping out of a restraint (rooted, grappled…) frees the caster: any `restraint` status ends.
+    const freed =
+      ctx.statuses !== undefined
+        ? dispelStatuses(world, ctx.statuses, ctx.caster, 'restraint').length
+        : 0;
     for (const m of planned.moves) {
       move(m.entity, m.to, m.radius);
       world.events.emit(Displaced, {
@@ -352,7 +358,7 @@ export function installSpellDisplace(
         falling: m.falling,
       });
     }
-    return { mode: op.mode, falling };
+    return { mode: op.mode, falling, freed };
   });
 
   pipeline.deliveries.register(
