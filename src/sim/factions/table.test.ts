@@ -130,6 +130,7 @@ describe('faction table', () => {
         towardMembers: 'ally',
         towardOthers: 'neutral',
         dispositionSpread: 0,
+        lawful: false,
         relations: [
           { faction: { type: 'faction', id: 'sheep' } as never, stance: 'prey', mutual: true },
         ],

@@ -63,6 +63,11 @@
         "predator"
       ]
     },
+    "lawful": {
+      "default": false,
+      "description": "Members enforce the Lantern Court’s law (mw-e07.6): one that sees the player read a forbidden book or openly cast a forbidden-school spell reacts (disposition drop, alert, confiscation attempt).",
+      "type": "boolean"
+    },
     "dispositionSpread": {
       "default": 0,
       "description": "Fraction of a change in one member’s disposition toward the player that the other members take too (mw-e22.4): 0.5 turns -20 into -10 for each. 0 = members judge the player alone.",

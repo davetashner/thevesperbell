@@ -10,6 +10,7 @@ export * from './hotbar';
 export * from './insights';
 export * from './events';
 export * from './force';
+export * from './legality';
 export * from './learning';
 export * from './learn-command';
 export * from './mana';

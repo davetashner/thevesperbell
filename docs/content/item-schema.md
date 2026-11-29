@@ -253,6 +253,12 @@ An entry is exactly one of the objects below: the fields above, plus those of it
 | `book.rarity` | `"common"` \| `"uncommon"` \| `"rare"` \| `"unique"` | required | How scarce it is; unique exactly when flags.unique. |
 | `book.coverArtId` | string | — | Cover art asset id; absent = "ui-book-cover-<item id>", the only value allowed. |
 | `book.cursedWhispers` | boolean | `false` | Whispers from the pages while it is carried or read. |
+| `book.whispers` | object | — | Whisper side effect (mw-e07.6): while the player carries the book, a quiet noise at the player every intervalSeconds between fromHour and toHour. A dropped or stashed book is silent. |
+| `book.whispers.fromHour` | integer 0–23 | required | Game hour the whispers start (0-23). |
+| `book.whispers.toHour` | integer 0–23 | required | Game hour they stop; below fromHour the window wraps past midnight. |
+| `book.whispers.intervalSeconds` | number > 0 | required | Seconds between whispers. |
+| `book.whispers.loudness` | number > 0 | required | Level 1 m from the book, dB (a quiet murmur). |
+| `book.whispers.attracts` | list of string | `[]` | Noise tags creatures may answer (mw-e07.6); `whisper` is always added. |
 | `book.clueFor` | list of ref → puzzle | — | Puzzles its text is a clue to (mw-e15.5): reading it adds `clue.<item id>` to each puzzle’s trail, so a solve and its hint attribution can say a book helped. The text itself says what the clue is. |
 
 ## 6. A key. Lives on the keyring (mw-e17.5).

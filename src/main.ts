@@ -109,6 +109,7 @@ import { DUEL_BEHAVIOUR, startDuelUi } from '@game/duel/duel';
 import { ContestController } from '@game/contest/controller';
 import { startShanghaiUi } from '@game/shanghai/shanghai';
 import { contestsIn, installContests } from '@game/contest/install';
+import { startContraband } from '@game/items/contraband';
 import { startBargeRideUi } from '@game/barge/ride-card';
 import { startClassBeatUi, type ClassBeatUi } from '@game/class-beats/class-beats';
 import { startEpilogueUi, type EpilogueUi } from '@game/epilogue/epilogue';
@@ -2435,6 +2436,8 @@ function startRenderer(
         createUnlockBook(content, capabilities),
       );
       installStudy(world, study);
+      // Forbidden books and spells draw lawful witnesses; some books whisper at night (mw-e07.6).
+      startContraband(world, content, () => player?.entity);
       // The console's `give`/`item.give`, `item.remove`, `equip` and `gold` change the pack (mw-e17.12).
       const itemIds = new Set(content.all('item').map((item) => item.id));
       // Reading a spell scroll (mw-ju8.17): casts its spell once, free, and spends it.
