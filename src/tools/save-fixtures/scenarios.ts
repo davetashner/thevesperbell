@@ -22,6 +22,7 @@ import {
 } from '@sim/index';
 import { z } from 'zod';
 import type { ScenarioRegistry } from './fixtures';
+import { magicSorceryScenario } from './magic-scenario';
 
 /**
  * The guard hall (tests/integration/fixtures/ai-scenarios/guard-hall.json) with a second guard,
@@ -105,4 +106,5 @@ export function knockOutSleeper(world: World): void {
 export const FIXTURE_SCENARIOS: ScenarioRegistry = Object.freeze({
   ...replayScenarios,
   [creatureGuardsScenario.name]: creatureGuardsScenario,
+  [magicSorceryScenario.name]: magicSorceryScenario,
 });

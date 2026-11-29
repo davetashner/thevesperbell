@@ -7,10 +7,11 @@ import { LEVEL_DELTAS_SECTION_ID } from './level-deltas';
 import { GAME_CLOCK_SECTION_ID } from './game-clock';
 import { MERCHANTS_SECTION_ID } from './merchants';
 import { WORLD_FACTS_SECTION_ID } from './world-facts';
+import { MAGIC_SECTION_ID } from './magic';
 import { createGameSaveRegistry } from './sections';
 
 describe('createGameSaveRegistry', () => {
-  it('holds the world section, then inventory, creatures, world facts, level deltas, merchants, the game clock and contests, and returns an independent registry per call', () => {
+  it('holds the world section, then inventory, creatures, world facts, level deltas, merchants, the game clock, contests and magic, and returns an independent registry per call', () => {
     const a = createGameSaveRegistry();
     expect(a.sections.map((section) => section.id)).toEqual([
       WORLD_SECTION_ID,
@@ -21,6 +22,7 @@ describe('createGameSaveRegistry', () => {
       MERCHANTS_SECTION_ID,
       GAME_CLOCK_SECTION_ID,
       CONTESTS_SECTION_ID,
+      MAGIC_SECTION_ID,
     ]);
     expect(createGameSaveRegistry()).not.toBe(a);
   });

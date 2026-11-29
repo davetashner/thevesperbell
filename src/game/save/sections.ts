@@ -2,7 +2,7 @@
 // loading and the save-schema gate (pnpm save:check, tests/save-fixtures) all build their registry
 // here, so a system that adds a section registers it in exactly one place and the gate fingerprints
 // it automatically. Sections: the built-in world section, then inventory (mw-e17.8), creatures
-// (mw-e12.14), world facts and level deltas (mw-e27.4), then merchants (mw-e20.4), the game clock's schedule (mw-e27.12) and the contest runner (mw-opf6).
+// (mw-e12.14), world facts and level deltas (mw-e27.4), then merchants (mw-e20.4), the game clock's schedule (mw-e27.12), the contest runner (mw-opf6) and magic (mw-e06.18).
 
 import {
   CapabilitiesComponent,
@@ -27,6 +27,7 @@ import { gameClockSaveSection } from './game-clock';
 import { SaveRegistry } from './format';
 import { inventorySaveSection, type InventorySectionOptions } from './inventory';
 import { levelDeltasSaveSection } from './level-deltas';
+import { magicSaveSection } from './magic';
 import { merchantsSaveSection } from './merchants';
 import { worldFactsSaveSection } from './world-facts';
 
@@ -87,5 +88,6 @@ export function createGameSaveRegistry(options: GameSaveOptions = {}): SaveRegis
     .register(levelDeltasSaveSection({ ...(warn && { warn }) }))
     .register(merchantsSaveSection(options))
     .register(gameClockSaveSection())
-    .register(contestsSaveSection());
+    .register(contestsSaveSection())
+    .register(magicSaveSection());
 }

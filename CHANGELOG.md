@@ -11,6 +11,7 @@ check enforces this).
 
 ## [Unreleased]
 - Forbidden magic now carries a social cost: a Bridge Watch guard who sees you study a forbidden book or openly cast a forbidden-school spell thinks worse of you and may want the book, and a forbidden book such as The Bone Ledger whispers at night, from 22:00 to 04:00, while you carry it. [mw-e07.6]
+- Saving mid-fight now keeps your magic: mana, spell cooldowns, statuses, lingering fire and frost, and a summoned ally (same side, same time left) all come back when you load. A spell you were winding up or channelling is called off on load, and the mana it held is yours again. [mw-e06.18]
 - Creatures now choose who to fight by who they are hostile to, not only you: a skeleton you summon fights the Forgotten, the Forgotten turn on it, and your summons never turn on you. [mw-e11.28]
 - Spells can now summon temporary creatures: a summon fights for its caster (hostile creatures treat it as they treat you), the oldest is dismissed past its cap, it can need remains nearby and uses them up, and it fades when its time runs out. [mw-e06.10]
 - Experimenting now teaches you things: freeze a soaked crate, set a spilled slick of oil alight, or send a bolt through wet things, and the sorcerer discovers an insight (a spell variant or verb) the first time you cause it yourself; a trap or a creature causing the same thing teaches nothing, and what you have discovered is kept in your save. The grimoire page to read them in comes later. [mw-e07.7]

@@ -199,6 +199,14 @@ export const FIXTURE_WORLDS: readonly FixtureWorld[] = [
     ticks: 900,
     prepare: knockOutSleeper,
   },
+  {
+    name: 'magic-sorcery',
+    description:
+      'sorcerer after 0.5 s of casting (mw-e06.18): mana spent, spells on cooldown, two persistent volumes, a summoned guard, three statuses and a running channel, plus a second caster winding up',
+    scenario: 'magic-sorcery',
+    seed: 29,
+    ticks: 30,
+  },
 ];
 
 /** Build info stamped on every fixture, so fixture bytes never depend on the commit. */
