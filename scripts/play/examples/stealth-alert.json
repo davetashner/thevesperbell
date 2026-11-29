@@ -1,0 +1,78 @@
+{
+  "description": "Stealth course, distraction room (station 6): the knight turns to face the guard on his post and runs at him. The guard hears the footsteps (suspicious), sees the knight (alerted) and comes for him.",
+  "scene": "stealth-course",
+  "query": "debug=1",
+  "sampleEveryTicks": 15,
+  "probes": {
+    "guard": "ai.agents.1.state",
+    "doing": "ai.agents.1.activity",
+    "guardAt": "ai.agents.1.at",
+    "player": "player.position"
+  },
+  "sheet": {
+    "label": ["guard", "doing"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "console",
+      "command": "tp station-6"
+    },
+    {
+      "do": "look",
+      "dx": -690
+    },
+    {
+      "do": "wait",
+      "ticks": 45
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "guard",
+        "op": "==",
+        "value": "suspicious"
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "snapshot",
+      "label": "heard"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "guard",
+        "op": "==",
+        "value": "alerted"
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "seen"
+    },
+    {
+      "do": "wait",
+      "ticks": 150
+    }
+  ]
+}

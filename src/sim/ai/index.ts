@@ -3,6 +3,7 @@
 export * from './alarm';
 export * from './alert';
 export * from './awareness';
+export * from './barks';
 export * from './behaviour';
 export * from './combat';
 export * from './conversing';

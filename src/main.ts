@@ -60,6 +60,7 @@ import {
   COMBAT_VETO_ID,
   creatureReadout,
   CreatureTelegraphs,
+  FloatingBarks,
   formatPerceptionStats,
   CreatureIdleLoops,
   prepareCreatures,
@@ -476,6 +477,7 @@ import {
   JournalHud,
   type JournalModel,
   KitPanel,
+  BarkText,
   LockMarker,
   openClassSelect,
   Reticle,
@@ -1377,6 +1379,8 @@ function startRenderer(
       mix.update(performance.now());
     }, 50);
     const recentCues: string[] = [];
+    // How many cues have played in all: a reader of the last ten can tell how many are new (mw-e33.18).
+    let playedCues = 0;
     attachGameAudio({
       world,
       engine: audio,
@@ -1391,6 +1395,7 @@ function startRenderer(
       creatures: content.all('creature'),
       now: () => performance.now(),
       onPlay: (cue) => {
+        playedCues++;
         recentCues.push(cue);
         if (recentCues.length > 10) recentCues.shift();
       },
@@ -1407,7 +1412,7 @@ function startRenderer(
     let publishedAudio = '';
     const publishAudio = (): void => {
       const { state, voices } = audio.stats();
-      const json = JSON.stringify({ state, voices, cues: recentCues });
+      const json = JSON.stringify({ state, voices, cues: recentCues, played: playedCues });
       if (json !== publishedAudio) root.dataset['audio'] = publishedAudio = json;
     };
     const vfxMode = dev?.parseVfxParam(location.search);
@@ -1432,6 +1437,21 @@ function startRenderer(
       vfxStats.textContent = dev.formatVfxStats(stats);
       root.dataset['vfx'] = JSON.stringify(stats);
     };
+
+    // What creatures say as their alert state changes (mw-e09.13), as text over their heads: the
+    // barks the player is in earshot of, fading with distance. #app[data-barks] is the e2e's view.
+    const barkText = new BarkText();
+    ui.hud.append(barkText.element);
+    const floatingBarks = new FloatingBarks({
+      world,
+      player: () => player?.entity,
+      now: () => performance.now(),
+    });
+    let publishedBarks = '';
+    scope.onDispose(() => {
+      floatingBarks.dispose();
+      barkText.element.remove();
+    });
 
     // The creatures now (mw-e12.4 e2e): how many, how many drawn and in view, of which kinds.
     let publishedCreatures = '';
@@ -1690,6 +1710,16 @@ function startRenderer(
             root.clientHeight,
           ),
         );
+        barkText.update(
+          floatingBarks.frame(
+            timeMs,
+            (point) => projectToNdc(camera, point),
+            root.clientWidth,
+            root.clientHeight,
+          ),
+        );
+        const barks = JSON.stringify(floatingBarks.readout());
+        if (barks !== publishedBarks) root.dataset['barks'] = publishedBarks = barks;
         hitOverlay.sync(world);
         publishCreatures();
         publishArrows();

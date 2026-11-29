@@ -108,6 +108,11 @@ export interface Brain {
    */
   leashSearchUntil?: number;
   /**
+   * The tick it last barked (mw-e09.13, barks.ts: the bark cooldown counts from it); absent until it
+   * first barks, and in brains saved before barks existed.
+   */
+  barkedTick?: number;
+  /**
    * The tick it last shouted or rang an alarm (mw-e11.12, alarm.ts); absent until it first does,
    * and in brains saved before alert sharing existed.
    */

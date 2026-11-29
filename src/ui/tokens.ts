@@ -493,6 +493,29 @@ ${tokens}
   background: var(--ui-color-lock);
 }
 .vb-lock-marker[hidden] { display: none; }
+/* Floating bark text (mw-e09.13): a line over the head of whoever said it. Each line is placed by
+   its bottom centre; the plate keeps it readable over any scene. */
+/* The layer itself has no size (lines are placed from its top-left corner), so it covers no other
+   HUD widget; the game keeps each line's anchor inside the screen. */
+.vb-barks { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.vb-bark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 18em;
+  margin: 0;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  translate: -50% -100%;
+  background: rgb(30 27 46 / max(70%, calc(var(--ui-text-backdrop-opacity) * 100%)));
+  color: var(--ui-color-hud-text);
+  text-shadow: none;
+  border-radius: var(--ui-radius);
+  font-family: var(--ui-font-body);
+  font-style: italic;
+  font-size: ${size(1)};
+  text-align: center;
+}
 .vb-reticle {
   position: absolute;
   left: 50%;
