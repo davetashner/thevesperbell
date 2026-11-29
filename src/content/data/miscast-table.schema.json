@@ -618,6 +618,20 @@
                           }
                         ]
                       }
+                    },
+                    "leaves": {
+                      "description": "An inert object with this world property (e.g. \"remains\") is left at the summon’s feet when it expires or is replaced, so the material can be used again.",
+                      "type": "object",
+                      "properties": {
+                        "property": {
+                          "type": "string",
+                          "description": "A canonical world property key (docs/design/world-properties.md)."
+                        }
+                      },
+                      "required": [
+                        "property"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [

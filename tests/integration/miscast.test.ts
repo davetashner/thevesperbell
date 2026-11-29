@@ -163,7 +163,7 @@ describe('Miscast tables, the shipped content (mw-e06.13)', () => {
     });
   }
 
-  it('there is a table for the fire, storm and arcane schools', () => {
-    expect(tables.map((t) => t.school).sort()).toEqual(['arcane', 'fire', 'storm']);
+  it('there is a table for the fire, storm, arcane and necromancy schools (mw-e08.21 added necromancy)', () => {
+    expect(tables.map((t) => t.school).sort()).toEqual(['arcane', 'fire', 'necromancy', 'storm']);
   });
 });
