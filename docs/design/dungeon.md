@@ -4,7 +4,7 @@
 
 It is data first: [`dungeon.json`](dungeon.json) holds the areas, routes, puzzles, pacing, respawn rules and ending tables below, and `src/content/dungeon.test.ts` proves them against [`connectivity.json`](../../src/content/data/world/connectivity.json) (the area graph), the puzzle and fact registries, the class files and the [route matrix](route-matrix.md). Canon is the [story bible](../narrative/story-bible.md) (§3.5 places, §4.1 beats, §4.2 the Warden, §4.4 endings, §4.5 failure). Anything the bible does not say is a **PROPOSAL** and is listed under "Open questions for the owner".
 
-The mine's interior is refined by [`deepworks.md`](deepworks.md) (ADR-0009, epic mw-e42): one rest lamp in the winch house and three shortcuts that return to it. Area ids are connectivity node ids. The class routes named below are the route matrix's, several of which are still `proposal` there and share its owner review.
+The mine's interior is refined by [`deepworks.md`](deepworks.md) (ADR-0009, epic mw-e42): one rest lamp in the winch house, three shortcuts that return to it and three sideways links between its zones. Area ids are connectivity node ids. The class routes named below are the route matrix's, several of which are still `proposal` there and share its owner review.
 
 ## Area graph
 
@@ -68,6 +68,12 @@ flowchart LR
   supply -.- old
   bridge --- quay --- adit
   adit -.- lower --- silver
+  winch -.-|barred door| old
+  winch -.-|cage| silver
+  winch -.-|cage| vane
+  old -.-|grille hatch| silver
+  old -->|ore chute| lower
+  lower -.-|sump ladder| silver
   root -->|one-way| quay
   green --- proad
   hub --- proad
@@ -179,7 +185,7 @@ Puzzle mechanics are E15's; this fixes where each of the six MVP reference puzzl
 | Puzzle | Key | Area | Tier | Reference puzzles | Role in the level |
 | --- | --- | --- | --- | --- | --- |
 | Sunbeam | `sunbeam-hall` | `priory-crypt-stair` | optional | e15-reference-puzzles-a | Light the sensor so the stair's sealed carving can be read. The crypt stays sealed from this side whatever the player does (PROPOSAL, question 3). |
-| Frozen Channel | `frozen-channel` | `lower-deepworks` | optional | e15-reference-puzzles-a | Weigh the far pad across the flooded channel (Frostglass, rope or raft) for a cache behind the river entry (PROPOSAL). |
+| Frozen Channel | `frozen-channel` | `lower-deepworks` | optional | e15-reference-puzzles-a | Weigh the far pad across the flooded channel (Frostglass, rope or raft). Solving it sets `world.deepworks.sump-drained`: the flooded gallery drops and uncovers the sump ladder up to the silver seams (ADR-0009, mw-e42.13). The Weeping Adit is unchanged. |
 | Scales | `scales-room` | `knot-outer-ring` | critical | e15-reference-puzzles-b | Balance the plates to open the Hornfolk gate; the route matrix's `outer-ring-gate`. |
 | Watchers | `watchers` | `priory-choir` | optional | e15-reference-puzzles-b | Face the statues to the altar; opens the hidden choir door (`choir-scriptorium`, fact `watchers.solved`). |
 | Dark Crossing | `dark-crossing` | `ossuary-galleries` | critical | e15-reference-puzzles-b | Cross the Ossuary pit in the dark, or hum the hymn and follow Clatter; the route matrix's `ossuary-crossing`. |
@@ -189,13 +195,19 @@ All three critical puzzles have an any-class puzzle solution and four class bypa
 
 ## Shortcuts
 
-Every shortcut is an edge on the map; the first column is its id. Together they make the loops of bible §3.1 and give every class at least one ability-gated way (`world-map.md`).
+Every shortcut is an edge on the map; the first column is its id. Together they make the loops of bible §3.1 and give every class at least one ability-gated way (`world-map.md`). The six Deepworks edges from `winch-barred-door` on are the interlocked mine of [deepworks.md](deepworks.md): each closes a loop inside the mine, and none leaves it (`pnpm world:validate`).
 
 | Edge | What it opens |
 | --- | --- |
 | `supply-tunnel-collapse` | Mooring's Watch supply tunnel into the old galleries; skips the gate and winch house. |
 | `weeping-adit` | River mouth into the lower Deepworks; skips the gate, old galleries and the goblin camp. |
 | `stone-stair` | Cutting hall down to the quay: a fast way out of the Deepworks (one-way). |
+| `winch-barred-door` | Old galleries back to the winch-house lamp; the bar is lifted from the gallery side, or by Mage Hand from the lamp (`world.deepworks.barred-door-open`). |
+| `cage-silver-landing` | The cage's silver landing, unlatched from inside the silver galleries: the lamp to the middle level in one ride (`world.deepworks.silver-landing-open`). |
+| `cage-haulage-landing` | Vane's haulage landing, unchained from inside his gallery: the lamp to the breach in one ride (`world.deepworks.haulage-landing-open`). |
+| `grille-hatch` | The old-galleries grille, unbarred from the ladder below in the silver seams; a sideways link away from the lamp (`world.deepworks.grille-hatch-open`). |
+| `ore-chute` | Old galleries down to the lower Deepworks: an optional one-way slide, nothing to open. |
+| `sump-ladder` | Lower Deepworks up to the far side of the silver seams, once the Frozen Channel lowers the flooded gallery (`world.deepworks.sump-drained`). |
 | `sleepers-path-mine-gate` | The Sleepers' Path to the gate, by a tracker's secret. |
 | `glen-well-cistern` | The town to the priory by the Glen Well rung, the cistern and the nave. |
 | `jail-drain` | The cell to the cistern and the priory (the failure route of §4.5). |
@@ -238,10 +250,11 @@ Failure creates stories (bible §4.5): a death in the Knot is a place, not a rel
 | `knot-horn-alive` | Knot | `the-fold` | `horn.fate` = alive | canon: moss bed, a bandage you did not tie; each rescue adds to `horn.rescues` |
 | `knot-horn-dead` | Knot | `rootcellar-camp` | `horn.fate` = dead, `goblins.standing` neutral or friendly | canon: Kettleback charges a carrying fee |
 | `knot-horn-dead-goblins-hostile` | Knot | `ossuary-galleries` | `horn.fate` = dead, `goblins.standing` = hostile | canon: laid out by the Forgotten |
-| `deepworks` | Deepworks | `rootcellar-camp` | goblins neutral or friendly | PROPOSAL: the same carrying fee, else the last save |
+| `deepworks-goblin-capture` | Deepworks | `rootcellar-camp` | `player.captured-by-goblins`, `goblins.standing` neutral or friendly | canon (ADR-0009): goblins brought you down; you wake before Kettleback and pay her carrying fee. Wins over the lamp |
+| `deepworks-lamp` | Deepworks | `winch-house` | `world.deepworks.lamp-lit` | canon (ADR-0009): carried to the lit lamp by Horn, a bandage you did not tie; each wake adds to `horn.rescues`. With no lamp lit, the last save loads |
 | `priory` | Priory | `sleeping-ox` | always | PROPOSAL: as the Briarwood; Juniper says where she found you |
 
-`the-fold` has one door, `horns-hall-fold`, so the respawn point is always reachable and always safe: Horn's Hall is the only way back out. The five rules map onto the `respawn-rules` content (mw-e01.8, contextual wake-ups mw-e01.12) as region rules with fact conditions.
+`the-fold` has one door, `horns-hall-fold`, so the respawn point is always reachable and always safe: Horn's Hall is the only way back out. The six rules map onto the `respawn-rules` content (mw-e01.8, contextual wake-ups mw-e01.12) as region rules with fact conditions; where two match, the higher priority in `dungeon.json` wins (the goblin capture over the lamp). The game still reloads every Deepworks death (`deepworks-reload`): waking at the lamp, and adding one to `horn.rescues` on the wake, is mw-e42.5; waking before Kettleback is the goblin capture bead.
 
 ## Set pieces
 
@@ -316,6 +329,6 @@ Decides (`match` any): `abbot.fate` = joined, or `bell.rung` = false. Modifies: 
 3. **What does the Sunbeam puzzle give?** The bible places no puzzle in the crypt stair. The proposal makes it optional, lore only, with the crypt sealed from this side whatever the player does (`crypt-stair-crypt` follows `world.priory-crypt.unsealed`). If the owner wants Sunbeam to open the crypt from the priory side, the edge's unlock changes to `sunbeam-hall.solved`; that contradicts bible §4.1 beat 9 ("the crypt door is sealed from the other side").
 4. **Is there a priory gate?** The bible names the priory road and the nave, nothing between. The proposal adds `priory-gate` (mw-e26.5 says "priory road gate") with `priory-road-gate` and `priory-gate-nave`.
 5. **Where does the ridge path from Mooring's Watch leave the watch?** The edge `moorings-priory-ridge` exists (mw-e25.25), the bible gives no start (also in `world-map.md`).
-6. **Where do deaths in the Deepworks and the priory wake the player?** *Deepworks answered 2026-11-29 (ADR-0009): at the lit winch-house lamp, carried there by Horn, or before Kettleback when goblins brought you down; the table above changes with mw-e42.2. The priory is still open.* Only the Knot and the Briarwood are canon (§4.5). The proposal wakes Deepworks deaths at the goblin camp (or the last save with hostile goblins) and priory deaths at the Sleeping Ox.
+6. **Where do deaths in the Deepworks and the priory wake the player?** *Deepworks answered 2026-11-29 (ADR-0009): at the lit winch-house lamp, carried there by Horn, or before Kettleback when goblins brought you down; the table above records it (mw-e42.2). The priory is still open.* Only the Knot and the Briarwood are canon (§4.5). The proposal wakes Deepworks deaths at the goblin camp (or the last save with hostile goblins) and priory deaths at the Sleeping Ox.
 7. **Frozen Channel's reward.** *Answered 2026-11-29 (ADR-0009): solving it lowers the flooded gallery to reach a sump ladder up to the silver seams (mw-e42.13); the Adit is unchanged.* The bible gives the puzzle no home; it is placed in the flooded lower Deepworks guarding a cache; what the cache holds is open.
 8. **Alias of the breach fact.** The registry has `knot.breach-sealed`; the brief and bible text say "breach sealed". If the main quest renames it, the endings table follows.

@@ -251,7 +251,8 @@
       "area": "lower-deepworks",
       "tier": "optional",
       "reference": "e15-reference-puzzles-a",
-      "role": "Weigh the far pad across the flooded channel (Frostglass, rope or raft); guards the cache behind the river entry (PROPOSAL)."
+      "role": "Weigh the far pad across the flooded channel (Frostglass, rope or raft); solving it lowers the flooded gallery and uncovers the sump ladder up to the silver seams (ADR-0009 decision 7, mw-e42.13). The Weeping Adit is unchanged.",
+      "sets": ["world.deepworks.sump-drained"]
     },
     {
       "name": "Scales",
@@ -639,6 +640,30 @@
       "opens": "Cutting hall down to the quay: a fast way out of the Deepworks (one-way)."
     },
     {
+      "edge": "winch-barred-door",
+      "opens": "Old galleries back to the winch-house lamp: the bar is lifted from the gallery side (or by Mage Hand from the lamp)."
+    },
+    {
+      "edge": "cage-silver-landing",
+      "opens": "The cage's silver landing, unlatched from inside the silver galleries: the lamp to the middle level in one ride."
+    },
+    {
+      "edge": "cage-haulage-landing",
+      "opens": "Vane's haulage landing, unchained from inside his gallery: the lamp to the breach in one ride."
+    },
+    {
+      "edge": "grille-hatch",
+      "opens": "The old-galleries grille, unbarred from the ladder below in the silver seams: a sideways link away from the lamp."
+    },
+    {
+      "edge": "ore-chute",
+      "opens": "Old galleries down to the lower Deepworks: an optional one-way slide, nothing to open."
+    },
+    {
+      "edge": "sump-ladder",
+      "opens": "Lower Deepworks up to the far side of the silver seams, once the Frozen Channel lowers the flooded gallery."
+    },
+    {
       "edge": "sleepers-path-mine-gate",
       "opens": "The Sleepers' Path to the mine gate by a tracker's secret."
     },
@@ -716,17 +741,36 @@
       "note": "Bible 4.5: among the Forgotten, who have laid you out like a monk for burial."
     },
     {
-      "id": "deepworks",
+      "id": "deepworks-goblin-capture",
       "region": "deepworks",
+      "priority": 2,
       "destination": "rootcellar-camp",
       "when": [
+        {
+          "fact": "player.captured-by-goblins",
+          "value": true
+        },
         {
           "fact": "goblins.standing",
           "value": ["neutral", "friendly"]
         }
       ],
-      "source": "proposal",
-      "note": "Bible silent. Proposal: goblins carry you to their camp (same carrying fee), else the last save."
+      "source": "canon",
+      "note": "ADR-0009 decision 1, bible 4.5: goblins brought you down and the camp is not at war with you, so you wake before Kettleback and pay her carrying fee. Wins over the lamp. The capture system (not mw-e42.5) sets player.captured-by-goblins."
+    },
+    {
+      "id": "deepworks-lamp",
+      "region": "deepworks",
+      "priority": 1,
+      "destination": "winch-house",
+      "when": [
+        {
+          "fact": "world.deepworks.lamp-lit",
+          "value": true
+        }
+      ],
+      "source": "canon",
+      "note": "ADR-0009 decision 1: the lit winch-house lamp, carried there by Horn (a bandage you did not tie); each wake adds one to horn.rescues. With no lamp lit the last save loads, as today (mw-e42.5)."
     },
     {
       "id": "priory",
