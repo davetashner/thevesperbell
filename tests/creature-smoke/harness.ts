@@ -7,7 +7,8 @@
 // step never hides another:
 //   spawn        spawns through the game's own wiring with the stats, resistances and attacks of its data
 //   tick 10 s    ticks 10 s of sim with its AI and perception running; stays healthy and finite
-//   perceive     a scripted stimulus (the player steps into its view); its alert state leaves Unaware.
+//   perceive     a scripted stimulus (the player steps into its view, crouched: a guard lets a traveller
+//                who goes openly pass, mw-e09.25); its alert state leaves Unaware.
 //                Skipped when its behaviour profile has no behaviour content (it spawns with no brain).
 //   attacks      every declared attack once against a dummy: refs resolve (a missing hitbox names the
 //                ref), the telegraph fires and the attack ends. Skipped when it has no attacks.
@@ -25,6 +26,9 @@ import { markExercised } from '@content/testing';
 import type { GameContent, GameEntry } from '@content/registry';
 import { DAMAGE_TYPES } from '@content/index';
 import {
+  actionButton,
+  actionFrame,
+  actionVector,
   AlertStateChanged,
   AttackEnded,
   brainOf,
@@ -91,6 +95,15 @@ export interface ScenarioStep {
 }
 
 const ORIGIN = { x: 0, y: 0, z: 3 };
+/**
+ * The player holds crouch where they stand: sneaking, which every brain heeds (a friendly guard lets
+ * one who goes openly be, mw-e09.25).
+ */
+const SNEAK = actionFrame({
+  move: actionVector(0, 0),
+  look: actionVector(0, 0),
+  buttons: (action) => actionButton(false, action === 'crouch', false),
+});
 const DUMMY_HEALTH = 1_000_000;
 
 /** A headless world for one creature: the game wiring in the creature pen, emptied of its creatures. */
@@ -117,6 +130,11 @@ export class Rig {
 
   step(ticks = 1): void {
     for (let i = 0; i < ticks; i++) this.world.step();
+  }
+
+  /** Steps `ticks` with the player crouched where they stand. */
+  sneak(ticks = 1): void {
+    for (let i = 0; i < ticks; i++) this.world.step([SNEAK]);
   }
 
   /** Despawns every creature, spawns this one at its own feet, steps once so it exists. */
@@ -231,15 +249,15 @@ function perceiveStep(rig: Rig): StepResult {
   rig.sim.events.on(AlertStateChanged, (c) => {
     if (c.entity === entity) changes.push(`${c.from}>${c.to}`);
   });
-  // The scripted stimulus: the player walks into its view, 4 m in front of it, in the lit pen.
+  // The scripted stimulus: the player creeps into its view, 4 m in front of it, in the lit pen.
   rig.placePlayer(entity, 4);
-  rig.step();
+  rig.sneak();
   for (let i = 0; i < 600; i++) {
     if (brainOf(rig.sim, entity)?.state !== 'unaware') return PASSED;
-    rig.step();
+    rig.sneak();
   }
   return fail(
-    `its alert state stayed unaware for 10 s with the player 4 m in front of it (${changes.join(', ') || 'no changes'})`,
+    `its alert state stayed unaware for 10 s with the player sneaking 4 m in front of it (${changes.join(', ') || 'no changes'})`,
   );
 }
 
