@@ -3,7 +3,7 @@
 // spawn with a `switch` a switch, and every placed signal graph is wired to the spawns its nodes name
 // (a binding name is a spawn id unless the scene renames it). Switches that start on drive their
 // bound lever nodes from the start. A switch the scene gave no affordance gets its kind's (Pull lever,
-// Press button, Turn crank, Turn wheel). The sim never imports content: the game passes the profiles,
+// Press button, Turn crank, Turn wheel). Every spawn with a `lift` becomes a lift (lift.ts). The sim never imports content: the game passes the profiles,
 // locks and graphs in as lookups.
 
 import type { EntityId } from '../core/component';
@@ -31,6 +31,7 @@ import { makeBeamEmitter, makeLightReceiver, makeOptic } from '../light/beams';
 import { syncLightReceiverNodes } from './receivers';
 import { makeDoor, makeSwitch, refreshAffordances, syncSwitchNodes } from './system';
 import { makeInterlock } from './interlocks';
+import { addSceneLifts } from './lift';
 import { makeRestPoint } from '../rest/points';
 
 /** What `addSceneMechanisms` reads: profiles, locks and graphs by id. */
@@ -59,6 +60,8 @@ export interface SceneMechanisms {
   readonly lights: readonly EntityId[];
   /** Light receivers (mw-e03.17). */
   readonly receivers: readonly EntityId[];
+  /** Lifts (mw-e42.6). */
+  readonly lifts: readonly EntityId[];
   /** The placed graphs' entities. */
   readonly graphs: readonly EntityId[];
 }
@@ -259,6 +262,8 @@ export function addSceneMechanisms<T>(
     switches.push(entity);
   }
 
+  const lifts = addSceneLifts(sim, loaded);
+
   const bySpawn = new Map(loaded.spawns.map(({ entity, spawn }) => [spawn.id, entity]));
   for (const { entity, spawn } of loaded.spawns) {
     if (spawn.suspendedFrom === undefined) continue;
@@ -304,6 +309,7 @@ export function addSceneMechanisms<T>(
     ropes: Object.freeze(ropes),
     lights: Object.freeze(lights),
     receivers: Object.freeze(receivers),
+    lifts: Object.freeze(lifts),
     graphs: Object.freeze(graphs),
   });
 }

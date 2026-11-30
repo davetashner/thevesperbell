@@ -10,6 +10,7 @@ export * from './supports';
 export * from './unstable';
 export * from './vessels';
 export * from './keys';
+export * from './lift';
 export * from './plates';
 export * from './receivers';
 export * from './scene';

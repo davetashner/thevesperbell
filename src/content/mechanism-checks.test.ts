@@ -99,6 +99,56 @@ describe('scene signal checks (mw-e03.18)', () => {
       'src/content/data/scene/wired.json#/signals/0/checkpoints/2: scene:wired marks "nowhere" of signal graph "gate" as a checkpoint, but the graph has no volume "nowhere"',
     ]);
   });
+  it('mw-e42.6: a receiver bound to a lift must name one of its stops, or a direction', () => {
+    const shaft = (keys: readonly (string | undefined)[]) => [
+      file('src/content/data/signal-graph/shaft.json', {
+        id: 'shaft',
+        name: 'Shaft',
+        notes: 'Test.',
+        nodes: [
+          { id: 'call', kind: 'button', entity: 'call' },
+          ...keys.map((key, at) => ({
+            id: `to-${String(at)}`,
+            kind: 'receiver',
+            receiver: 'mechanism',
+            entity: 'cage',
+            ...(key !== undefined && { key }),
+          })),
+          { id: 'reset', kind: 'receiver', receiver: 'mechanism', entity: 'call', key: 'attic' },
+        ],
+        wires: [
+          ...keys.map((_, at) => ({ from: 'call', to: `to-${String(at)}` })),
+          { from: 'call', to: 'reset' },
+        ],
+      }),
+      file('src/content/data/scene/wired.json', {
+        id: 'wired',
+        name: 'Wired',
+        camera: { position: [0, 5, -5], target: [0, 0, 0] },
+        placements: [{ piece: 'floor', at: [0, 0, 0] }],
+        spawns: [
+          { id: 'call', at: [1, 0, 4], switch: { kind: 'button' } },
+          {
+            id: 'cage',
+            at: [0, 0, 0],
+            lift: {
+              piece: 'floor',
+              speed: 1,
+              stops: [
+                { id: 'pit', height: 0 },
+                { id: 'lamp', height: 4 },
+              ],
+            },
+          },
+        ],
+        signals: [{ graph: 'shaft' }],
+      }),
+    ];
+    expect(loadIssues(shaft(['pit', 'lamp', 'up', 'down', 'next', undefined]))).toEqual([]);
+    expect(loadIssues(shaft(['pit', 'attic']))).toEqual([
+      'src/content/data/scene/wired.json#/signals/0: scene:wired places signal graph "shaft", whose "to-1" calls lift "cage" to "attic", which is not one of its stops',
+    ]);
+  });
 });
 
 describe('barred door checks (mw-e42.3)', () => {

@@ -1,0 +1,110 @@
+{
+  "$schema": "../scene.schema.json",
+  "id": "lift-room",
+  "name": "Lift room",
+  "description": "Grey-box proof of the cage lift (mw-e42.6). The knight starts on the upper landing, 4 m up, with the cage waiting at its edge: step on, turn to the winch post on the cage's west side and work it (Interact) to ride down. The cage passes the middle landing, 2 m up on the east side, until the latch lever on that landing is pulled (climb the stairs from the south); after that it stops there too. Each landing has a call button that brings the cage from wherever it is; the second button on the bottom landing sends a resting cage up. Under the cage the shaft has a shallow pit: stand in it and the descending cage stops and goes back.",
+  "grid": 1,
+  "camera": {
+    "position": [-8, 8, 9],
+    "target": [0, 2, 0]
+  },
+  "placements": [
+    {
+      "piece": "floor",
+      "at": [-3, 0, 2],
+      "scale": [2, 1, 5]
+    },
+    {
+      "piece": "floor",
+      "at": [3, 0, 2],
+      "scale": [2, 1, 5]
+    },
+    {
+      "piece": "floor",
+      "at": [0, 0, 4],
+      "scale": [1, 1, 3]
+    },
+    {
+      "piece": "floor",
+      "at": [0, -0.25, 0]
+    },
+    {
+      "piece": "platform",
+      "at": [0, 0, -2],
+      "scale": [5, 4, 1]
+    },
+    {
+      "piece": "platform",
+      "at": [2, 0, 0],
+      "scale": [1, 2, 1]
+    },
+    {
+      "piece": "platform",
+      "at": [2, 0, 2]
+    },
+    {
+      "piece": "stairs",
+      "at": [2, 1, 2],
+      "yaw": 180
+    },
+    {
+      "piece": "stairs",
+      "at": [2, 0, 4],
+      "yaw": 180
+    }
+  ],
+  "spawns": [
+    {
+      "id": "player-start",
+      "at": [0, 4, -2],
+      "tags": ["player-start"]
+    },
+    {
+      "id": "cage",
+      "at": [0, 0, 0],
+      "lift": {
+        "piece": "cage",
+        "speed": 2,
+        "departAfter": 0.5,
+        "stops": [
+          { "id": "bottom", "height": 0 },
+          { "id": "mid", "height": 2, "openWhen": "lift-room.mid-landing-open" },
+          { "id": "top", "height": 4 }
+        ],
+        "start": "top",
+        "control": [-0.85, 1, 0]
+      }
+    },
+    {
+      "id": "call-top",
+      "at": [1.5, 4, -1.5],
+      "switch": { "kind": "button" }
+    },
+    {
+      "id": "call-mid",
+      "at": [1.5, 2, 0.75],
+      "switch": { "kind": "button" }
+    },
+    {
+      "id": "mid-latch",
+      "at": [2.75, 2, -0.75],
+      "prop": "lever",
+      "switch": { "kind": "lever" }
+    },
+    {
+      "id": "call-bottom",
+      "at": [-1.5, 0, 1.5],
+      "switch": { "kind": "button" }
+    },
+    {
+      "id": "send-up",
+      "at": [-1.5, 0, 3.75],
+      "switch": { "kind": "button" }
+    }
+  ],
+  "signals": [{ "graph": "lift-room" }],
+  "light": {
+    "ambient": 0.45,
+    "directional": [{ "id": "sun", "direction": [-0.45, -1, -0.3], "level": 0.5, "reach": 60 }]
+  }
+}

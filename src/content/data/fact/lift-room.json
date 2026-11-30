@@ -1,0 +1,15 @@
+{
+  "$schema": "../fact.schema.json",
+  "id": "lift-room",
+  "name": "Lift room facts",
+  "notes": "Facts of the grey-box lift room (scene lift-room, mw-e42.6): the cage's middle landing is a stop only once it has been opened from the landing itself.",
+  "facts": [
+    {
+      "key": "lift-room.mid-landing-open",
+      "type": "bool",
+      "default": false,
+      "description": "The lift room's middle landing is open: its latch lever has been pulled (signal graph lift-room). Until then the cage passes the landing and its call button does nothing.",
+      "owner": "signals"
+    }
+  ]
+}
