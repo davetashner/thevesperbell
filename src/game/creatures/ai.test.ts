@@ -31,13 +31,17 @@ import {
   straightLineNavigation,
   World,
   type EntityId,
+  type Percept,
+  type PerceptSource,
 } from '@sim/index';
 import {
   AiWatch,
   formatPerceptionStats,
   factionTarget,
   factionTargets,
+  heedsUnlessOpenFriend,
   installCreatureAi,
+  OPEN_FRIEND_ALARM_KEY,
   playerOnly,
   playerTarget,
   sourcePresent,
@@ -295,6 +299,80 @@ describe('who a creature may target (mw-e11.28)', () => {
     const patrol = factionTarget(world, factions, player, () => false);
     expect(patrol(entitySource(player), guard)).toBe(player);
     expect(patrol(entitySource(player), summon)).toBe(player);
+  });
+
+  describe('a friend lets the player go openly (mw-e09.25)', () => {
+    const behaviours = compileBehaviours(content.all('behaviour'));
+    const seen = (source: PerceptSource, furtive = false): Percept => ({
+      source,
+      kind: 'seen-target',
+      sense: 'sight',
+      position: { x: 0, y: 0, z: 0 },
+      strength: 1,
+      certainty: 1,
+      ...(furtive && { furtive: true as const }),
+    });
+
+    function watch() {
+      const s = stage();
+      s.world.register(BrainComponent); // installAi does, in the game
+      const member = (faction: string, behaviour: string, tuning: Record<string, number> = {}) => {
+        const entity = s.world.spawn();
+        s.world.add(entity, CreatureComponent, { origin: { creature: 'test' }, tuning } as never);
+        joinFaction(s.world, factions, entity, faction, {});
+        s.world.add(entity, BrainComponent, { behaviour } as never);
+        return entity;
+      };
+      const heeds = heedsUnlessOpenFriend(s.world, factions, s.player, behaviours);
+      return { ...s, member, heeds, open: seen(entitySource(s.player)) };
+    }
+
+    it('AC-1: the Bridge Watch does not heed the player seen going openly', () => {
+      const { member, heeds, open } = watch();
+      expect(behaviours.get('watchman')?.tuning[OPEN_FRIEND_ALARM_KEY]).toBe(0);
+      expect(heeds(open, member('bridge-watch', 'watchman'))).toBe(false);
+    });
+
+    it('AC-2: he heeds the player sneaking, and everything that is not a sighting of the player', () => {
+      const { world, player, member, heeds, open } = watch();
+      const guard = member('bridge-watch', 'watchman');
+      expect(heeds(seen(entitySource(player), true), guard)).toBe(true);
+      expect(heeds({ ...open, kind: 'heard-noise', sense: 'hearing' }, guard)).toBe(true);
+      expect(heeds({ ...open, kind: 'touched', sense: 'touch' }, guard)).toBe(true);
+      expect(heeds(seen(entitySource(world.spawn())), guard)).toBe(true);
+    });
+
+    it('AC-2: he heeds the player again once he is no longer their friend', () => {
+      const { world, member, heeds, open } = watch();
+      const guard = member('bridge-watch', 'watchman');
+      joinFaction(world, factions, guard, 'bridge-watch', { player: 'wary' });
+      expect(heeds(open, guard)).toBe(true);
+      // And one who never was a friend heeds the player whatever its tuning.
+      const miner = member('forgotten', 'forgotten', { [OPEN_FRIEND_ALARM_KEY]: 0 });
+      expect(heeds(open, miner)).toBe(true);
+    });
+
+    it('the tuning decides: a creature’s override wins, and the default is to heed', () => {
+      const { world, member, heeds, open } = watch();
+      // A shopkeeper looks up at a customer (her behaviour keeps the built-in 1).
+      expect(heeds(open, member('townsfolk', 'shopkeeper'))).toBe(true);
+      // One shopkeeper told to let customers be; one watchman told to look at everyone.
+      expect(heeds(open, member('townsfolk', 'shopkeeper', { [OPEN_FRIEND_ALARM_KEY]: 0 }))).toBe(
+        false,
+      );
+      expect(heeds(open, member('bridge-watch', 'watchman', { [OPEN_FRIEND_ALARM_KEY]: 1 }))).toBe(
+        true,
+      );
+      // A friend with no brain or creature data has no tuning to read: it heeds.
+      const bare = world.spawn();
+      joinFaction(world, factions, bare, 'bridge-watch', {});
+      expect(heeds(open, bare)).toBe(true);
+      // A brain whose behaviour content does not have, likewise.
+      const stray = world.spawn();
+      joinFaction(world, factions, stray, 'bridge-watch', {});
+      world.add(stray, BrainComponent, { behaviour: 'no-such-behaviour' } as never);
+      expect(heeds(open, stray)).toBe(true);
+    });
   });
 
   it('AC-2: the Bridge Watch, whose patrol has no Combat state, is the only shipped friend that cannot fight', () => {

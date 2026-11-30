@@ -1,7 +1,7 @@
 {
   "$schema": "../bark-table.schema.json",
   "id": "watch",
-  "notes": "The Bridge Watch (mw-e09.13): tired, dry, working people on a long shift at the town end of the Miners' Bridge, never villains. They notice every traveller who passes the post (the watchman behaviour grows Suspicious at anyone in sight, friend or not, and calms down again by timeout), so what they say on seeing someone is a guard's remark to a passer-by, there is no line for that timeout, and the cooldown is long so a traveller who lingers is not talked at. A noise, a blow from the dark and forbidden reading get the sharper lines. PLACEHOLDER writing until the narrative pass (story bible 2.4: funny because of who they are, no modern slang); cooldown and hearing range are placeholders to tune in play.",
+  "notes": "The Bridge Watch (mw-e09.13): tired, dry, working people on a long shift at the town end of the Miners' Bridge, never villains. A traveller who walks past the post openly is let be: no alert, no line (mw-e09.25; a greeting would need barks that are not tied to an alert state change). The one they remark on is the traveller they catch creeping, hiding or with a weapon at work (the watchman behaviour grows Suspicious of those and calms down again by timeout), so what they say on seeing someone is a guard's dry word to somebody acting oddly, not an accusation; there is no line for that timeout. A noise, a blow from the dark and forbidden reading get the sharper lines. PLACEHOLDER writing until the narrative pass (story bible 2.4: funny because of who they are, no modern slang); cooldown and hearing range are placeholders to tune in play.",
   "behaviours": ["watchman"],
   "cooldownS": 20,
   "hearingRangeM": 20,
@@ -13,8 +13,8 @@
       { "text": "That's no cat. Cats don't wear boots." }
     ],
     "suspicious.saw": [
-      { "text": "Mind how you go.", "weight": 3 },
-      { "text": "Hm. Traveller.", "weight": 2 },
+      { "text": "What are you creeping about for?", "weight": 3 },
+      { "text": "Honest folk walk upright, traveller.", "weight": 2 },
       { "text": "Lamp's lit. Keep to it.", "weight": 2 },
       { "text": "I count the doors on my rounds. I count faces too." }
     ],
