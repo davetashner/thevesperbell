@@ -1,0 +1,20 @@
+{
+  "$schema": "../item.schema.json",
+  "id": "duggans-spare-key",
+  "category": "key",
+  "name": "Duggan's spare key",
+  "description": "A plain iron key on a loop of bootlace, warm from being kept against a foreman's chest. It fits one door, and he has not stopped thinking about that door since.",
+  "notes": "The spare to Vane's door that Duggan Marl, Vane's foreman, carries (docs/design/deepworks.md, Locks and keys; bible 5.10; mw-e42.14). Opens only the `vane-door` lock, not the mine gate. Reusable and a quest item. His creature's loot table `npc-duggan-carried` drops it where he dies; handing it over when he is freed from Kettleback's crate, searched in it, or bargained for (Framed in Brass) is mw-e14.3, which places him and builds the crate. Placeholder text until e39-item-creature-text.",
+  "icon": "icon-item-iron-key-01",
+  "value": 0,
+  "worldProperties": {
+    "material": "iron"
+  },
+  "flags": {
+    "unique": true,
+    "questItem": true
+  },
+  "key": {
+    "opens": ["vane-door"]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "../loot-table.schema.json",
+  "id": "npc-vane-carried",
+  "notes": "What Harrow Vane carries (mw-e42.14): always his key ring, which opens the mine gate and his door below the Bell Line. Dropped where he dies; unique, so never twice.",
+  "guaranteed": [{ "item": "vanes-key-ring", "count": 1 }]
+}

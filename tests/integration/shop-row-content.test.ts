@@ -30,6 +30,8 @@ const NOT_FOR_SALE = new Set([
   'rusted-gallery-key',
   'testbed-closet-key',
   'valley-chest-key',
+  'vanes-key-ring', // mw-e42.14: Harrow Vane carries it
+  'duggans-spare-key', // mw-e42.14: Duggan Marl carries it
   'tern-gangway-pass', // mw-e40.28: Hesketh's gangway token, given by dialogue only
   'miners-tally-stick',
   'bent-pick-head',

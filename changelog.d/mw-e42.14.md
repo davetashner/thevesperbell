@@ -1,0 +1,1 @@
+- Harrow Vane carries a key ring that opens the mine gate and his door below the Bell Line, and his foreman Duggan Marl carries the spare to that door. [mw-e42.14]

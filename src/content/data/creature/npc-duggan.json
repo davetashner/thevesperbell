@@ -28,6 +28,7 @@
     "profile": "shopkeeper"
   },
   "dialogue": "duggan-testimony",
+  "loot": "npc-duggan-carried",
   "audio": {
     "idleLoop": "sfx-human-idle",
     "footsteps": "sfx-human-step",
