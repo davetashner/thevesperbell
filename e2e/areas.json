@@ -1401,7 +1401,12 @@
         "src/content/data/scene/mechanism-room.json",
         "src/content/data/signal-graph/mechanism-room.json"
       ],
-      "specs": ["mage-hand-input.spec.ts", "mechanisms.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": [
+        "barred-door.spec.ts",
+        "mage-hand-input.spec.ts",
+        "mechanisms.spec.ts",
+        "scenes-load-b.spec.ts"
+      ]
     },
     "scene:moorings-watch": {
       "why": "Data used only by the moorings-watch scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",

@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { contentId, ref } from '../schema.ts';
 import { worldPropertiesSchema } from '../world-properties.ts';
 import { conditionSchema } from './condition.ts';
+import { FACT_KEY_PATTERN } from './fact.ts';
 import { interactableSchema } from './interaction.ts';
 import { ITEM_STACK_GUARD } from './item.ts';
 import { KIT_PURPOSES, vec3Schema } from './kit.ts';
@@ -101,6 +102,28 @@ export const sceneBreakableSchema = z.strictObject({
 /** Door states a scene can place a door in (mw-e03.18). */
 export const SCENE_DOOR_STATES = ['closed', 'open', 'jammed'] as const;
 
+/** Faces a door's bar can be on (mw-e42.3; the sim's BAR_FACES). */
+export const BAR_FACE_IDS = ['north', 'south', 'east', 'west', 'above', 'below'] as const;
+export type BarFaceId = (typeof BAR_FACE_IDS)[number];
+
+/**
+ * The two faces of a door of `kind` turned by `yaw` (the sim's `doorFaces`): a trapdoor's are above
+ * and below; an upright door's are north and south (+z and −z), or east and west turned a quarter.
+ */
+export function doorFaceIds(kind: string, yaw: SceneYaw): readonly [BarFaceId, BarFaceId] {
+  if (kind === 'trapdoor') return ['above', 'below'];
+  switch (yaw) {
+    case 0:
+      return ['north', 'south'];
+    case 90:
+      return ['east', 'west'];
+    case 180:
+      return ['south', 'north'];
+    default:
+      return ['west', 'east'];
+  }
+}
+
 /** Switch kinds (mw-e03.18; the sim's SWITCH_KINDS). */
 export const SWITCH_KIND_IDS = ['lever', 'button', 'crank', 'wheel'] as const;
 
@@ -142,6 +165,25 @@ export const sceneDoorSchema = z.strictObject({
     .optional()
     .describe(
       'The door holds shut (jammed, with a strain cue) while that volume stands outside the depth window (the gates of a lock, mw-e25.14).',
+    ),
+  bar: z
+    .strictObject({
+      face: z
+        .enum(BAR_FACE_IDS)
+        .describe(
+          'The face the bar is on, by where it looks: north is +z, east +x; above or below for a trapdoor. It must be one of the door’s two faces (a door with yaw 0 or 180 faces north and south, yaw 90 or 270 east and west).',
+        ),
+      fact: z
+        .string()
+        .regex(FACT_KEY_PATTERN)
+        .optional()
+        .describe(
+          'Bool world fact set to true when the bar goes (lifted, or the door broken down), declared in src/content/data/fact/: what quests, dialogue and level variants read.',
+        ),
+    })
+    .optional()
+    .describe(
+      'Bars the door on one face (mw-e42.3): from the other side it reads "Barred from the other side" and nothing opens it; someone standing on the bar’s side lifts it, for good, and the door opens. A remote use (Mage Hand) lifts it from either side when the spawn is remoteActuatable. Independent of a lock; needs a door that starts shut.',
     ),
   hinge: z
     .enum(['left', 'right'])
@@ -1681,6 +1723,8 @@ function checkMechanism(spawn: SpawnDef, index: number, ctx: z.RefinementCtx): v
     }
     if (door.locked === true && door.lock === undefined)
       issue('door', 'starts locked but has no lock');
+    if (door.bar !== undefined && door.state === 'open')
+      issue('door', 'is barred but starts open: a bar holds a shut door');
   }
   if (
     spawn.restPoint !== undefined &&

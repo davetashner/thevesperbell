@@ -257,6 +257,15 @@ describe('kicking a door (mw-e04.18)', () => {
     expect(s.log.noises).toHaveLength(1);
   });
 
+  it('a barred door resists the same way, and keeps its bar (mw-e42.3)', () => {
+    const s = setup();
+    const door = s.placeDoor(1, { bar: { face: 'north' } });
+    s.kick();
+    expect(s.world.get(door, DoorComponent)).toMatchObject({ openness: 0, bar: { face: 'north' } });
+    expect(s.log.resisted.map((e) => e.entity)).toEqual([door]);
+    expect(s.log.noises).toHaveLength(1);
+  });
+
   it('a kick without a listed force or weight limit resists with an empty push', () => {
     const plain = kickMove({ worldImpact: { blunt: 5 } });
     const s = setup({ kickMove: plain });

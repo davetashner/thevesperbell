@@ -1,0 +1,39 @@
+{
+  "description": "Mechanism room, the corridor's barred door (mw-e42.3). From the corridor (south) the prompt reads Open door, greyed, Barred from the other side, and Interact does nothing. From the nook behind it (north) the prompt reads Lift bar; Interact lifts the bar and the door swings open into the corridor.",
+  "scene": "mechanism-room",
+  "query": "debug=1",
+  "sampleEveryTicks": 20,
+  "probes": {
+    "door": "mechanisms.doors.barred-door.status",
+    "openness": "mechanisms.doors.barred-door.openness",
+    "player": "player.position"
+  },
+  "sheet": {
+    "label": ["door", "openness"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": { "probe": "player.grounded", "op": "==", "value": true },
+      "timeoutTicks": 300
+    },
+    { "do": "console", "command": "tp 0 0 9.4" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "south: barred" },
+    { "do": "press", "code": "KeyE", "holdTicks": 3 },
+    { "do": "wait", "ticks": 40 },
+    { "do": "snapshot", "label": "south: still shut" },
+    { "do": "console", "command": "tp bar-side" },
+    { "do": "look", "dx": 1047 },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "north: lift bar" },
+    { "do": "press", "code": "KeyE", "holdTicks": 3 },
+    {
+      "do": "waitFor",
+      "until": { "probe": "door", "op": "==", "value": "open" },
+      "timeoutTicks": 240
+    },
+    { "do": "snapshot", "label": "north: open" },
+    { "do": "wait", "ticks": 40 }
+  ]
+}

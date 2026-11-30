@@ -9,8 +9,8 @@
 //
 // - Doors. A closed, unlocked door the kick reaches is slammed open (`slamDoor`: several times the
 //   speed of a hand on it). A creature in the way takes the kick's blunt damage and poise damage from
-//   the door, so it flinches, and the door stops against it (doorBlocked, `slammedBy`). A locked or
-//   jammed door does not move: ImpactResisted, as for anything too heavy to shove, plus a noise.
+//   the door, so it flinches, and the door stops against it (doorBlocked, `slammedBy`). A locked, barred
+//   or jammed door does not move: ImpactResisted, as for anything too heavy to shove, plus a noise.
 // - Small creatures. A creature whose size class is `small` (`sizeOf`, from its creature data) that a
 //   kick connects with is knocked back by the kick's impulse through the hit reactions (mw-e04.7), so
 //   the usual rules carry it: physics and gravity take it over a ledge. Larger creatures just take
@@ -86,7 +86,7 @@ function kickDoors(
     const status = doorStatus(world, door);
     if (status === 'closed') {
       slamDoor(world, door, kicker);
-    } else if (status === 'locked' || status === 'jammed') {
+    } else if (status === 'locked' || status === 'barred' || status === 'jammed') {
       const { x, y, z } = placed(world, door);
       const force = move.worldImpact?.force ?? 0;
       world.events.emit(ImpactResisted, {

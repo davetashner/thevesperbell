@@ -1065,7 +1065,15 @@ describe('scene content', () => {
       'mechanism-room',
     );
     const doors = scene.spawns.flatMap((s) => (s.door === undefined ? [] : [s.door.profile.id]));
-    expect(doors).toEqual(['portcullis', 'wooden-door', 'iron-door', 'sliding-door', 'trapdoor']);
+    // Every kind, and the corridor's barred door (mw-e42.3), a second wooden one.
+    expect(doors).toEqual([
+      'portcullis',
+      'wooden-door',
+      'iron-door',
+      'sliding-door',
+      'trapdoor',
+      'wooden-door',
+    ]);
     const switches = scene.spawns.flatMap((s) => (s.switch === undefined ? [] : [s.switch.kind]));
     expect(switches).toEqual(['lever', 'button', 'crank']);
     expect(scene.signals.map((s) => s.graph.id)).toEqual(['mechanism-room']);
