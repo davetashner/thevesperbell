@@ -2,7 +2,7 @@
   "$schema": "../camera.schema.json",
   "id": "player",
   "name": "Player third-person camera",
-  "notes": "Starting numbers from mw-e02.4. FOV 70° (the bead's default). The pivot sits at head height (1.5 m of the 1.8 m capsule) and 0.5 m over the right shoulder, so the character reads left of centre and the path ahead stays clear. Zoom 2–6 m in 0.5 m wheel notches, starting at 3.5 m (the mw-e02.23 follow distance). Pitch −70°..+60° as the bead specifies, starting 15° down on the player. Mouse sensitivity 0.003 rad per count keeps the mw-e02.23 feel. The stick block is the gamepad's rate-based right-stick look (mw-e02.9): 15% radial deadzone, squared response for fine aim, 240°/s turn and 160°/s pitch at full deflection (a typical third-person action default). Collision radius 0.26 m keeps the camera 0.26 m from walls (AC-2 asks ≥ 0.2) and holds the whole 0.1 m near plane at 70° (0.243 m reach) in a 16:9 window; wider windows grow it at run time. Recovery 0.3 s with an ease-out, as AC-3 specifies; pulling in is instant so no frame clips.",
+  "notes": "Starting numbers from mw-e02.4. FOV 70° (the bead's default). The pivot sits at head height (1.5 m of the 1.8 m capsule) and 0.5 m over the right shoulder, so the character reads left of centre and the path ahead stays clear. Zoom 2–6 m in 0.5 m wheel notches, starting at 3.5 m (the mw-e02.23 follow distance). Pitch −70°..+60° as the bead specifies, starting 15° down on the player. Mouse sensitivity 0.003 rad per count keeps the mw-e02.23 feel. The stick block is the gamepad's rate-based right-stick look (mw-e02.9): 15% radial deadzone, squared response for fine aim, 240°/s turn and 160°/s pitch at full deflection (a typical third-person action default). Collision radius 0.26 m keeps the camera 0.26 m from walls (AC-2 asks ≥ 0.2) and holds the whole 0.1 m near plane at 70° (0.243 m reach) in a 16:9 window; wider windows grow it at run time. Recovery 0.3 s with an ease-out, as AC-3 specifies; pulling in is instant so no frame clips. Tight spaces (mw-e02.40): from a 1.8 m boom down to 1 m the camera rises up to 0.5 m and slides up to 0.3 m further over the right shoulder, so in a 2 m nook or a lift shaft it looks past the pauldron at the door or winch instead of sitting in it.",
   "fov": 70,
   "near": 0.1,
   "pivotHeight": 1.5,
@@ -13,5 +13,6 @@
   "stick": { "deadzone": 0.15, "exponent": 2, "yawRate": 240, "pitchRate": 160 },
   "invertY": false,
   "collisionRadius": 0.26,
-  "recoveryTime": 0.3
+  "recoveryTime": 0.3,
+  "tight": { "start": 1.8, "full": 1.0, "raise": 0.5, "shoulder": 0.3 }
 }

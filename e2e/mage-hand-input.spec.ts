@@ -57,11 +57,18 @@ test('AC-1: channelling Mage Hand on a lever 9 m away and pressing Interact thro
   // Across the room from the lever, looking at it.
   await runConsole(page, `tp ${String(LEVER.x)} 0 -4.5`);
   await turnTo(page, LEVER);
-  // Tip the view down until the reticle ray meets the wall at the lever's height (1 m) from the 1.5 m
-  // eye, 9.5 m away: about -0.05 rad.
-  const want = -0.05;
+  // Tip the view down until the reticle ray (the camera's centre ray) meets the wall behind the lever
+  // (z = 5) at the lever's height, 1 m: about -0.05 rad from a camera at head height. The wall close
+  // behind lifts the camera here (mw-e02.40), so the angle is worked out from where the camera is.
+  const aimPitch = async (): Promise<number> => {
+    const json = await page.locator('#app').getAttribute('data-camera');
+    const [, y = 1.5, z = -4.5] =
+      (JSON.parse(json ?? 'null') as { position: number[] } | null)?.position ?? [];
+    return -Math.atan2(y - 1, 5 - z);
+  };
   for (let i = 0; i < 6; i++) {
     const { pitch } = await playerState(page);
+    const want = await aimPitch();
     if (Math.abs(pitch - want) < 0.015) break;
     await page.evaluate(
       (movementY) => {

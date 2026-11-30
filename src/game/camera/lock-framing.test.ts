@@ -20,6 +20,7 @@ const CAMERA: Frozen<CameraTuning> = {
   invertY: false,
   collisionRadius: 0.26,
   recoveryTime: 0.3,
+  tight: { start: 1.5, full: 0.6, raise: 0.45, shoulder: 0.3 },
 };
 const LENS: CameraLens = { fov: 70, near: 0.1, aspect: 16 / 9 };
 const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
