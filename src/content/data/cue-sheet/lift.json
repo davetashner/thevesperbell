@@ -1,0 +1,26 @@
+{
+  "id": "lift",
+  "notes": "Lift cue rules (mw-e42.27), from existing placeholder samples until a winch and cage set is made (E38; the placeholder pack is at its budget, mw-e38.179): a lift that sets off plays a rope running out, the winch taking up its chain; one that comes to rest at a stop lands with a metal clank. Both are heard at the cage and follow it. The grinding while it travels is a loop, which a rule cannot stop: src/game/mechanisms/lift-cues.ts starts and stops it. Sim noise for hearing is separate (noiseEmitted, e09).",
+  "rules": [
+    {
+      "event": "liftDeparted",
+      "layer": "lift",
+      "cue": "sfx-arrow-rope-unfurl",
+      "pitchJitter": 0.04,
+      "volumeDb": -4,
+      "priority": 45,
+      "caption": "caption.lift-start",
+      "gameplayCritical": true
+    },
+    {
+      "event": "liftArrived",
+      "layer": "lift",
+      "cue": "sfx-impact-metal",
+      "pitchJitter": 0.04,
+      "volumeDb": -2,
+      "priority": 50,
+      "caption": "caption.lift-arrive",
+      "gameplayCritical": true
+    }
+  ]
+}

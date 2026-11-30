@@ -1,5 +1,5 @@
 {
-  "description": "Lift room: the knight steps onto the cage on the upper landing, turns to the winch post and works it, rides down past the closed middle landing, steps off, sends the cage away with the send button (and turns to watch it go), calls it back with the bottom landing's call button, and rides it up again.",
+  "description": "Lift room: the knight steps onto the cage on the upper landing, turns to the winch post and works it, rides down past the closed middle landing, steps off, sends the cage away with the send button (and turns to watch it go), calls it back with the bottom landing's call button, and rides it up again. Each ride is heard and captioned (mw-e42.27): Winch taking up as it sets off, Lift cage moving while it travels, Lift cage landing as it stops.",
   "scene": "lift-room",
   "sampleEveryTicks": 20,
   "maxTicks": 3000,

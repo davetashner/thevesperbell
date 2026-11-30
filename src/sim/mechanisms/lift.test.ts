@@ -41,6 +41,7 @@ import {
   liftDestination,
   liftPosition,
   liftRefused,
+  liftResumed,
   liftResting,
   liftStopAt,
   liftStopOpen,
@@ -52,6 +53,7 @@ import {
   type LiftDeparted,
   type LiftPart,
   type LiftRefused,
+  type LiftResumed,
   type LiftSpec,
 } from './lift';
 import { addSceneMechanisms } from './scene';
@@ -78,12 +80,14 @@ function listen(world: World<never>) {
     arrived: [] as LiftArrived[],
     blocked: [] as LiftBlocked[],
     refused: [] as LiftRefused[],
+    resumed: [] as LiftResumed[],
     noises: [] as NoiseEvent[],
   };
   world.events.on(liftDeparted, (e) => log.departed.push(e));
   world.events.on(liftArrived, (e) => log.arrived.push(e));
   world.events.on(liftBlocked, (e) => log.blocked.push(e));
   world.events.on(liftRefused, (e) => log.refused.push(e));
+  world.events.on(liftResumed, (e) => log.resumed.push(e));
   world.events.on(noiseEmitted, (e) => log.noises.push(e));
   return log;
 }
@@ -490,8 +494,14 @@ describe('safety', () => {
         entity: lift,
         by: victim,
         reason: 'crush',
+        turnsBack: true,
         position: { x: 0, y: at, z: 0 },
       },
+    ]);
+    // mw-e42.27: the tick after it stopped it is moving again, back up, and says so once.
+    world.step();
+    expect(log.resumed).toEqual([
+      { tick: world.tick - 1, entity: lift, to: 'a', position: { x: 0, y: at, z: 0 } },
     ]);
     // The call is forgotten: it goes back to a, where it last rested, and stays.
     expect(liftOf(world, lift)).toMatchObject({ target: 2, last: 2 });
@@ -566,12 +576,46 @@ describe('safety', () => {
     const fallen = body(world, { x: 0, y: at - 0.2 - 0.3 - 0.02, z: 0 }, 0.3);
     steps(world, 30);
     expect(liftOf(world, lift).height).toBe(at);
-    expect(log.blocked).toMatchObject([{ by: leaning }, { by: fallen, reason: 'crush' }]);
+    expect(log.blocked).toMatchObject([
+      { by: leaning, turnsBack: true },
+      { by: fallen, reason: 'crush', turnsBack: false },
+    ]);
     expect(liftOf(world, lift).blockedBy).toBe(fallen);
-    // …until the way is clear.
+    // mw-e42.27: held both ways, it has not moved since it stopped…
+    expect(log.resumed).toEqual([]);
+    // …until the way is clear, when it says it is moving again, once.
     world.destroy(fallen);
     rideTo(world, lift, 'c');
     expect(log.arrived.map((e) => e.stop)).toEqual(['c']);
+    expect(log.resumed.map((e) => e.to)).toEqual(['c']);
+    expect(log.departed).toHaveLength(1);
+  });
+
+  it('mw-e42.27: a lift waiting in the shaft that is called elsewhere, or one put between stops before its first tick, resumes', () => {
+    const { world, lift, log } = setup({ start: 'c' });
+    const leaning = person(world, { x: 1.2, y: 2, z: 0 });
+    callLift(world, lift, 'b');
+    for (let i = 0; i < 2000 && log.blocked.length === 0; i++) world.step();
+    const at = liftOf(world, lift).height;
+    body(world, { x: 0, y: at - 0.2 - 0.3 - 0.02, z: 0 }, 0.3);
+    steps(world, 10);
+    expect(log.resumed).toEqual([]);
+    // The one above steps back: called up again, it goes on from where it waited.
+    world.destroy(leaning);
+    callLift(world, lift, 'a');
+    world.step();
+    expect(log.resumed).toEqual([
+      { tick: world.tick - 1, entity: lift, to: 'a', position: { x: 0, y: at, z: 0 } },
+    ]);
+    rideTo(world, lift, 'a');
+    expect(log.resumed).toHaveLength(1);
+
+    // A lift placed between stops (a level delta applied before its first tick) says so as it moves.
+    const fresh = setup();
+    fresh.world.set(fresh.lift, LiftComponent, { ...liftOf(fresh.world, fresh.lift), height: 7 });
+    fresh.world.step();
+    expect(fresh.log.resumed.map((e) => e.to)).toEqual(['a']);
+    expect(fresh.log.departed).toEqual([]);
   });
 
   it('does not leave a stop while a body stands half in its doorway', () => {
@@ -589,6 +633,7 @@ describe('safety', () => {
         entity: lift,
         by: dawdler,
         reason: 'doorway',
+        turnsBack: false,
         position: { x: 0, y: 0, z: 0 },
       },
     ]);
@@ -600,6 +645,8 @@ describe('safety', () => {
     world.step();
     expect(log.departed).toHaveLength(1);
     rideTo(world, lift, 'b');
+    // Held at a stop, it set off with liftDeparted: nothing resumed.
+    expect(log.resumed).toEqual([]);
   });
 });
 

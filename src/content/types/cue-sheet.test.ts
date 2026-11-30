@@ -115,6 +115,8 @@ describe('cue sheet schema', () => {
       'doorStateChanged:caption.door-close',
       'doorStateChanged:caption.door-open',
       'doorUnbarred:caption.door-unbarred',
+      'liftArrived:caption.lift-arrive',
+      'liftDeparted:caption.lift-start',
       'soundClueCued:caption.clue.chime-high',
       'soundClueCued:caption.clue.chime-low',
       'soundClueCued:caption.clue.chime-mid',
