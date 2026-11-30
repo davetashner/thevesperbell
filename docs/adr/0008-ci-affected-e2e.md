@@ -1,6 +1,6 @@
 # ADR-0008: Pull requests run the affected e2e specs and merge without being up to date
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-29
 - **Decider:** Owner
 - **Bead:** `mw-e41.38`
