@@ -48,7 +48,8 @@ export type AlertState = (typeof ALERT_STATES)[number];
  * Built-in alert tuning (mw-e11.7; PLACEHOLDER until the AI tuning profiles of mw-e11.16): every
  * behaviour's `tuning` starts from these, and its own keys win. `suspiciousAt` and `investigateAt`
  * are the same thresholds awareness uses for its bands (src/sim/ai/awareness.ts; a test pins them
- * equal), so there is one set of alert thresholds.
+ * equal), so there is one set of alert thresholds. `openFriendAlarm` is read by the game's wiring
+ * of awareness (src/game/creatures/ai.ts), not by a behaviour's own conditions.
  */
 export const ALERT_TUNING_DEFAULTS: Readonly<Record<string, number>> = Object.freeze({
   /** Awareness at which an Unaware agent becomes Suspicious. */
@@ -74,6 +75,14 @@ export const ALERT_TUNING_DEFAULTS: Readonly<Record<string, number>> = Object.fr
    * of `searchingTimeoutS`.
    */
   leashSearchS: 3,
+  /**
+   * How a friend of the player takes seeing the player go openly: standing, in plain sight, no attack
+   * in progress and no bow drawn (mw-e09.25). 1: as any sighting, awareness builds (a shopkeeper
+   * looks up at a customer). 0: no awareness builds, so a traveller walking past is no cause for
+   * alarm (the Bridge Watch). Sneaking, hiding and weapons at work always build it, and so does the
+   * player once the creature is no longer its friend.
+   */
+  openFriendAlarm: 1,
 });
 
 /** Tuning keys that are durations and so must be positive, wherever they are used. */

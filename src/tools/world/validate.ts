@@ -11,6 +11,8 @@
 //         and every class has an ability-gated shortcut.
 //   AC-5  the main-quest critical path (waypoints joined by shortest paths) exists without any
 //         optional node (Wendmouth, Kestrel Lock) and without a barge edge.
+//   Interlocks (mw-e42.2, ADR-0009): an interlocked region's hub shortcuts and side links exist,
+//         stay inside the region, have the right kind and each close a loop.
 // Edges naming an unknown node fail when the file loads (schema, AC-4); `checkWorld` covers what
 // needs other content. Planned edges without a bead are warnings.
 
@@ -35,6 +37,29 @@ export const REQUIRED_LOOPS = [
   'towpath-barge',
   'wendmouth-link',
 ] as const;
+
+/**
+ * Interlocked dungeons (ADR-0009, docs/design/deepworks.md): one region folded round a rest-lamp
+ * hub. Each `hubShortcuts` edge is a shortcut with one end at the hub; each `sideLinks` edge is a
+ * shortcut or a one-way drop between two zones. Every listed edge stays inside the region (both ends
+ * are nodes of `area`, so none leaves it by accident) and closes one of the map's loops.
+ */
+export const INTERLOCKS = [
+  {
+    area: 'deepworks',
+    hub: 'winch-house',
+    hubShortcuts: ['winch-barred-door', 'cage-silver-landing', 'cage-haulage-landing'],
+    sideLinks: ['grille-hatch', 'ore-chute', 'sump-ladder'],
+  },
+] as const;
+
+/** One interlocked region (an entry of INTERLOCKS). */
+export interface Interlock {
+  readonly area: string;
+  readonly hub: string;
+  readonly hubShortcuts: readonly string[];
+  readonly sideLinks: readonly string[];
+}
 
 /** A value known to be present by construction (noUncheckedIndexedAccess cannot see it). */
 const known = <T>(value: T | null | undefined): T => value as T;
@@ -205,6 +230,43 @@ export function isCycle(world: World, edgeIds: readonly string[]): boolean {
   return roots.size === 1 && [...degree.values()].every((d) => d === 2);
 }
 
+/** Errors in one interlocked region: missing edges, edges leaving it, wrong kinds, no loop closed. */
+export function checkInterlock(world: World, lock: Interlock): string[] {
+  const errors: string[] = [];
+  const area = new Map(world.nodes.map((n) => [n.id, n.area]));
+  const edges = new Map(world.edges.map((e) => [e.id, e]));
+  const at = `interlock ${lock.area}`;
+  const listed = [
+    ...lock.hubShortcuts.map((id) => ({ id, hub: true })),
+    ...lock.sideLinks.map((id) => ({ id, hub: false })),
+  ];
+  for (const { id, hub } of listed) {
+    const edge = edges.get(id);
+    if (edge === undefined) {
+      errors.push(`${at}: edge "${id}" is missing from the map`);
+      continue;
+    }
+    for (const end of [edge.from, edge.to]) {
+      if (area.get(end) !== lock.area) {
+        errors.push(`${at}: edge "${id}" leaves the region: "${end}" is not a ${lock.area} node`);
+      }
+    }
+    if (hub && edge.kind !== 'shortcut') {
+      errors.push(`${at}: edge "${id}" returns to the hub and must be a shortcut`);
+    }
+    if (!hub && edge.kind !== 'shortcut' && edge.kind !== 'one-way') {
+      errors.push(`${at}: side link "${id}" must be a shortcut or a one-way drop`);
+    }
+    if (hub && edge.from !== lock.hub && edge.to !== lock.hub) {
+      errors.push(`${at}: edge "${id}" must have one end at the hub "${lock.hub}"`);
+    }
+    if (!world.loops.some((loop) => loop.edges.includes(id))) {
+      errors.push(`${at}: edge "${id}" closes none of the map's loops`);
+    }
+  }
+  return errors;
+}
+
 /** Runs every check on one map. */
 export function validateWorld(world: World, env: WorldEnv, content?: GameContent): WorldReport {
   const errors: string[] = [];
@@ -275,6 +337,9 @@ export function validateWorld(world: World, env: WorldEnv, content?: GameContent
       errors.push(`AC-3: class "${id}" has no ability-gated shortcut`);
     }
   }
+
+  // Interlocked regions (mw-e42.2).
+  for (const lock of INTERLOCKS) errors.push(...checkInterlock(world, lock));
 
   // AC-5
   const required = (edge: Edge): boolean => baseOpen(edge) && edge.travel === 'foot';

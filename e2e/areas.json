@@ -1976,5 +1976,10 @@
       "specs": ["ai-debug.spec.ts", "awareness.spec.ts", "creature-ai.spec.ts", "creatures.spec.ts"]
     }
   },
-  "wideOnly": ["alert-barks.spec.ts", "exhaustion-cues.spec.ts", "play-harness.spec.ts"]
+  "wideOnly": [
+    "alert-barks.spec.ts",
+    "exhaustion-cues.spec.ts",
+    "first-frame.spec.ts",
+    "play-harness.spec.ts"
+  ]
 }

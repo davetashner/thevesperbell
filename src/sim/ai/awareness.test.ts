@@ -361,6 +361,33 @@ describe('awareness in a world (mw-e11.6)', () => {
     });
   });
 
+  it('mw-e09.25: a percept the agent does not heed builds no awareness, but it still knows who is there', () => {
+    const open = sensed('sight', 1, PLAYER, { x: 0, y: 0, z: 5 });
+    const { world, guard, report, board } = setup({
+      target: (source) => (source === PLAYER ? 99 : undefined),
+      heeds: (p, agent) => agent !== guard || p.kind !== 'seen-target' || p.furtive === true,
+    });
+    for (let i = 0; i < 20; i++) report([open]);
+    // Two seconds in plain view: no record, no stimulus, but a target and a memory of where.
+    expect(awarenessOf(world, guard)).toEqual([]);
+    expect(board()).toMatchObject({
+      awareness: 0,
+      stimulus: null,
+      target: 99,
+      targetSource: PLAYER,
+      targetVisible: false,
+      lkp: { x: 0, y: 0, z: 5 },
+    });
+    expect(brainOf(world, guard)?.state).toBe('unaware');
+    // A noise in the same report is heeded as ever.
+    report([open, sensed('hearing', 0.4, ROCK, { x: 5, y: 0, z: 5 })]);
+    expect(board()).toMatchObject({ awareness: 0.4, stimulus: { x: 5, y: 0, z: 5 }, target: 99 });
+    // The same one sneaking is heeded, and builds as any sighting does.
+    for (let i = 0; i < 12; i++) report([{ ...open, furtive: true }]);
+    expect(board()?.awareness).toBe(1);
+    expect(board()?.targetVisible).toBe(true);
+  });
+
   it('writes the top level and where its cause was perceived, while it is stimulated', () => {
     const { report, board } = setup();
     report([sensed('hearing', 0.4, ROCK, { x: 5, y: 0, z: 5 })]);
