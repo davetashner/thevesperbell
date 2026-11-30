@@ -75,16 +75,16 @@
     "content:data-only": "node scripts/content-data-only-cli.ts"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "@playwright/test": "^1.65.1",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "@types/three": "0.187.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "fake-indexeddb": "^6.2.8",
@@ -95,10 +95,10 @@
     "prettier": "^3.10.1",
     "sharp": "0.35.5",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.73.0",
-    "vite": "^8.3.8",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
     "vite-plugin-wasm": "3.6.0",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic": "0.21.0",

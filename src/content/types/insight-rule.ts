@@ -59,13 +59,13 @@ const conditionSchema = z
     atMost: z.number().exactOptional().describe('A number: at or below this.'),
   })
   .refine((c) => c.is !== undefined || c.atLeast !== undefined || c.atMost !== undefined, {
-    message: 'a condition needs "is", "atLeast" or "atMost"',
+    error: 'a condition needs "is", "atLeast" or "atMost"',
   })
   .refine((c) => c.is === undefined || (c.atLeast === undefined && c.atMost === undefined), {
-    message: '"is" cannot be combined with "atLeast" or "atMost"',
+    error: '"is" cannot be combined with "atLeast" or "atMost"',
   })
   .refine((c) => c.atLeast === undefined || c.atMost === undefined || c.atLeast <= c.atMost, {
-    message: '"atLeast" is above "atMost": nothing could match',
+    error: '"atLeast" is above "atMost": nothing could match',
   });
 
 const changeSchema = z.strictObject({

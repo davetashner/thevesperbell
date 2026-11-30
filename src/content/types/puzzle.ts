@@ -155,7 +155,7 @@ const hintTierSchema = z
   })
   .refine(
     (tier) => tier.bark !== undefined || tier.highlight !== undefined || tier.rumour !== undefined,
-    { message: 'a hint tier needs a bark, a highlight or a rumour' },
+    { error: 'a hint tier needs a bark, a highlight or a rumour' },
   );
 
 const recoverySchema = z

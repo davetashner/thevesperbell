@@ -51,7 +51,7 @@ const onGrid = (n: number): boolean => Number.isInteger(n / SCENE_SNAP_STEP);
 
 const gridPosition = vec3Schema
   .refine((at) => at.every(onGrid), {
-    message: `must snap to the grid: every coordinate a multiple of ${String(SCENE_SNAP_STEP)} cells`,
+    error: `must snap to the grid: every coordinate a multiple of ${String(SCENE_SNAP_STEP)} cells`,
   })
   .describe('Position in grid cells (x, y, z), snapped to SCENE_SNAP_STEP.');
 
@@ -326,7 +326,7 @@ export const sceneBridgeSchema = z.strictObject({
 
 const colourSchema = z
   .tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)])
-  .refine(([r, g, b]) => r > 0 || g > 0 || b > 0, { message: 'a colour cannot be black' });
+  .refine(([r, g, b]) => r > 0 || g > 0 || b > 0, { error: 'a colour cannot be black' });
 
 /**
  * Makes a spawn a light source (mw-e03.16): flammable fuel plus a light that shines only while it
@@ -622,7 +622,7 @@ export const sceneWaypointSchema = z
       ),
   })
   .refine((wp) => wp.scanArc === undefined || wp.look !== undefined, {
-    message: 'a scan arc needs a look direction to centre on',
+    error: 'a scan arc needs a look direction to centre on',
     path: ['scanArc'],
   });
 
@@ -663,7 +663,7 @@ export const sceneRoutineSchema = z
       ),
   })
   .refine(({ hours }) => hours === undefined || hours[0] !== hours[1], {
-    message: 'the window is empty: from equals to',
+    error: 'the window is empty: from equals to',
     path: ['hours'],
   });
 
@@ -791,10 +791,10 @@ export const sceneSpawnSchema = z.strictObject({
         ),
     })
     .refine(({ phases, hours }) => phases !== undefined || hours !== undefined, {
-      message: 'presence needs phases, hours or both',
+      error: 'presence needs phases, hours or both',
     })
     .refine(({ hours }) => hours === undefined || hours[0] !== hours[1], {
-      message: 'the window is empty: from equals to',
+      error: 'the window is empty: from equals to',
       path: ['hours'],
     })
     .optional()
@@ -938,7 +938,7 @@ export const sceneSpawnSchema = z.strictObject({
 });
 
 const lightLevel = z.number().min(0).max(1);
-const hexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, { message: 'must be a #RRGGBB colour' });
+const hexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: 'must be a #RRGGBB colour' });
 
 /** A box of the scene with its own ambient light (mw-e03.37; see src/sim/light/field.ts). */
 export const sceneAmbientZoneSchema = z
@@ -949,7 +949,7 @@ export const sceneAmbientZoneSchema = z
     level: lightLevel.describe('Ambient level inside, 0–1.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -957,7 +957,7 @@ export const sceneAmbientZoneSchema = z
 export const sceneDirectionalLightSchema = z.strictObject({
   id: contentId.describe('Name of the light, e.g. moon.'),
   direction: vec3Schema
-    .refine((d) => d.some((v) => v !== 0), { message: 'direction must not be zero' })
+    .refine((d) => d.some((v) => v !== 0), { error: 'direction must not be zero' })
     .describe('Direction the light travels, e.g. [0, -1, 0] straight down.'),
   level: lightLevel.describe('Level where it reaches, 0–1.'),
   reach: z
@@ -990,7 +990,7 @@ export const sceneTimeOfDaySchema = z
       const sorted = [...new Set(minutes)].sort((x, y) => x - y);
       return minutes.length === sorted.length && minutes.every((m, i) => m === sorted[i]);
     },
-    { message: 'keyframes must ascend by minute', path: ['keyframes'] },
+    { error: 'keyframes must ascend by minute', path: ['keyframes'] },
   );
 
 /**
@@ -1021,13 +1021,13 @@ const roomRef = contentId.describe(`A room id of this scene, or "${OUTSIDE_ROOM}
 export const sceneRoomSchema = z
   .strictObject({
     id: contentId
-      .refine((id) => id !== OUTSIDE_ROOM, { message: `"${OUTSIDE_ROOM}" is reserved` })
+      .refine((id) => id !== OUTSIDE_ROOM, { error: `"${OUTSIDE_ROOM}" is reserved` })
       .describe('Name of the room, unique in the scene, e.g. guard-room.'),
     min: vec3Schema.describe('Lower corner, grid cells.'),
     max: vec3Schema.describe('Upper corner, grid cells; above min on every axis.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1068,7 +1068,7 @@ export const sceneEchoSchema = z
     loss: z.number().min(0).default(6).describe('How much quieter the echo is, dB.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1105,7 +1105,7 @@ export const sceneBackdropSchema = z.strictObject({
   image: z
     .string()
     .regex(/^[a-z0-9][a-z0-9._/-]*\.(png|webp|jpg)$/, {
-      message: 'must be a relative image path such as backdrop-valley-01/far-mountains-castle.png',
+      error: 'must be a relative image path such as backdrop-valley-01/far-mountains-castle.png',
     })
     .describe('Image path under the backdrop folder (assets/_incoming in dev).'),
   bearing: z
@@ -1145,7 +1145,7 @@ export const sceneEnvironmentSchema = z.strictObject({
       far: z.number().positive().describe('Distance where the fog is solid, m.'),
     })
     .refine(({ near, far }) => far > near, {
-      message: 'far must be beyond near',
+      error: 'far must be beyond near',
       path: ['far'],
     })
     .optional()
@@ -1199,7 +1199,7 @@ export const sceneRegionSchema = z
     tags: z.array(z.string()).default([]).describe('Free-form tags, e.g. water.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1223,7 +1223,7 @@ export const scenePaintSchema = z
     texture: z.enum(WALL_TEXTURES).describe('The tileable, e.g. tex-bulkhead-pine-01.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1325,7 +1325,7 @@ export const sceneSurfaceSchema = z
       ),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1359,7 +1359,7 @@ export const sceneTransitionSchema = z
       ),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 

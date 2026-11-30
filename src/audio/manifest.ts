@@ -73,7 +73,7 @@ export const loopSidecarSchema = z
     key: z.string().optional(),
   })
   .refine((s) => s.loopEndSample > s.loopStartSample, {
-    message: 'loopEndSample must be after loopStartSample',
+    error: 'loopEndSample must be after loopStartSample',
     path: ['loopEndSample'],
   });
 export type LoopSidecar = z.output<typeof loopSidecarSchema>;

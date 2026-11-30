@@ -37,7 +37,7 @@ const volumeBySchema = z
       .default(-12)
       .describe('Volume offset at `min`, dB (≤ 0); linear in dB up to 0 at `max`.'),
   })
-  .refine((v) => v.max > v.min, { message: 'max must be greater than min', path: ['max'] });
+  .refine((v) => v.max > v.min, { error: 'max must be greater than min', path: ['max'] });
 
 /** One rule of a cue sheet. */
 export const cueRuleSchema = z

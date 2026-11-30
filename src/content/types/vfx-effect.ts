@@ -75,7 +75,7 @@ function range(value: z.ZodNumber, what: string) {
       max: value.optional().describe(`Largest ${what}; default: min.`),
     })
     .refine((r) => r.max === undefined || r.max >= r.min, {
-      message: 'max must not be less than min',
+      error: 'max must not be less than min',
       path: ['max'],
     })
     .transform((r) => ({ min: r.min, max: r.max ?? r.min }));
@@ -155,7 +155,7 @@ export const vfxEmitterSchema = z
       .describe('Lowest quality tier the emitter runs on; "high" drops it on Low.'),
   })
   .refine((e) => e.rate > 0 || e.bursts.length > 0, {
-    message: 'an emitter needs a rate or at least one burst',
+    error: 'an emitter needs a rate or at least one burst',
     path: ['rate'],
   });
 

@@ -59,7 +59,7 @@ export const persuasionSchema = z
         hardFrom: z.int().describe('Margin from which a check is hard; below it, impossible.'),
       })
       .refine((l) => l.easyFrom > l.fairFrom && l.fairFrom > l.hardFrom, {
-        message: 'thresholds must descend: easyFrom > fairFrom > hardFrom',
+        error: 'thresholds must descend: easyFrom > fairFrom > hardFrom',
       })
       .describe('Difficulty labels the UI shows, by margin.'),
     modifiers: z
@@ -85,7 +85,7 @@ export const persuasionSchema = z
             label,
           })
           .refine((p) => p.atLeast !== undefined || p.atMost !== undefined, {
-            message: 'give `atLeast` or `atMost`',
+            error: 'give `atLeast` or `atMost`',
           }),
       )
       .default([])

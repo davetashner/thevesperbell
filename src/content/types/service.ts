@@ -29,7 +29,7 @@ const priceFormulaSchema = z
       .describe('Crowns knocked off per point of disposition above 0 (rounded down).'),
   })
   .refine((formula) => formula.floor <= formula.base, {
-    message: '`floor` must not exceed `base`',
+    error: '`floor` must not exceed `base`',
     path: ['floor'],
   });
 
@@ -67,7 +67,7 @@ export const serviceSchema = z
       ),
   })
   .refine((service) => (service.price === undefined) !== (service.priceFormula === undefined), {
-    message: 'give exactly one of `price` and `priceFormula`',
+    error: 'give exactly one of `price` and `priceFormula`',
     path: ['price'],
   });
 
