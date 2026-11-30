@@ -191,7 +191,8 @@ the empire's new one.
 **Harrow Vane**, grandson of the man who struck the silver, has been dreaming of the vein running rich below
 the Line — dreams the abbot has been gently sending. He dug below the Bell
 Line and broke into the Knot's outer ring. He found Hornfolk horn-coins and carvings, sold them quietly
-to a buyer in the city, and sealed the lower mine "for safety." The relics go downriver packed among the dressed blocks of
+to a buyer in the city, and sealed the lower mine "for safety." To bring them up unseen he sank the winch shaft past the
+Bell Line to a haulage landing in his own gallery, and chained it from inside. The relics go downriver packed among the dressed blocks of
 ordinary stone barges, sit in Vane's bay of the **bonded warehouse** in Wendmouth under a customs seal that no one
 opens, and sail on the merchantman **Gilded Tern** to "Mr. S—." Vane is also deeply in debt to Wendmouth's
 merchant factors, who have fronted him credit against silver he has promised the mint and cannot reach. The breach cut the Knot's sentence. The
@@ -291,7 +292,7 @@ empty hut; the millpond and the drowned lane; the priory road.
 signal mirror on the roof; a collapsed supply tunnel into the upper Deepworks.
 
 **The Deepworks (stone and silver mine)** — the boarded main gate with the Bell Line rule carved above it;
-the winch house; the old glenstone galleries (square pillared halls, half-cut blocks still in the walls);
+the winch house, with a keeper's lamp in the window that faces the mine road; the old glenstone galleries (square pillared halls, half-cut blocks still in the walls);
 the silver galleries; Vane's sealed lower gallery; the breach; the Rootcellar goblin camp in the old cutting
 hall.
 
@@ -416,7 +417,8 @@ Mirela is not pleased that a foreign book cart exists, and will pay well for any
    sales), a Hornfolk horn-ring he pried off a carving, and the breach itself.
 7. **The Outer Ring.** The player enters the Knot. Hornfolk runes line every wall; the player learns the
    first rule of the Knot (followed runes lead somewhere; ignored runes lead in circles). The "friend
-   below" leaves chalk marks and notes, genuinely helpful ones. First Forgotten; first loom spiders; first
+   below" leaves chalk marks and notes, genuinely helpful ones. The Forgotten in number (a few had already come up through the breach into the
+   mine); first loom spiders; first
    sighting of Horn at a distance, dragging something wrapped in cloth.
 8. **The Ossuary and Clatter.** Among the skeletons, one keeps apologising while it fights — or doesn't
    fight at all if you hum the hymn. This is **Clatter**, once Brother Anselm Hobb. He remembers
@@ -562,6 +564,9 @@ far city prising open a crate and finding a tiny ox asleep on every coin (post-M
   remarks on the count. If Horn is dead, you wake instead in the goblin camp (Kettleback charges a
   "carrying fee" in coin or trinkets) or, if the goblins are hostile, among the Forgotten, who have laid
   you out like a monk for burial.
+- **Dying in the Deepworks** — you wake beside the lit lamp in the winch house, with a bandage you didn't
+  tie and hoofprints in the dust. Horn crosses the mine every night and carries the fallen to the light; it
+  counts among his rescues. If no lamp is lit, there is nowhere to be carried to.
 - **Dying in the Briarwood** — you wake at the Sleeping Ox; Juniper found you. She mentions where.
 - **Losing Tansy on night one** doesn't matter; **failing to stop her in Act III** does — she reaches the
   Cradle and the abbot uses her as a hostage in the final scene (a harder, still-winnable climax).
