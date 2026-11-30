@@ -62,7 +62,9 @@
               "lockUnlocked",
               "lockRefused",
               "switchUsed",
-              "mechanismJammed"
+              "mechanismJammed",
+              "doorBarred",
+              "doorUnbarred"
             ],
             "description": "The sim event that triggers the rule (see src/content/cue-events.ts for its facts)."
           },

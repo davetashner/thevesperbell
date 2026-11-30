@@ -28,6 +28,7 @@ import {
   interactRemotely,
   InteractableComponent,
   interacted,
+  interactionRefused,
   InteractionFocusComponent,
   interactionPrompt,
   InteractorComponent,
@@ -35,6 +36,7 @@ import {
   physicsBodiesOf,
   playerView,
   type Interaction,
+  type RefusedInteraction,
   type InteractionOptions,
 } from './system';
 
@@ -306,6 +308,37 @@ describe('interaction system (mw-e02.5)', () => {
     thief.world.step([PRESS]);
     steps(thief.world, HOLD, 119);
     expect(thief.events.map((e) => e.verb)).toEqual(['pick-lock']);
+  });
+
+  it('mw-e42.26: a press on a greyed prompt is reported once, as refused; a usable or empty one is not', () => {
+    const { world, actor, events } = setup();
+    const refused: RefusedInteraction[] = [];
+    world.events.on(interactionRefused, (event) => refused.push(event));
+    const target = place(world, 1.5, 0, {
+      affordances: [
+        { verb: 'unlock', requires: [{ item: 'iron-key' }] },
+        { verb: 'pick-lock', hold: 2, requires: [{ capability: 'lockpicking' }] },
+      ],
+    });
+    world.step([IDLE]);
+    expect(refused).toEqual([]);
+    world.step([PRESS]);
+    steps(world, HOLD, 30);
+    world.step([RELEASE]);
+    expect(refused).toEqual([{ actor, target, verb: 'unlock' }]);
+    expect(events).toEqual([]);
+    world.destroy(target);
+
+    // An object that offers nothing has nothing to refuse; neither does a press at thin air.
+    const bare = place(world, 1, 0, { affordances: [] });
+    world.step([PRESS]);
+    world.destroy(bare);
+    world.step([PRESS]);
+    // A usable affordance is performed, not refused.
+    place(world, 1, 0);
+    world.step([PRESS]);
+    expect(events.map((e) => e.verb)).toEqual(['pull']);
+    expect(refused).toHaveLength(1);
   });
 
   it('gates affordances on world state through added gates, in order, until they are removed', () => {

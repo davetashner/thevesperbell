@@ -13,7 +13,8 @@ import {
 // the nook behind it (spawn `bar-side`, north) the prompt reads "Lift bar": Interact lifts the bar
 // and the door opens. Back in the corridor it is then an ordinary door. The bot teleports between
 // the two sides with the debug console (the only way round is through the door); the page publishes
-// the doors on #app[data-mechanisms], and the test only reads them and the prompt.
+// the doors on #app[data-mechanisms] and the beams of barred doors on #app[data-door-bars]
+// (mw-e42.26), and the test only reads them and the prompt.
 test.use({ viewport: { width: 1024, height: 576 } });
 
 interface Mechanisms {
@@ -25,6 +26,12 @@ const DOOR = { x: 0, z: 11 };
 async function barredDoor(page: Page): Promise<{ status: string; openness: number } | undefined> {
   const json = await page.locator('#app').getAttribute('data-mechanisms');
   return (JSON.parse(json ?? 'null') as Mechanisms | null)?.doors['barred-door'];
+}
+
+/** The beams on screen (mw-e42.26): the barred face of each door that shows one, by spawn id. */
+async function beams(page: Page): Promise<Record<string, string> | null> {
+  const json = await page.locator('#app').getAttribute('data-door-bars');
+  return JSON.parse(json ?? 'null') as Record<string, string> | null;
 }
 
 /** Teleports to `place` and waits until the player is past `z` on the wanted side, then faces the door. */
@@ -55,6 +62,8 @@ test('AC-1, AC-2: the door says it is barred from the corridor, and opens for go
   await expect(app).toHaveAttribute('data-scene', 'mechanism-room', { timeout: 30_000 });
   await expect(app).toHaveAttribute('data-player', /"grounded":true/, { timeout: 30_000 });
   expect(await barredDoor(page)).toEqual({ status: 'barred', openness: 0 });
+  // mw-e42.26 AC-1: its beam is drawn on the barred face, and no other door has one.
+  expect(await beams(page)).toEqual({ 'barred-door': 'north' });
   await takeControl(page);
   const prompt = page.getByTestId('interact-prompt');
 
@@ -64,6 +73,7 @@ test('AC-1, AC-2: the door says it is barred from the corridor, and opens for go
   await expect(prompt).toContainText('Barred from the other side');
   await expect(prompt).toHaveAttribute('data-available', 'false');
   await page.keyboard.press('KeyE');
+  expect(await beams(page)).toEqual({ 'barred-door': 'north' });
 
   // North of it, in the nook: the bar lifts and the door opens.
   await standAt(page, 'bar-side', true);
@@ -74,6 +84,8 @@ test('AC-1, AC-2: the door says it is barred from the corridor, and opens for go
   await expect
     .poll(async () => (await barredDoor(page))?.status, { timeout: 30_000 })
     .toMatch(/^(opening|open)$/);
+  // mw-e42.26 AC-1: the beam went with the bar.
+  expect(await beams(page)).toEqual({});
   await expect.poll(async () => (await barredDoor(page))?.status, { timeout: 30_000 }).toBe('open');
 
   // Back in the corridor it is an ordinary door: no bar, and its prompt is usable from this side.

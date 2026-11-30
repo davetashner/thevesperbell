@@ -7,9 +7,11 @@ import { World } from '../core/world';
 import { breakableBroken } from '../breakables/events';
 import { factChanged, type FactChange } from '../facts/store';
 import {
+  addAffordanceGate,
   addInteractor,
   installInteraction,
   interacted,
+  interactionRefused,
   interactionPrompt,
   interactRemotely,
 } from '../interaction/system';
@@ -102,6 +104,8 @@ const ITEMS: InventoryItemDef[] = [
 ];
 const FACT = 'loop-room.shortcut-open';
 const ORIGIN = { x: 0, y: 0, z: 0 };
+/** The centre of the wooden door's closed leaf at ORIGIN: where its bar events are heard from. */
+const LEAF = { x: 0, y: 1.1, z: 0 };
 /** Look yaws: 0 faces −z (south), π faces +z (north). */
 const SOUTHWARD = 0;
 const NORTHWARD = Math.PI;
@@ -194,20 +198,48 @@ describe('barred doors (mw-e42.3)', () => {
       reason: BARRED_REASON,
     });
     expect(BARRED_REASON).toBe('Barred from the other side');
-    // Interact does nothing else: nothing is dispatched, the door and the bar stay.
+    // Interact only tries the door against its bar (mw-e42.26): it is reported, once per press, and
+    // nothing else happens: the door and the bar stay.
     press(actor);
+    const pressed = world.tick - 1;
     world.step();
     expect(doorOf(world, gate)).toMatchObject({ openness: 0, target: 0, bar: NORTH_BAR.bar });
     expect(doorStatus(world, gate)).toBe('barred');
     expect(log.unbarred).toEqual([]);
     expect(world.facts.get(FACT)).toBeUndefined();
+    expect(log.barred).toEqual([
+      { tick: pressed, entity: gate, face: 'north', source: actor, position: LEAF },
+    ]);
     // An interaction that arrives anyway (not through the prompt) is refused and reported.
     world.events.emit(interacted, { actor, target: gate, verb: 'open', affordance: 0 });
     world.step();
-    expect(log.barred).toEqual([
-      { tick: world.tick - 1, entity: gate, face: 'north', source: actor },
+    expect(log.barred.slice(1)).toEqual([
+      { tick: world.tick - 1, entity: gate, face: 'north', source: actor, position: LEAF },
     ]);
     expect(doorOf(world, gate).target).toBe(0);
+  });
+
+  it('mw-e42.26: only a press the bar itself refused rattles the door', () => {
+    const { world, log, stand, press } = setup();
+    // A locked, unbarred door refuses the press for want of a key: no bar, no rattle.
+    const locked = door(world, { lock: VAULT_LOCK });
+    const south = stand({ x: 0, y: 0, z: -1 }, NORTHWARD);
+    press(south);
+    expect(log.barred).toEqual([]);
+    world.destroy(locked);
+    world.destroy(south);
+    // On the bar's side with something else in the way of Open (hands full), the bar is in reach:
+    // the press is refused, but not by the bar.
+    const gate = door(world, NORTH_BAR);
+    const north = stand({ x: 0, y: 0, z: 1 }, SOUTHWARD);
+    const off = addAffordanceGate(world, () => 'Hands full');
+    press(north);
+    expect(log.barred).toEqual([]);
+    expect(doorStatus(world, gate)).toBe('barred');
+    off();
+    // A refused press on something that is not a door is none of the mechanisms' business.
+    world.events.emit(interactionRefused, { actor: north, target: north, verb: 'open' });
+    expect(log.barred).toEqual([]);
   });
 
   it('AC-1: a character exactly on the door plane, or with no position, is on neither side', () => {
@@ -238,7 +270,7 @@ describe('barred doors (mw-e42.3)', () => {
     expect('bar' in doorOf(world, gate)).toBe(false);
     expect(doorOf(world, gate).target).toBe(1);
     expect(log.unbarred).toEqual([
-      { tick, entity: gate, face: 'north', source: actor, fact: FACT },
+      { tick, entity: gate, face: 'north', source: actor, fact: FACT, position: LEAF },
     ]);
     expect(world.facts.get(FACT)).toBe(true);
     expect(log.facts).toMatchObject([{ key: FACT, new: true, source: actor }]);
@@ -360,7 +392,7 @@ describe('barred doors (mw-e42.3)', () => {
     expect(doorOf(world, gate)).toMatchObject({ target: 0, bar: NORTH_BAR.bar });
     expect(doorStatus(world, gate)).toBe('barred');
     expect(log.barred).toEqual([
-      { tick: world.tick - 1, entity: gate, face: 'north', source: keyholder },
+      { tick: world.tick - 1, entity: gate, face: 'north', source: keyholder, position: LEAF },
     ]);
     world.step();
     expect(interactionPrompt(world, keyholder)).toMatchObject({

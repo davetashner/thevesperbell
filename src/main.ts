@@ -135,6 +135,7 @@ import {
   sceneCheckpoints,
   startMechanisms,
 } from '@game/mechanisms/index';
+import { DoorBarViews } from '@game/mechanisms/door-bars';
 import { hintReadout, PuzzleWatch, sceneHost, startPuzzles } from '@game/puzzles/index';
 import { createCapabilityRegistry, createUnlockBook } from '@game/capabilities';
 import { createStudyRules } from '@game/items/book-study';
@@ -314,7 +315,12 @@ import { createGlSurface, createRenderBootstrap, type GlSurface } from '@render/
 import { createLeftover, disposeLeftover } from '@render/breakables/index';
 import { createWorldItemMesh, disposeWorldItemMesh } from '@render/items/index';
 import { createThrowArc } from '@render/player/index';
-import { createDoorLeaf, disposeDoorLeaf } from '@render/mechanisms/index';
+import {
+  createDoorBar,
+  createDoorLeaf,
+  disposeDoorLeaf,
+  MODEL_LEAF_THICKNESS,
+} from '@render/mechanisms/index';
 import { createLiftPlatform, disposeLiftPlatform } from '@render/mechanisms/lift';
 import { createHidingSpotMesh, disposeHidingSpotMesh } from '@render/hiding/index';
 import {
@@ -2892,9 +2898,17 @@ function startRenderer(
               ...object3DBinding(object, readDoorLeaf),
               dispose: disposeDoorLeaf,
             });
-            return { entity, object };
+            const thickness = model === undefined ? undefined : MODEL_LEAF_THICKNESS;
+            return { entity, object, thickness };
           },
         );
+        // A barred door's beam (mw-e42.26) lies across its barred face until the bar is lifted;
+        // the e2e reads the beams on screen from #app[data-door-bars].
+        const bars = new DoorBarViews(world, leaves, (entity, { size, centre }) => {
+          const beam = createDoorBar(size, centre);
+          leaves.find((leaf) => leaf.entity === entity)?.object.add(beam);
+          return beam;
+        });
         // A lift's platform (mw-e42.6) follows its height; it replaces the spawn's marker.
         for (const { entity, parts } of liftLooks(world, made)) {
           const object = createLiftPlatform(parts);
@@ -2905,8 +2919,12 @@ function startRenderer(
           });
         }
         let publishedMechanisms = '';
+        let publishedBars = '';
         const drawMechanisms = (): void => {
           for (const { entity, object } of leaves) object.visible = !watch.broken(entity);
+          bars.update();
+          const shownBars = JSON.stringify(bars.readout());
+          if (shownBars !== publishedBars) root.dataset['doorBars'] = publishedBars = shownBars;
           const json = JSON.stringify(watch.readout());
           if (json !== publishedMechanisms) root.dataset['mechanisms'] = publishedMechanisms = json;
         };

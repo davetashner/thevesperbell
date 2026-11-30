@@ -1,6 +1,6 @@
 {
   "id": "mechanisms",
-  "notes": "Mechanism cue rules (mw-e03.18), from the placeholder impact sets until dedicated door, lever and lock sets are made: a door that sets off plays its material's impact set quietly and pitched down (a wooden creak-thud, an iron groan), and lands on its frame with the same set at full volume when it shuts; a door that meets something knocks against it; a lever, button, crank or wheel clunks in its own material; a lock that opens clicks in metal; a jammed or frozen mechanism gives a dull, muffled knock, so the player hears that it will not move. Sim noise for hearing is separate (noiseEmitted, e09).",
+  "notes": "Mechanism cue rules (mw-e03.18), from the placeholder impact sets until dedicated door, lever and lock sets are made: a door that sets off plays its material's impact set quietly and pitched down (a wooden creak-thud, an iron groan), and lands on its frame with the same set at full volume when it shuts; a door that meets something knocks against it; a lever, button, crank or wheel clunks in its own material; a lock that opens clicks in metal; a jammed or frozen mechanism gives a dull, muffled knock, so the player hears that it will not move; a barred door tried from where its bar cannot be reached rattles against the bar (mw-e42.26, the placeholder rattle until a door set exists), and a bar that is lifted lands with a heavy wooden thud, the beam set down, before the door's own opening sound (a different cue from the door's impact set, so the two are not de-duplicated on a wooden door). Sim noise for hearing is separate (noiseEmitted, e09).",
   "rules": [
     {
       "event": "doorStateChanged",
@@ -66,6 +66,27 @@
       "volumeDb": -14,
       "cooldownMs": 300,
       "priority": 30
+    },
+    {
+      "event": "doorBarred",
+      "layer": "bar",
+      "cue": "sfx-arrow-noise-rattle",
+      "pitchJitter": 0.08,
+      "volumeDb": -6,
+      "cooldownMs": 300,
+      "priority": 45,
+      "caption": "caption.door-barred",
+      "gameplayCritical": true
+    },
+    {
+      "event": "doorUnbarred",
+      "layer": "bar",
+      "cue": "sfx-blunt-impact-wood",
+      "pitchJitter": 0.05,
+      "volumeDb": -3,
+      "priority": 50,
+      "caption": "caption.door-unbarred",
+      "gameplayCritical": true
     }
   ]
 }
