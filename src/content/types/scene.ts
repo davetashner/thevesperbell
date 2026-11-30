@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { contentId, ref } from '../schema.ts';
 import { worldPropertiesSchema } from '../world-properties.ts';
 import { conditionSchema } from './condition.ts';
+import { FACT_KEY_PATTERN } from './fact.ts';
 import { interactableSchema } from './interaction.ts';
 import { ITEM_STACK_GUARD } from './item.ts';
 import { KIT_PURPOSES, vec3Schema } from './kit.ts';
@@ -107,6 +108,12 @@ export const SWITCH_KIND_IDS = ['lever', 'button', 'crank', 'wheel'] as const;
 /** Most positions a crank or wheel may have. */
 export const MAX_SWITCH_POSITIONS = 8;
 
+/** Fastest a lift travels, m/s (mw-e42.6): a rider follows it within 5 cm a tick. */
+export const MAX_LIFT_SPEED = 2.5;
+
+/** Receiver keys that send a lift a way instead of to a stop (the sim's LIFT_DIRECTIONS). */
+export const LIFT_DIRECTION_IDS: readonly string[] = ['up', 'down', 'next'];
+
 /**
  * Makes a spawn a door (mw-e03.18): its profile (kind, size, speed, material, what it shuts out), the
  * lock it carries and how it starts. The door stands in the spawn's doorway: the spawn point is the
@@ -168,6 +175,48 @@ export const sceneSwitchSchema = z.strictObject({
     .optional()
     .describe('Positions it steps through (crank and wheel; a lever has 2, a button none).'),
   initial: z.int().min(0).default(0).describe('Position it starts in (0 = off).'),
+});
+
+/**
+ * Makes a spawn a lift (mw-e42.6): a kit piece that travels straight up and down between stops,
+ * carrying whatever stands on it. The spawn point is the piece's origin at height 0 and the spawn's
+ * yaw turns the piece. A `mechanism` receiver bound to the spawn calls it: its `key` is a stop id (a
+ * call button on that landing), or `up`, `down` or `next`. The lift owns only the platform and its
+ * stops: landings, their gates and the call switches are the scene's.
+ */
+export const sceneLiftSchema = z.strictObject({
+  piece: ref('kit').describe('Kit piece it carries (boxes only): its solid parts are the platform.'),
+  speed: z.number().positive().max(MAX_LIFT_SPEED).describe('Travel speed, metres a second.'),
+  departAfter: z
+    .number()
+    .min(0)
+    .max(10)
+    .default(0)
+    .describe('Seconds it waits at a stop between being sent and setting off.'),
+  stops: z
+    .array(
+      z.strictObject({
+        id: contentId.describe('Name of the stop, unique in the lift (not up, down or next).'),
+        height: z
+          .number()
+          .describe("Height of the piece's origin above the spawn point at this stop, metres."),
+        openWhen: z
+          .string()
+          .regex(FACT_KEY_PATTERN, 'must be a fact key')
+          .optional()
+          .describe(
+            'Bool world fact that opens the stop: until it is true the lift neither stops here nor answers a call from here.',
+          ),
+      }),
+    )
+    .min(2)
+    .describe('Where it stops, lowest first.'),
+  start: contentId.optional().describe('Stop it starts at; the first by default.'),
+  control: vec3Schema
+    .optional()
+    .describe(
+      "Where its own control is (Interact sends it to the next open stop), metres from the piece's origin before yaw; absent: it is only called.",
+    ),
 });
 
 /**
@@ -827,6 +876,9 @@ export const sceneSpawnSchema = z.strictObject({
   switch: sceneSwitchSchema
     .optional()
     .describe('Makes the spawned entity a lever, button, crank or wheel (mw-e03.18).'),
+  lift: sceneLiftSchema
+    .optional()
+    .describe('Makes the spawned entity a lift: its platform, stops and speed (mw-e42.6).'),
   plate: scenePlateSchema
     .optional()
     .describe(
@@ -1681,6 +1733,25 @@ function checkMechanism(spawn: SpawnDef, index: number, ctx: z.RefinementCtx): v
     }
     if (door.locked === true && door.lock === undefined)
       issue('door', 'starts locked but has no lock');
+  }
+  const { lift } = spawn;
+  if (lift !== undefined) {
+    for (const key of ['door', 'switch', 'plate', 'container', 'interact'] as const) {
+      if (spawn[key] !== undefined) issue(key, `is a lift: it cannot also have \`${key}\``);
+    }
+    lift.stops.forEach((stop, at) => {
+      const below = lift.stops[at - 1];
+      if (below !== undefined && stop.height <= below.height) {
+        issue('lift', `stop "${stop.id}" must be higher than "${below.id}"`);
+      }
+      if (LIFT_DIRECTION_IDS.includes(stop.id)) issue('lift', `stop id "${stop.id}" is reserved`);
+      if (lift.stops.findIndex((other) => other.id === stop.id) !== at) {
+        issue('lift', `stop "${stop.id}" is listed twice`);
+      }
+    });
+    if (lift.start !== undefined && !lift.stops.some((stop) => stop.id === lift.start)) {
+      issue('lift', `starts at "${lift.start}", which is not one of its stops`);
+    }
   }
   if (
     spawn.restPoint !== undefined &&

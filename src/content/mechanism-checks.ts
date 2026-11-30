@@ -1,12 +1,13 @@
 // Load-time mechanism checks (mw-e03.18): what a scene file can't check alone. Every signal graph a
 // scene places must find its entities among the scene's spawns: each name a graph node binds (a
 // lever's, a receiver's, a sensor's `entity`) is a spawn id, or the scene's `bindings` map it to one.
-// Every checkpoint a scene marks (mw-e01.4) is a volume node of its graph.
+// Every checkpoint a scene marks (mw-e01.4) is a volume node of its graph. Every receiver bound to a
+// lift (mw-e42.6) names one of its stops, or a direction.
 // A typo fails in CI, not when the scene loads in play. A missing graph is already reported by the
 // loader's reference check. Issues name the scene file, the JSON pointer and the unbound name.
 
 import type { ContentCheck, ContentIssue } from './loader.ts';
-import type { SceneDef } from './types/scene.ts';
+import { LIFT_DIRECTION_IDS, type SceneDef } from './types/scene.ts';
 import type { SignalGraphEntry } from './types/signal-graph.ts';
 
 /** The entity names a graph's nodes bind, in node order without repeats. */
@@ -41,6 +42,19 @@ export const checkSceneSignals: ContentCheck = (entries) => {
           message: `scene:${scene.id} places signal graph "${graph.id}", whose "${name}" binds spawn "${id}", which the scene does not have`,
         });
       }
+      // A receiver bound to a lift calls it to the stop its key names (mw-e42.6).
+      graph.nodes.forEach((node) => {
+        if (node.kind !== 'receiver' || node.entity === undefined || node.key === undefined) return;
+        const id = signal.bindings[node.entity] ?? node.entity;
+        const lift = scene.spawns.find((spawn) => spawn.id === id)?.lift;
+        if (lift === undefined || LIFT_DIRECTION_IDS.includes(node.key)) return;
+        if (lift.stops.some((stop) => stop.id === node.key)) return;
+        issues.push({
+          file,
+          pointer: `/signals/${String(index)}`,
+          message: `scene:${scene.id} places signal graph "${graph.id}", whose "${node.id}" calls lift "${id}" to "${node.key}", which is not one of its stops`,
+        });
+      });
       const volumes = new Set(
         graph.nodes.filter((node) => node.kind === 'volume').map((node) => node.id),
       );

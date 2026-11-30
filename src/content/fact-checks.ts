@@ -8,6 +8,7 @@
 
 import type { ContentCheck, ContentIssue, Frozen, LoadedEntry } from './loader.ts';
 import { FACT_KEY_PATTERN, factTemplateOf, type FactDef, type FactGroup } from './types/fact.ts';
+import type { SceneDef } from './types/scene.ts';
 import type { SignalGraphEntry } from './types/signal-graph.ts';
 
 /** One place a content entry names a fact. */
@@ -24,6 +25,20 @@ export const FACT_USAGES: Readonly<Record<string, (entry: never) => readonly Fac
       node.kind === 'receiver' && node.receiver === 'fact' && node.key !== undefined
         ? [{ pointer: `/nodes/${String(i)}/key`, key: node.key }]
         : [],
+    ),
+  // A lift stop's `openWhen` (mw-e42.6).
+  scene: (scene: SceneDef) =>
+    scene.spawns.flatMap((spawn, i) =>
+      (spawn.lift?.stops ?? []).flatMap((stop, at) =>
+        stop.openWhen === undefined
+          ? []
+          : [
+              {
+                pointer: `/spawns/${String(i)}/lift/stops/${String(at)}/openWhen`,
+                key: stop.openWhen,
+              },
+            ],
+      ),
     ),
 };
 
