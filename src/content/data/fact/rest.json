@@ -1,0 +1,29 @@
+{
+  "$schema": "../fact.schema.json",
+  "id": "rest",
+  "name": "Rest lamp facts",
+  "notes": "mw-e42.4: rest lamps are lit like a bonfire. Each placed lamp names its own lit fact (a scene spawn's restPoint.fact, world.<place>.lamp-lit); lighting a lamp or resting at it makes it the player's current lamp, recorded as the scene and spawn it stands at. Waking after death reads the current lamp (mw-e42.5). Saves carry all of them.",
+  "facts": [
+    {
+      "key": "rest.lamp.scene",
+      "type": "id",
+      "default": null,
+      "description": "The scene (area) id of the player's current rest lamp: the last lamp lit or rested at (mw-e42.4). Null until the first lamp is lit. Written by the rest lamps (src/sim/rest/lamps.ts) together with rest.lamp.spawn; waking after death reads them (mw-e42.5).",
+      "owner": "rest"
+    },
+    {
+      "key": "rest.lamp.spawn",
+      "type": "id",
+      "default": null,
+      "description": "The spawn id of the player's current rest lamp in rest.lamp.scene (mw-e42.4); with it, a respawn destination { scene, spawn }. Null until the first lamp is lit.",
+      "owner": "rest"
+    },
+    {
+      "key": "world.rest-room.lamp-lit",
+      "type": "bool",
+      "default": false,
+      "description": "The rest-room test scene's rest lamp has been lit (mw-e42.4). Set the first time heat lights it; never reset. While set, the lamp keeps burning across saves.",
+      "owner": "rest"
+    }
+  ]
+}

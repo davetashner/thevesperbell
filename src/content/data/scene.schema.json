@@ -1418,6 +1418,33 @@
                 ],
                 "additionalProperties": false
               },
+              "bar": {
+                "description": "Bars the door on one face (mw-e42.3): from the other side it reads \"Barred from the other side\" and nothing opens it; someone standing on the bar’s side lifts it, for good, and the door opens. A remote use (Mage Hand) lifts it from either side when the spawn is remoteActuatable. Independent of a lock; needs a door that starts shut.",
+                "type": "object",
+                "properties": {
+                  "face": {
+                    "type": "string",
+                    "enum": [
+                      "north",
+                      "south",
+                      "east",
+                      "west",
+                      "above",
+                      "below"
+                    ],
+                    "description": "The face the bar is on, by where it looks: north is +z, east +x; above or below for a trapdoor. It must be one of the door’s two faces (a door with yaw 0 or 180 faces north and south, yaw 90 or 270 east and west)."
+                  },
+                  "fact": {
+                    "description": "Bool world fact set to true when the bar goes (lifted, or the door broken down), declared in src/content/data/fact/: what quests, dialogue and level variants read.",
+                    "type": "string",
+                    "pattern": "^(?:entity:[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*\\.)?[a-z0-9]+(?:-[a-z0-9]+)*(?:\\.[a-z0-9]+(?:-[a-z0-9]+)*)*$"
+                  }
+                },
+                "required": [
+                  "face"
+                ],
+                "additionalProperties": false
+              },
               "hinge": {
                 "default": "left",
                 "description": "Hinged and trapdoor: the side the hinge is on (−x or +x before yaw); sliding: the side it slides to.",
@@ -1804,7 +1831,8 @@
                   "brazier",
                   "lantern",
                   "fireplace",
-                  "campfire"
+                  "campfire",
+                  "lamp"
                 ],
                 "description": "Prefab: its fuel, light, ignition point and how much wind it takes to blow it out."
               },
@@ -1855,6 +1883,11 @@
                 "type": "string",
                 "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                 "x-contentRef": "rest-point"
+              },
+              "fact": {
+                "description": "A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves.",
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [

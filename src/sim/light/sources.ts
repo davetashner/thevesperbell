@@ -1,5 +1,5 @@
-// Light sources (mw-e03.16): candles, torches, sconces, braziers, lanterns and fireplaces, entirely
-// from world properties. A light source is flammable fuel plus a light emitter that shines only while
+// Light sources (mw-e03.16): candles, torches, sconces, braziers, lanterns, fireplaces, campfires and
+// rest lamps, entirely from world properties. A light source is flammable fuel plus a light emitter that shines only while
 // it burns (the light field reads `light.source`), so everything that already puts fires out or
 // lights them acts on it; nothing here pairs "water arrow" with "torch".
 //
@@ -56,6 +56,7 @@ export const LIGHT_SOURCE_VARIANTS = [
   'lantern',
   'fireplace',
   'campfire',
+  'lamp',
 ] as const;
 export type LightSourceVariant = (typeof LIGHT_SOURCE_VARIANTS)[number];
 
@@ -152,6 +153,18 @@ export const LIGHT_SOURCE_PREFABS: Readonly<Record<LightSourceVariant, LightSour
       radius: 9,
       size: 0.5,
       flameRadius: 0.45,
+    }),
+    // A rest lamp (mw-e42.4): the one lamp every rest point in a dungeon is, lit like a bonfire. Its
+    // flame sits behind heavy glass, so no gust or blast of a spell takes it, and nothing touching
+    // it burns; water or frost still put it out like any fire.
+    lamp: prefab({
+      fuel: 3600,
+      ignitionPoint: 200,
+      windResistance: 200,
+      intensity: 110,
+      radius: 9,
+      size: 0.2,
+      flameRadius: 0,
     }),
   });
 

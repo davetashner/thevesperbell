@@ -51,7 +51,7 @@ const onGrid = (n: number): boolean => Number.isInteger(n / SCENE_SNAP_STEP);
 
 const gridPosition = vec3Schema
   .refine((at) => at.every(onGrid), {
-    message: `must snap to the grid: every coordinate a multiple of ${String(SCENE_SNAP_STEP)} cells`,
+    error: `must snap to the grid: every coordinate a multiple of ${String(SCENE_SNAP_STEP)} cells`,
   })
   .describe('Position in grid cells (x, y, z), snapped to SCENE_SNAP_STEP.');
 
@@ -102,6 +102,28 @@ export const sceneBreakableSchema = z.strictObject({
 /** Door states a scene can place a door in (mw-e03.18). */
 export const SCENE_DOOR_STATES = ['closed', 'open', 'jammed'] as const;
 
+/** Faces a door's bar can be on (mw-e42.3; the sim's BAR_FACES). */
+export const BAR_FACE_IDS = ['north', 'south', 'east', 'west', 'above', 'below'] as const;
+export type BarFaceId = (typeof BAR_FACE_IDS)[number];
+
+/**
+ * The two faces of a door of `kind` turned by `yaw` (the sim's `doorFaces`): a trapdoor's are above
+ * and below; an upright door's are north and south (+z and −z), or east and west turned a quarter.
+ */
+export function doorFaceIds(kind: string, yaw: SceneYaw): readonly [BarFaceId, BarFaceId] {
+  if (kind === 'trapdoor') return ['above', 'below'];
+  switch (yaw) {
+    case 0:
+      return ['north', 'south'];
+    case 90:
+      return ['east', 'west'];
+    case 180:
+      return ['south', 'north'];
+    default:
+      return ['west', 'east'];
+  }
+}
+
 /** Switch kinds (mw-e03.18; the sim's SWITCH_KINDS). */
 export const SWITCH_KIND_IDS = ['lever', 'button', 'crank', 'wheel'] as const;
 
@@ -149,6 +171,25 @@ export const sceneDoorSchema = z.strictObject({
     .optional()
     .describe(
       'The door holds shut (jammed, with a strain cue) while that volume stands outside the depth window (the gates of a lock, mw-e25.14).',
+    ),
+  bar: z
+    .strictObject({
+      face: z
+        .enum(BAR_FACE_IDS)
+        .describe(
+          'The face the bar is on, by where it looks: north is +z, east +x; above or below for a trapdoor. It must be one of the door’s two faces (a door with yaw 0 or 180 faces north and south, yaw 90 or 270 east and west).',
+        ),
+      fact: z
+        .string()
+        .regex(FACT_KEY_PATTERN)
+        .optional()
+        .describe(
+          'Bool world fact set to true when the bar goes (lifted, or the door broken down), declared in src/content/data/fact/: what quests, dialogue and level variants read.',
+        ),
+    })
+    .optional()
+    .describe(
+      'Bars the door on one face (mw-e42.3): from the other side it reads "Barred from the other side" and nothing opens it; someone standing on the bar’s side lifts it, for good, and the door opens. A remote use (Mage Hand) lifts it from either side when the spawn is remoteActuatable. Independent of a lock; needs a door that starts shut.',
     ),
   hinge: z
     .enum(['left', 'right'])
@@ -335,7 +376,7 @@ export const sceneBridgeSchema = z.strictObject({
 
 const colourSchema = z
   .tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().min(0).max(1)])
-  .refine(([r, g, b]) => r > 0 || g > 0 || b > 0, { message: 'a colour cannot be black' });
+  .refine(([r, g, b]) => r > 0 || g > 0 || b > 0, { error: 'a colour cannot be black' });
 
 /**
  * Makes a spawn a light source (mw-e03.16): flammable fuel plus a light that shines only while it
@@ -345,7 +386,7 @@ const colourSchema = z
  */
 export const sceneLightSourceSchema = z.strictObject({
   variant: z
-    .enum(['candle', 'torch', 'sconce', 'brazier', 'lantern', 'fireplace', 'campfire'])
+    .enum(['candle', 'torch', 'sconce', 'brazier', 'lantern', 'fireplace', 'campfire', 'lamp'])
     .describe('Prefab: its fuel, light, ignition point and how much wind it takes to blow it out.'),
   unlit: z.boolean().optional().describe('Starts dark; heat lights it (default false).'),
   infiniteFuel: z
@@ -631,7 +672,7 @@ export const sceneWaypointSchema = z
       ),
   })
   .refine((wp) => wp.scanArc === undefined || wp.look !== undefined, {
-    message: 'a scan arc needs a look direction to centre on',
+    error: 'a scan arc needs a look direction to centre on',
     path: ['scanArc'],
   });
 
@@ -672,7 +713,7 @@ export const sceneRoutineSchema = z
       ),
   })
   .refine(({ hours }) => hours === undefined || hours[0] !== hours[1], {
-    message: 'the window is empty: from equals to',
+    error: 'the window is empty: from equals to',
     path: ['hours'],
   });
 
@@ -800,10 +841,10 @@ export const sceneSpawnSchema = z.strictObject({
         ),
     })
     .refine(({ phases, hours }) => phases !== undefined || hours !== undefined, {
-      message: 'presence needs phases, hours or both',
+      error: 'presence needs phases, hours or both',
     })
     .refine(({ hours }) => hours === undefined || hours[0] !== hours[1], {
-      message: 'the window is empty: from equals to',
+      error: 'the window is empty: from equals to',
       path: ['hours'],
     })
     .optional()
@@ -909,6 +950,13 @@ export const sceneSpawnSchema = z.strictObject({
   restPoint: z
     .strictObject({
       kind: ref('rest-point').describe('The kind of rest point: its rules are that content entry.'),
+      fact: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          'A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves.',
+        ),
     })
     .optional()
     .describe(
@@ -950,7 +998,7 @@ export const sceneSpawnSchema = z.strictObject({
 });
 
 const lightLevel = z.number().min(0).max(1);
-const hexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, { message: 'must be a #RRGGBB colour' });
+const hexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: 'must be a #RRGGBB colour' });
 
 /** A box of the scene with its own ambient light (mw-e03.37; see src/sim/light/field.ts). */
 export const sceneAmbientZoneSchema = z
@@ -961,7 +1009,7 @@ export const sceneAmbientZoneSchema = z
     level: lightLevel.describe('Ambient level inside, 0–1.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -969,7 +1017,7 @@ export const sceneAmbientZoneSchema = z
 export const sceneDirectionalLightSchema = z.strictObject({
   id: contentId.describe('Name of the light, e.g. moon.'),
   direction: vec3Schema
-    .refine((d) => d.some((v) => v !== 0), { message: 'direction must not be zero' })
+    .refine((d) => d.some((v) => v !== 0), { error: 'direction must not be zero' })
     .describe('Direction the light travels, e.g. [0, -1, 0] straight down.'),
   level: lightLevel.describe('Level where it reaches, 0–1.'),
   reach: z
@@ -1002,7 +1050,7 @@ export const sceneTimeOfDaySchema = z
       const sorted = [...new Set(minutes)].sort((x, y) => x - y);
       return minutes.length === sorted.length && minutes.every((m, i) => m === sorted[i]);
     },
-    { message: 'keyframes must ascend by minute', path: ['keyframes'] },
+    { error: 'keyframes must ascend by minute', path: ['keyframes'] },
   );
 
 /**
@@ -1033,13 +1081,13 @@ const roomRef = contentId.describe(`A room id of this scene, or "${OUTSIDE_ROOM}
 export const sceneRoomSchema = z
   .strictObject({
     id: contentId
-      .refine((id) => id !== OUTSIDE_ROOM, { message: `"${OUTSIDE_ROOM}" is reserved` })
+      .refine((id) => id !== OUTSIDE_ROOM, { error: `"${OUTSIDE_ROOM}" is reserved` })
       .describe('Name of the room, unique in the scene, e.g. guard-room.'),
     min: vec3Schema.describe('Lower corner, grid cells.'),
     max: vec3Schema.describe('Upper corner, grid cells; above min on every axis.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1080,7 +1128,7 @@ export const sceneEchoSchema = z
     loss: z.number().min(0).default(6).describe('How much quieter the echo is, dB.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1117,7 +1165,7 @@ export const sceneBackdropSchema = z.strictObject({
   image: z
     .string()
     .regex(/^[a-z0-9][a-z0-9._/-]*\.(png|webp|jpg)$/, {
-      message: 'must be a relative image path such as backdrop-valley-01/far-mountains-castle.png',
+      error: 'must be a relative image path such as backdrop-valley-01/far-mountains-castle.png',
     })
     .describe('Image path under the backdrop folder (assets/_incoming in dev).'),
   bearing: z
@@ -1157,7 +1205,7 @@ export const sceneEnvironmentSchema = z.strictObject({
       far: z.number().positive().describe('Distance where the fog is solid, m.'),
     })
     .refine(({ near, far }) => far > near, {
-      message: 'far must be beyond near',
+      error: 'far must be beyond near',
       path: ['far'],
     })
     .optional()
@@ -1211,7 +1259,7 @@ export const sceneRegionSchema = z
     tags: z.array(z.string()).default([]).describe('Free-form tags, e.g. water.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1235,7 +1283,7 @@ export const scenePaintSchema = z
     texture: z.enum(WALL_TEXTURES).describe('The tileable, e.g. tex-bulkhead-pine-01.'),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1337,7 +1385,7 @@ export const sceneSurfaceSchema = z
       ),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1371,7 +1419,7 @@ export const sceneTransitionSchema = z
       ),
   })
   .refine(({ min, max }) => max[0] > min[0] && max[1] > min[1] && max[2] > min[2], {
-    message: 'max must be above min on every axis',
+    error: 'max must be above min on every axis',
     path: ['max'],
   });
 
@@ -1735,6 +1783,8 @@ function checkMechanism(spawn: SpawnDef, index: number, ctx: z.RefinementCtx): v
     }
     if (door.locked === true && door.lock === undefined)
       issue('door', 'starts locked but has no lock');
+    if (door.bar !== undefined && door.state === 'open')
+      issue('door', 'is barred but starts open: a bar holds a shut door');
   }
   const { lift } = spawn;
   if (lift !== undefined) {

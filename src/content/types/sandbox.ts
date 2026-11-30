@@ -89,7 +89,7 @@ const dummySchema = z
         mass: z.number().positive().describe('Body mass, kg.'),
       })
       .refine((r) => r.knockdownImpulse >= r.knockbackImpulse, {
-        message: 'knockdownImpulse must be ≥ knockbackImpulse',
+        error: 'knockdownImpulse must be ≥ knockbackImpulse',
       })
       .describe('How it reacts to hits (mw-e04.7).'),
   })

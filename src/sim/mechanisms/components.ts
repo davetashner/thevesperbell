@@ -25,6 +25,25 @@ export type DoorHinge = 'left' | 'right';
 /** Which way a hinged door swings: towards +z (forward) or −z (back) before yaw. */
 export type DoorSwing = 'forward' | 'back';
 
+/**
+ * The faces a door's bar can be on (mw-e42.3), by where they look: a compass direction for a door
+ * that stands upright (north is +z, east +x, as everywhere in scene data), above or below for a
+ * trapdoor. A door has two of them: the two sides of its closed leaf (geometry.ts, `doorFaces`).
+ */
+export const BAR_FACES = ['north', 'south', 'east', 'west', 'above', 'below'] as const;
+export type BarFace = (typeof BAR_FACES)[number];
+
+/**
+ * A bar across a closed door (mw-e42.3): it is on one face, and only someone on that side of the
+ * door can lift it by hand. Lifting it is for good.
+ */
+export interface DoorBar {
+  /** The face the bar is on: the side it can be lifted from. */
+  readonly face: BarFace;
+  /** World fact set to true when the bar goes (lifted, or the door broken down); null: none. */
+  readonly fact: string | null;
+}
+
 /** What a closed door shuts out. */
 export interface DoorBlocks {
   readonly light: boolean;
@@ -91,6 +110,8 @@ export interface Door extends Omit<DoorProfile, 'id'> {
   readonly sealed: boolean;
   /** Present only while it is being slammed open; absent otherwise (so ordinary doors hash as before). */
   readonly slam?: DoorSlam;
+  /** Present only while it is barred; absent otherwise and once the bar is lifted (mw-e42.3). */
+  readonly bar?: DoorBar;
 }
 
 export const DoorComponent = defineComponent<Door>('mechanisms.door');

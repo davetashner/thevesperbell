@@ -33,6 +33,7 @@ import {
   installElementField,
   installIce,
   installLiquids,
+  keepsItsFlame,
   LightSourceComponent,
   type SettleOptions,
   type Vec3,
@@ -42,13 +43,15 @@ import {
 /**
  * What persistence settles when a level loads (mw-e27.7): a fire burning at save time has burnt out
  * to its material's burnt state, as the fire rules' own burn-out would have left it (so are objects
- * that stay when spent, like lanterns, unlit). Wetness starts over too (the default).
+ * that stay when spent, like lanterns, unlit), except a rest lamp that has been lit, which keeps
+ * its saved flame (mw-e42.4). Wetness starts over too (the default).
  */
 export function fireSettleOptions(content: Pick<GameContent, 'all'>): SettleOptions {
   const materials = content.all('material');
   return {
     burnt: burntStatesOf({ presets: materialPresets(materials), burnt: burntMaterials(materials) }),
     keepWhenSpent: (world, entity) => world.has(entity, LightSourceComponent),
+    keepBurning: keepsItsFlame,
   };
 }
 

@@ -121,6 +121,7 @@ export function addSceneMechanisms<T>(
         ...(door.state !== undefined && { state: door.state }),
         ...(lock !== undefined && { lock }),
         ...(door.locked !== undefined && { locked: door.locked }),
+        ...(door.bar !== undefined && { bar: door.bar }),
       });
       refreshAffordances(sim, entity);
       doors.push(entity);
@@ -191,7 +192,9 @@ export function addSceneMechanisms<T>(
       });
       lights.push(entity);
     }
-    if (spawn.restPoint !== undefined) makeRestPoint(sim, entity, spawn.restPoint.kind, spawn.id);
+    if (spawn.restPoint !== undefined) {
+      makeRestPoint(sim, entity, spawn.restPoint.kind, spawn.id, spawn.restPoint.fact);
+    }
     const { beamEmitter: beam, optic, lightReceiver: receiver } = spawn;
     const [px, py, pz] = [spawn.position.x, spawn.position.y, spawn.position.z];
     const at = { x: px, y: py, z: pz };

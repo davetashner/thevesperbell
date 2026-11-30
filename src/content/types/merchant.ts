@@ -94,7 +94,7 @@ const stockSchema = z
       ),
   })
   .refine((entry) => (entry.item === undefined) !== (entry.lootTable === undefined), {
-    message: 'a stock entry names exactly one of `item` or `lootTable`',
+    error: 'a stock entry names exactly one of `item` or `lootTable`',
   });
 
 const serviceSchema = z.strictObject({
@@ -127,7 +127,7 @@ const hoursSchema = z
       .describe('Hour of day (0-23) it closes; may be earlier than open (overnight).'),
   })
   .refine((hours) => hours.open !== hours.close, {
-    message: 'open and close must differ (omit `hours` for always open)',
+    error: 'open and close must differ (omit `hours` for always open)',
     path: ['close'],
   });
 

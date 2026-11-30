@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gameContentSources } from './game-content.ts';
 import { ContentLoadError, loadContent, type ContentSource } from './loader.ts';
-import { checkSceneSignals } from './mechanism-checks.ts';
+import { checkSceneDoorBars, checkSceneSignals } from './mechanism-checks.ts';
 import { contentChecks, contentTypes } from './registry.ts';
 import { ContentRef } from './schema.ts';
 
@@ -148,5 +148,107 @@ describe('scene signal checks (mw-e03.18)', () => {
     expect(loadIssues(shaft(['pit', 'attic']))).toEqual([
       'src/content/data/scene/wired.json#/signals/0: scene:wired places signal graph "shaft", whose "to-1" calls lift "cage" to "attic", which is not one of its stops',
     ]);
+  });
+});
+
+describe('barred door checks (mw-e42.3)', () => {
+  const barred = (spawns: unknown) =>
+    file('src/content/data/scene/barred.json', {
+      id: 'barred',
+      name: 'Barred',
+      camera: { position: [0, 5, -5], target: [0, 0, 0] },
+      placements: [{ piece: 'floor', at: [0, 0, 0] }],
+      spawns,
+    });
+  const door = (id: string, yaw: number, face: string, profile = 'wooden-door') => ({
+    id,
+    at: [0, 0, 0],
+    yaw,
+    door: { profile, bar: { face } },
+  });
+
+  it('AC-6: a bar on a face that is not one of the door’s two faces fails validation', () => {
+    expect(
+      loadIssues([
+        barred([
+          door('a', 0, 'east'),
+          door('b', 90, 'north'),
+          door('c', 180, 'above'),
+          door('d', 270, 'south'),
+          door('hatch', 0, 'north', 'trapdoor'),
+        ]),
+      ]),
+    ).toEqual([
+      'src/content/data/scene/barred.json#/spawns/0/door/bar/face: scene:barred bars door "a" on its east face, but its faces are north and south',
+      'src/content/data/scene/barred.json#/spawns/1/door/bar/face: scene:barred bars door "b" on its north face, but its faces are east and west',
+      'src/content/data/scene/barred.json#/spawns/2/door/bar/face: scene:barred bars door "c" on its above face, but its faces are south and north',
+      'src/content/data/scene/barred.json#/spawns/3/door/bar/face: scene:barred bars door "d" on its south face, but its faces are west and east',
+      'src/content/data/scene/barred.json#/spawns/4/door/bar/face: scene:barred bars door "hatch" on its north face, but its faces are above and below',
+    ]);
+  });
+
+  it('AC-6: a bar on either face of the door passes, whatever its yaw or kind', () => {
+    expect(
+      loadIssues([
+        barred([
+          door('a', 0, 'north'),
+          door('b', 0, 'south'),
+          door('c', 90, 'east'),
+          door('d', 270, 'east'),
+          door('e', 180, 'north'),
+          door('hatch', 90, 'below', 'trapdoor'),
+          { id: 'plain', at: [0, 0, 0], door: { profile: 'wooden-door' } },
+          { id: 'marker', at: [0, 0, 0] },
+        ]),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('AC-6: a face that is no face at all, or a bar on a door that starts open, fails the schema', () => {
+    const unknown = loadIssues([barred([door('a', 0, 'front')])]);
+    expect(unknown).toHaveLength(1);
+    expect(unknown[0]).toContain('/spawns/0/door/bar/face');
+    const open = loadIssues([
+      barred([
+        {
+          id: 'b',
+          at: [0, 0, 0],
+          door: { profile: 'wooden-door', state: 'open', bar: { face: 'north' } },
+        },
+      ]),
+    ]);
+    expect(open).toHaveLength(1);
+    expect(open[0]).toContain('spawn "b" is barred but starts open: a bar holds a shut door');
+  });
+
+  it('AC-2: the fact a bar sets must be declared', () => {
+    const withFact = (fact: string) =>
+      barred([
+        { id: 'a', at: [0, 0, 0], door: { profile: 'wooden-door', bar: { face: 'north', fact } } },
+      ]);
+    expect(loadIssues([withFact('mechanism-room.bar-lifted')])).toEqual([]);
+    expect(loadIssues([withFact('barred.no-such-fact')])).toEqual([
+      'src/content/data/scene/barred.json#/spawns/0/door/bar/fact: scene:barred names undeclared fact "barred.no-such-fact": declare it in src/content/data/fact/',
+    ]);
+  });
+
+  it('leaves a door profile the content does not have to the reference check', () => {
+    const value = {
+      id: 'barred',
+      spawns: [
+        {
+          id: 'a',
+          yaw: 0,
+          door: { profile: new ContentRef('door', 'missing'), bar: { face: 'east' } },
+        },
+      ],
+    };
+    expect(checkSceneDoorBars([{ type: 'scene', file: 'barred.json', value }])).toEqual([]);
+  });
+
+  it('the mechanism room’s barred door is barred on its north face and names its fact', () => {
+    const content = loadContent(contentTypes, gameContentSources(), contentChecks);
+    const spawn = content.get('scene', 'mechanism-room').spawns.find((s) => s.id === 'barred-door');
+    expect(spawn?.door?.bar).toEqual({ face: 'north', fact: 'mechanism-room.bar-lifted' });
   });
 });

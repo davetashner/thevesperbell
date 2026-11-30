@@ -112,9 +112,9 @@ const gust = (w: World<never>, intensity: number, extra: object = {}) =>
   });
 
 describe('light sources (mw-e03.16)', () => {
-  it('prefabs: seven variants, flammable fuel with a light that shines only while it burns', () => {
+  it('prefabs: eight variants, flammable fuel with a light that shines only while it burns', () => {
     const { world, field } = lightWorld();
-    expect(LIGHT_SOURCE_VARIANTS).toHaveLength(7);
+    expect(LIGHT_SOURCE_VARIANTS).toHaveLength(8);
     const entities = LIGHT_SOURCE_VARIANTS.map((v, i) => spawnLightSource(world, v, at(i - 3, 0)));
     run(world, 2);
     for (const [i, entity] of entities.entries()) {

@@ -16,7 +16,7 @@ export type Op = (typeof OPS)[number];
 const condition = z
   .strictObject({ probe: z.string().min(1), op: z.enum(OPS), value: scalar.optional() })
   .refine((c) => c.op === 'exists' || c.value !== undefined, {
-    message: 'value is required unless op is "exists"',
+    error: 'value is required unless op is "exists"',
   });
 export type Condition = z.infer<typeof condition>;
 
@@ -124,7 +124,7 @@ const header = z.strictObject({
       crop: z
         .strictObject({ x: unit, y: unit, width: unit.gt(0), height: unit.gt(0) })
         .refine((c) => c.x + c.width <= 1 && c.y + c.height <= 1, {
-          message: 'must lie inside the frame',
+          error: 'must lie inside the frame',
         })
         .default({ x: 0, y: 0, width: 1, height: 1 }),
     })

@@ -25,7 +25,7 @@ import { checkReadables } from './readable-checks.ts';
 import { checkLootTables } from './loot-checks.ts';
 import { checkSpellStatuses } from './spell-status-checks.ts';
 import { checkWeakpoints } from './weakpoint-checks.ts';
-import { checkSceneSignals } from './mechanism-checks.ts';
+import { checkSceneDoorBars, checkSceneSignals } from './mechanism-checks.ts';
 import { checkRepopulation } from './repopulation-checks.ts';
 import { checkBarkTables } from './bark-checks.ts';
 import { barkTableSchema } from './types/bark-table.ts';
@@ -195,6 +195,7 @@ export const contentChecks: readonly ContentCheck[] = [
   checkItems,
   checkClasses,
   checkSceneSignals,
+  checkSceneDoorBars,
   checkSceneTransitions,
   checkRecoveryAnchors,
   checkLootTables,

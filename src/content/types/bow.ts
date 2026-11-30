@@ -75,7 +75,7 @@ export const bowSchema = z
       .describe('Presentation: the over-shoulder aim view while drawn (src/game/camera).'),
   })
   .refine((bow) => bow.minDrawTicks <= bow.fullDrawTicks, {
-    message: 'minDrawTicks must be ≤ fullDrawTicks',
+    error: 'minDrawTicks must be ≤ fullDrawTicks',
     path: ['minDrawTicks'],
   });
 

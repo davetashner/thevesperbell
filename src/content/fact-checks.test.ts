@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factIndex, FACT_USAGES, lookupFact } from './fact-checks.ts';
+import { checkFacts, factIndex, FACT_USAGES, lookupFact } from './fact-checks.ts';
 import { loadGameContent } from './game-content.ts';
 import { ContentLoadError, loadContent, type ContentSource } from './loader.ts';
 import { contentChecks, contentTypes } from './registry.ts';
@@ -150,6 +150,17 @@ describe('fact checks', () => {
     ]);
   });
 
+  it('finds the facts scenes’ barred doors set (mw-e42.3)', () => {
+    const content = loadGameContent();
+    const usages = content.all('scene').flatMap((s) => FACT_USAGES['scene']?.(s as never) ?? []);
+    expect(usages.map((u) => u.key)).toContain('mechanism-room.bar-lifted');
+    expect(
+      FACT_USAGES['scene']?.({
+        spawns: [{ door: { bar: { face: 'north' } } }, { door: {} }, {}],
+      } as never),
+    ).toEqual([]);
+  });
+
   it('finds fact usages only in fact receivers', () => {
     const content = loadGameContent();
     const usages = content
@@ -207,6 +218,49 @@ describe('fact checks', () => {
         pointer: '/spawns/1/lift/stops/1/openWhen',
         message:
           'scene:shaft names undeclared fact "vault.opn": declare it in src/content/data/fact/',
+      },
+    ]);
+  });
+
+  it('mw-e42.4: finds a rest lamp’s lit fact in its scene spawn, and nothing in other spawns', () => {
+    const content = loadGameContent();
+    const usages = content.all('scene').flatMap((s) => FACT_USAGES['scene']?.(s as never) ?? []);
+    expect(usages).toContainEqual({
+      pointer: '/spawns/2/restPoint/fact',
+      key: 'world.rest-room.lamp-lit',
+    });
+    // Scenes name facts in three places: a rest lamp's lit fact, a barred door's (mw-e42.3) and a
+    // lift stop's (mw-e42.6).
+    const lamps = usages.filter((u) => u.pointer.endsWith('/restPoint/fact'));
+    expect(lamps.every((u) => u.key.endsWith('lamp-lit'))).toBe(true);
+    expect(
+      usages.every((u) =>
+        /\/(restPoint\/fact|door\/bar\/fact|lift\/stops\/\d+\/openWhen)$/.test(u.pointer),
+      ),
+    ).toBe(true);
+  });
+
+  it('mw-e42.4: a rest lamp naming an undeclared fact fails, naming the scene and the spawn', () => {
+    const facts = {
+      type: 'fact',
+      file: 'data/fact/test.json',
+      value: { id: 'test', facts: [{ ...fact, key: 'world.lamp-room.lamp-lit', type: 'bool' }] },
+    };
+    const scene = (key: string) => ({
+      type: 'scene',
+      file: 'data/scene/lamp-room.json',
+      value: {
+        id: 'lamp-room',
+        spawns: [{ id: 'start' }, { id: 'lamp', restPoint: { kind: { id: 'lamp' }, fact: key } }],
+      },
+    });
+    expect(checkFacts([facts, scene('world.lamp-room.lamp-lit')])).toEqual([]);
+    expect(checkFacts([facts, scene('world.lamp-room.lamp-lt')])).toEqual([
+      {
+        file: 'data/scene/lamp-room.json',
+        pointer: '/spawns/1/restPoint/fact',
+        message:
+          'scene:lamp-room names undeclared fact "world.lamp-room.lamp-lt": declare it in src/content/data/fact/',
       },
     ]);
   });

@@ -51,6 +51,10 @@ describeContent(
   },
 );
 
-describeContent('rest-point', 'AC-1: only a campfire needs a burning fire', (entry) => {
-  expect(entry.needsFire).toBe(entry.id === 'campfire');
-});
+describeContent(
+  'rest-point',
+  'AC-1: only a campfire and a rest lamp (mw-e42.4) need a burning fire',
+  (entry) => {
+    expect(entry.needsFire).toBe(entry.id === 'campfire' || entry.id === 'lamp');
+  },
+);

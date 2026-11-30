@@ -8,6 +8,7 @@ The data is [`route-matrix.json`](route-matrix.json) (obstacle ids are kebab-cas
 
 - **Obstacle**: a traversal, infiltration or encounter gate. Puzzles are audited by mw-e15 (see [puzzle-coverage](puzzle-coverage.md)); a puzzle appears here only as the `any` route of the gate it stands in.
 - **Tier**: `mandatory` is on the main quest's critical path or is one of the mine entries; `quest` is mandatory inside its own quest (Wendmouth) and optional for the main quest; `optional` is a major optional obstacle.
+- **Shortcut**: an optional obstacle marked `shortcut` is a door opened from its far side ([the Deepworks](deepworks.md), rule 3). Its `any` route, going round and opening it from behind, is the designed way through, so it is exempt from the two-class floor and from Gaps; its class routes are early openings.
 - **Class column**: `knight`, `archer`, `sorcerer`, `thief` are routes only that class can take, using a capability its class file or the registry grants it (`classAffinity`). `any` is a route anyone can take: a social outcome, an item, a puzzle solution or a slow, noisy fallback. It names no capability.
 - **Capabilities**: real ids from the capability registry. A route whose capability does not exist yet is flagged `needs <id> (<owning epic>)`; these are listed together in "Needs capability".
 - **Status**: `canon` (the bible says it), `edge` (already a route on a `connectivity.json` edge, so the world validator enforces it) or `proposal` (a designer's suggestion where the bible is silent; owner review in "Open questions").
@@ -22,6 +23,7 @@ The data is [`route-matrix.json`](route-matrix.json) (obstacle ids are kebab-cas
 | `supply-tunnel` | mandatory | yes | yes | yes | yes | yes | 4 |
 | `weeping-adit` | mandatory | yes | yes | needs | yes | needs | 4 |
 | `goblin-camp-passage` | mandatory | yes | yes | yes | yes | yes | 4 |
+| `vane-door` | mandatory | yes | yes | yes | yes | yes | 4 |
 | `outer-ring-gate` | mandatory | yes | yes | yes | yes | yes | 4 |
 | `ossuary-crossing` | mandatory | yes | yes | yes | yes | yes | 4 |
 | `chapel-of-echoes` | mandatory | yes | yes | yes | yes | yes | 4 |
@@ -36,6 +38,7 @@ The data is [`route-matrix.json`](route-matrix.json) (obstacle ids are kebab-cas
 | `moorings-watch` | optional | needs | yes | needs | yes | yes | 4 |
 | `vane-strongbox` | optional | - | - | yes | yes | yes | 2 |
 | `restricted-shelf` | optional | - | - | yes | yes | yes | 2 |
+| `winch-barred-door` | optional (shortcut) | - | - | yes | - | yes | 1 |
 
 ## The six mine entries
 
@@ -102,6 +105,19 @@ Wary, not murderous goblins hold the cutting hall on the critical path. Node `ro
 | sorcerer | `spell.fire-wall` | Raise a Fire Wall that scares the camp off the passage (registry capability beyond the MVP set). | §4.1 beat 6 | proposal |
 | thief | `trick.pickpocket` | Walk through as kin ("You smell like pockets"); let Snig try his luck. | §4.3 thief | canon |
 | any | none (social) | Talk to Mother Kettleback; sneak past; the camp can be fought, sneaked or talked (fact tracked for Framed in Brass). | §4.1 beat 6 | canon |
+
+### `vane-door`: Vane's door on the Bell Line
+
+Vane's locked door between the silver galleries and his sealed gallery ([the Deepworks](deepworks.md), ADR-0009): the second lock on the critical path. Vane's key ring opens it, and so does the spare his foreman Duggan Marl carries; the door itself is placed by mw-e26.4. Node `vane-sealed-gallery`, edge `silver-vane-gallery`. Beat: §4.1 beat 6.
+
+| Class | Capabilities | Route | Source | Status |
+| --- | --- | --- | --- | --- |
+| knight | `technique.shoulder-barge` | Smash the door in with a lowered shoulder (loud). | deepworks.md (ADR-0009); mw-e26.4 | canon |
+| archer | `arrow.severing-shot` | Shoot through the transom to knock up the inner latch. | deepworks.md (ADR-0009) | proposal |
+| sorcerer | `spell.ember`, `spell.firebolt` | Burn the dry hinge timbers (Ember at the door, or Firebolt from range) until the door sags off its hinges. | deepworks.md (ADR-0009) | proposal |
+| thief | `tool.lockpick` | Pick the lock. | deepworks.md (ADR-0009); mw-e26.4 | canon |
+| any | none (item) | Vane's key ring (vanes-key-ring), which also opens the mine-gate padlock: persuade, bargain or steal it from Harrow Vane. | deepworks.md (ADR-0009); mw-e26.4 | canon |
+| any | none (item) | Duggan Marl's spare key, which opens only this door: free or search Vane's foreman in Kettleback's crate, or bargain with Kettleback for him (Framed in Brass, §5.10). | deepworks.md (ADR-0009); §5.10 | canon |
 
 ### `outer-ring-gate`: The Outer Ring gate
 
@@ -274,6 +290,15 @@ The back room of the Lamplit Stacks. Node `lamplit-stacks`, edge `green-stacks`.
 | thief | `tool.lockpick` | Pick the back-room door after hours. | proposal | proposal |
 | any | none (social) | Earn Mirela's trust through the Vesperine Hours quest line. | §4.1 beat 4 | canon |
 
+### `winch-barred-door`: The barred door beside the lamp
+
+A shortcut, not a gate ([the Deepworks](deepworks.md), ADR-0009 decision 6): the door beside the winch-house lamp is barred on the old-galleries side and is meant to be opened from there, so its any-class route is the way through and the one class route is an early opening. Fact `world.deepworks.barred-door-open`. Node `winch-house`, edge `winch-barred-door`.
+
+| Class | Capabilities | Route | Source | Status |
+| --- | --- | --- | --- | --- |
+| sorcerer | `spell.mage-hand` | Pull the bar from the near side with Mage Hand (anything that can pull the bar lifts it early; today that is Mage Hand). | ADR-0009 decision 6 | canon |
+| any | none (fallback) | Walk the old galleries to the far end by the camp door and lift the bar from that side; it stays open for good. | deepworks.md (ADR-0009) | canon |
+
 ## Gaps
 
 Obstacles with only two class routes. Each carries a proposed fix as a connectivity edge (AC-3). None is on the critical path.
@@ -295,7 +320,7 @@ Capabilities named by a route that the registry does not yet contain. Each has a
 
 ## Proposals
 
-Every route with status `proposal` is a suggestion where the bible is silent, not canon. In summary: the class routes at `outer-ring-gate`, `ossuary-crossing` and `belfry` (the bible places the puzzles and the gate but names no class answers); the archer route and the any-class fallback at `supply-tunnel`; the archer, thief and knight routes at `weeping-adit`; the knight, sorcerer and thief routes at `chapel-of-echoes`; the thief and sorcerer routes at `sounding-shaft`; and most Wendmouth class routes beyond the canon ones in §4.3.
+Every route with status `proposal` is a suggestion where the bible is silent, not canon. In summary: the class routes at `outer-ring-gate`, `ossuary-crossing` and `belfry` (the bible places the puzzles and the gate but names no class answers); the archer route and the any-class fallback at `supply-tunnel`; the archer, thief and knight routes at `weeping-adit`; the knight, sorcerer and thief routes at `chapel-of-echoes`; the thief and sorcerer routes at `sounding-shaft`; the archer and sorcerer routes at `vane-door`; and most Wendmouth class routes beyond the canon ones in §4.3.
 
 ## Open questions for the owner
 

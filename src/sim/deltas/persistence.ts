@@ -58,6 +58,9 @@ import {
   type PersistenceDeclaration,
 } from './declarations';
 
+/** The temperature a fire that burnt out while the level was away has cooled to, °C. */
+const COOLED = WORLD_PROPERTY_SPECS.temperature.default;
+
 /** A runtime entity that persists with its level (`persistence.spawned`; never renamed). */
 export interface PersistentSpawn {
   /** Its generated id (`spawned:<n>`), kept when it is re-created. */
@@ -196,6 +199,11 @@ export interface SettleOptions {
   readonly burnt?: BurntStates;
   /** Objects that stay (unlit) when they burn out without a burnt material (see fireRules). */
   readonly keepWhenSpent?: (world: World<never>, entity: EntityId) => boolean;
+  /**
+   * Burning things that keep their saved flame instead of burning out (mw-e42.4: a lit rest lamp,
+   * `keepsItsFlame`); absent: none.
+   */
+  readonly keepBurning?: (world: World<never>, entity: EntityId) => boolean;
 }
 
 /** What `settle` changed. */
@@ -532,6 +540,7 @@ export class WorldPersistence {
     if (burnt !== undefined) {
       for (const entity of among('burning')) {
         if (!readProperty(world, entity, 'burning') || isAflame(world, entity)) continue;
+        if (this.#settle.keepBurning?.(world, entity) === true) continue;
         const id = ids.get(entity);
         if (id !== undefined) {
           const lit = baseline.states.get(id)?.['properties'] as { burning?: unknown } | undefined;
@@ -540,6 +549,11 @@ export class WorldPersistence {
           continue; // not the level's, nor saved with it: a light the scene lit, say
         }
         burnOutEntity(world, entity, burnt, this.#settle.keepWhenSpent, true);
+        // What stays has cooled too (mw-e42.4): a spent lantern left at its flame's heat would
+        // catch again on the first tick, as a saved campfire did.
+        if (world.isAlive(entity) && readProperty(world, entity, 'temperature') > COOLED) {
+          addProperties(world, entity, { temperature: COOLED });
+        }
         if (world.isAlive(entity) && hasProperty(world, entity, 'material')) {
           refreshBody(world, entity);
         }

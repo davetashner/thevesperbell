@@ -12,7 +12,8 @@
 // - a unique item is guaranteed in at most one placement across the world, one unit at a time. A
 //   placement is a scene container (mw-e18.3) rolling a table that guarantees it; a creature whose
 //   table guarantees it, once for each scene spawn of that creature (each one drops it, mw-e01.5),
-//   or once while no scene places the creature; the table itself while nothing rolls it yet; a
+//   except that its scheduled spawns (those with `presence`, mw-e24.13) are one person moving
+//   through the day and count once together (mw-e42.14), or once while no scene places the creature; the table itself while nothing rolls it yet; a
 //   container holding it from the start; or a placed creature carrying it (a spawn's `carries`);
 // - every table is referenced by a creature, a scene container or another table; an unreferenced
 //   one is a warning only.
@@ -139,13 +140,20 @@ export function lootTableProblems(entries: readonly LoadedEntry[]): LootProblems
       errors.push({ file, pointer, message: `${placer} loot names missing loot-table "${loot}"` });
     }
   };
-  // A creature's table is rolled by every creature of that kind a scene places (each drops it).
+  // A creature's table is rolled by every creature of that kind a scene places (each drops it);
+  // its scheduled spawns are one person's places through the day, so they are one placement.
   const spawnsOf = new Map<string, string[]>();
+  const scheduleOf = new Map<string, string[]>();
   for (const { scene } of scenes) {
-    for (const { id, creature } of scene.spawns) {
+    for (const { id, creature, presence } of scene.spawns) {
       if (creature === undefined) continue;
-      spawnsOf.set(creature.id, [...(spawnsOf.get(creature.id) ?? []), `scene:${scene.id}/${id}`]);
+      const into = presence === undefined ? spawnsOf : scheduleOf;
+      into.set(creature.id, [...(into.get(creature.id) ?? []), `scene:${scene.id}/${id}`]);
     }
+  }
+  for (const [creature, spawns] of scheduleOf) {
+    const placed = spawnsOf.get(creature) ?? [];
+    spawnsOf.set(creature, [...placed, `schedule ${spawns.join(' + ')}`]);
   }
   for (const { file, creature } of creatures) {
     if (creature.loot === undefined) continue;

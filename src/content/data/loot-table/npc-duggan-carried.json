@@ -1,0 +1,6 @@
+{
+  "$schema": "../loot-table.schema.json",
+  "id": "npc-duggan-carried",
+  "notes": "What Duggan Marl carries (mw-e42.14): always the spare key to Vane's door. Dropped where he dies; freeing or searching him in Kettleback's crate hands it over in mw-e14.3. Unique, so never twice.",
+  "guaranteed": [{ "item": "duggans-spare-key", "count": 1 }]
+}

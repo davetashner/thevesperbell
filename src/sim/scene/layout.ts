@@ -16,7 +16,7 @@ import type { InteractableSpec } from '../interaction/affordance';
 import type { LightEnvironment } from '../light/field';
 import type { BeamKind, OpticKind, ReceiverMode } from '../light/beams';
 import type { LightSourceVariant } from '../light/sources';
-import type { DoorHinge, DoorSwing, SwitchKind } from '../mechanisms/components';
+import type { BarFace, DoorHinge, DoorSwing, SwitchKind } from '../mechanisms/components';
 import type {
   ImpactDamageType,
   ImpactElement,
@@ -102,6 +102,13 @@ export interface SceneDoorSpec {
   readonly hinge?: DoorHinge | undefined;
   readonly swing?: DoorSwing | undefined;
   readonly interlock?: SceneDoorInterlock | undefined;
+  readonly bar?: SceneDoorBar | undefined;
+}
+
+/** A bar across a door (mw-e42.3): the face it is on, and the fact set when it goes. */
+export interface SceneDoorBar {
+  readonly face: BarFace;
+  readonly fact?: string | undefined;
 }
 
 /** A door held shut while a liquid volume stands outside a depth window (mw-e25.14). */
@@ -120,6 +127,7 @@ export interface SceneDoor {
   readonly hinge?: DoorHinge;
   readonly swing?: DoorSwing;
   readonly interlock?: SceneDoorInterlock;
+  readonly bar?: { readonly face: BarFace; readonly fact?: string };
 }
 
 /** A switch spawn (mw-e03.18). */
@@ -552,7 +560,8 @@ export interface SceneSpawnSpec {
   /** Makes the spawned entity a light source (mw-e03.16). */
   readonly lightSource?: SceneLightSourceSpec | undefined;
   /** Makes the spawned entity a rest point of this kind (mw-e27.13). */
-  readonly restPoint?: { readonly kind: { readonly id: string } } | undefined;
+  readonly restPoint?:
+    { readonly kind: { readonly id: string }; readonly fact?: string | undefined } | undefined;
   /** Makes the spawned entity an impact switch (mw-e03.20). */
   readonly impactSwitch?: SceneImpactSwitchSpec | undefined;
   /** Makes the spawned entity a light beam emitter (mw-e03.17). */
@@ -765,7 +774,7 @@ export interface SceneSpawnPlacement {
   /** Its light source data, when it is one (mw-e03.16). */
   readonly lightSource?: SceneLightSourceSpec;
   /** The kind of rest point it is, when it is one (mw-e27.13). */
-  readonly restPoint?: { readonly kind: string };
+  readonly restPoint?: { readonly kind: string; readonly fact?: string };
   /** Its impact switch data, when it is one (mw-e03.20). */
   readonly impactSwitch?: SceneImpactSwitchSpec;
   /** Its beam emitter, optic and receiver data (mw-e03.17). */
@@ -997,6 +1006,12 @@ function doorOf(spec: SceneDoorSpec): SceneDoor {
     ...(spec.hinge !== undefined && { hinge: spec.hinge }),
     ...(spec.swing !== undefined && { swing: spec.swing }),
     ...(spec.interlock !== undefined && { interlock: Object.freeze({ ...spec.interlock }) }),
+    ...(spec.bar !== undefined && {
+      bar: Object.freeze({
+        face: spec.bar.face,
+        ...(spec.bar.fact !== undefined && { fact: spec.bar.fact }),
+      }),
+    }),
   });
 }
 
@@ -1329,7 +1344,10 @@ export function layoutScene(scene: SceneSpec, kit: KitLookup): SceneLayout {
           lightSource: Object.freeze({ ...spawn.lightSource }),
         }),
         ...(spawn.restPoint !== undefined && {
-          restPoint: Object.freeze({ kind: spawn.restPoint.kind.id }),
+          restPoint: Object.freeze({
+            kind: spawn.restPoint.kind.id,
+            ...(spawn.restPoint.fact !== undefined && { fact: spawn.restPoint.fact }),
+          }),
         }),
         ...(spawn.impactSwitch !== undefined && {
           impactSwitch: impactSwitchOf(spawn.impactSwitch),

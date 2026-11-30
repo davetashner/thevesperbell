@@ -26,7 +26,7 @@ import { atan2, cos, hypot, sin } from '../math';
 import { rotateYaw, yawRotation, type Quat } from '../scene/layout';
 import type { Placement } from '../stimulus/placement';
 import type { Bounds, Vec3 } from '../stimulus/shapes';
-import type { Door } from './components';
+import type { BarFace, Door } from './components';
 
 /** The door data the geometry reads. */
 export type DoorFrame = Pick<Door, 'kind' | 'size' | 'origin' | 'yaw' | 'hinge' | 'swing'>;
@@ -63,6 +63,39 @@ export function toLocal(door: DoorFrame, world: Vec3): Vec3 {
     vec(world.x - origin.x, world.y - origin.y, world.z - origin.z),
     INVERSE[door.yaw],
   );
+}
+
+/**
+ * The two faces of a door's closed leaf (mw-e42.3), the first looking along its frame's +z (a
+ * trapdoor's: up). An upright door turned a quarter faces east and west, otherwise north and south.
+ */
+export function doorFaces(door: Pick<Door, 'kind' | 'yaw'>): readonly [BarFace, BarFace] {
+  if (door.kind === 'trapdoor') return ['above', 'below'];
+  switch (door.yaw) {
+    case 0:
+      return ['north', 'south'];
+    case 90:
+      return ['east', 'west'];
+    case 180:
+      return ['south', 'north'];
+    default:
+      return ['west', 'east'];
+  }
+}
+
+/**
+ * Whether `point` (world metres) is on the `face` side of the door: strictly beyond the middle plane
+ * of its closed leaf, on the side that face looks to. An upright door's plane stands on its origin; a
+ * trapdoor's lies half its thickness under its top, so someone standing on the hatch is above it. A
+ * point exactly on the plane is on neither side. `face` must be one of the door's two (`doorFaces`):
+ * any other is on no side. Only subtraction and comparison, so it is exact and deterministic.
+ */
+export function onDoorSide(door: DoorFrame, face: BarFace, point: Vec3): boolean {
+  const [front, back] = doorFaces(door);
+  if (face !== front && face !== back) return false;
+  const local = toLocal(door, point);
+  const along = door.kind === 'trapdoor' ? local.y + door.size.z / 2 : local.z;
+  return face === front ? along > 0 : along < 0;
 }
 
 /** A box of the door's frame in world metres. */

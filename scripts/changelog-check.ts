@@ -1,9 +1,13 @@
 // Changelog check (mw-e00.9, backlog contract §3 DoD item 8): a PR that changes what players or site
-// visitors can see must add a note to CHANGELOG.md, or carry the `no-changelog` label when the change
-// is invisible to them (a refactor, a perf-neutral engine change). CHANGELOG.md itself must always
-// keep its `## [Unreleased]` section so notes have somewhere to go. Run in CI through
+// visitors can see must add a changelog note, or carry the `no-changelog` label when the change is
+// invisible to them (a refactor, a perf-neutral engine change). The note is a fragment file,
+// changelog.d/<bead-id>.md (mw-e41.41, scripts/changelog-fragments.ts), so open PRs do not collide;
+// a direct edit to CHANGELOG.md still passes for PRs opened before fragments. CHANGELOG.md itself
+// must always keep its `## [Unreleased]` section so notes have somewhere to go. Run in CI through
 // scripts/changelog-check-cli.ts with the PR's changed paths in a file.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fragmentErrors, fragmentPath, isFragmentPath } from './changelog-fragments.ts';
 import { EXEMPT_AUTHORS, parseLabels } from './pr-body-lint.ts';
 
 /** Maintainer-applied label for PRs whose user-facing-path changes need no changelog note. */
@@ -37,6 +41,11 @@ export interface ChangelogInput {
   author: string;
   /** The PR head's CHANGELOG.md, or undefined when it is missing. */
   changelog: string | undefined;
+  /**
+   * The text of each changed fragment (changelog.d/*.md) that exists at the PR head, by path. A
+   * fragment the PR deletes (a fold) is left out.
+   */
+  fragments: Readonly<Record<string, string>>;
 }
 
 export interface CheckResult {
@@ -55,21 +64,34 @@ export function checkChangelog(input: ChangelogInput): CheckResult {
         'new notes go under it.',
     );
   }
+  // A malformed fragment fails whatever else the PR changes: it would break the next fold.
+  const fragments = Object.entries(input.fragments);
+  for (const [path, text] of fragments) errors.push(...fragmentErrors(path, text));
   const userFacing = input.files.filter(isUserFacing);
   if (userFacing.length === 0) return { errors, notices };
   // Dependabot bumps are exempt, as in pr-body-lint.
   if (EXEMPT_AUTHORS.includes(input.author)) {
     notices.push(`${input.author} PRs are exempt from changelog notes.`);
+  } else if (fragments.length > 0) {
+    notices.push(
+      `${String(fragments.length)} changelog fragment(s) for ${String(userFacing.length)} ` +
+        'user-facing path(s).',
+    );
   } else if (input.files.includes(CHANGELOG_PATH)) {
-    notices.push(`${CHANGELOG_PATH} updated for ${String(userFacing.length)} user-facing path(s).`);
+    // Transition (mw-e41.41): PRs opened before fragments edit CHANGELOG.md directly.
+    notices.push(
+      `${CHANGELOG_PATH} updated for ${String(userFacing.length)} user-facing path(s). New PRs ` +
+        `add ${fragmentPath('<bead-id>')} instead, which never conflicts.`,
+    );
   } else if (input.labels.includes(NO_CHANGELOG_LABEL)) {
     notices.push(`No changelog note; allowed by the "${NO_CHANGELOG_LABEL}" label.`);
   } else {
     const shown = userFacing.slice(0, 5).join(', ') + (userFacing.length > 5 ? ', …' : '');
     errors.push(
-      `This PR changes user-facing paths (${shown}) but not ${CHANGELOG_PATH}. Add a one-line ` +
-        'note under "## [Unreleased]" (Added/Changed/Fixed/Removed) saying what players or site ' +
-        `visitors will notice, or, if nothing visible changes, add the "${NO_CHANGELOG_LABEL}" label.`,
+      `This PR changes user-facing paths (${shown}) but has no changelog note. Add a new file ` +
+        `${fragmentPath('<bead-id>')} holding one line that starts with "- " and says what players ` +
+        'or site visitors will notice (do not edit the "## [Unreleased]" section of ' +
+        `${CHANGELOG_PATH}), or, if nothing visible changes, add the "${NO_CHANGELOG_LABEL}" label.`,
     );
   }
   return { errors, notices };
@@ -83,9 +105,23 @@ function readOptional(path: string): string | undefined {
   }
 }
 
+/** The changed fragments that exist under `root`, by repo-relative path. */
+export function readChangedFragments(
+  files: readonly string[],
+  read: (path: string) => string | undefined,
+): Record<string, string> {
+  const fragments: Record<string, string> = {};
+  for (const path of files.filter(isFragmentPath)) {
+    const text = read(path);
+    if (text !== undefined) fragments[path] = text;
+  }
+  return fragments;
+}
+
 /**
- * argv: `<changed-files.txt> [CHANGELOG.md]`, the first one path per line (`git diff --name-only`).
- * PR_AUTHOR and PR_LABELS come from the environment. Returns the exit code: 0 pass, 1 check errors,
+ * argv: `<changed-files.txt> [CHANGELOG.md] [repo root]`, the first one path per line
+ * (`git diff --name-only`); changed fragments are read from the repo root (default: the working
+ * directory, the PR's checkout). PR_AUTHOR and PR_LABELS come from the environment. Returns the exit code: 0 pass, 1 check errors,
  * 2 unreadable changed-files list.
  */
 export function main(argv: readonly string[], env: Record<string, string | undefined>): number {
@@ -95,11 +131,14 @@ export function main(argv: readonly string[], env: Record<string, string | undef
     console.log('::error title=Changelog::Cannot read the changed-files list.');
     return 2;
   }
+  const files = list
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l !== '');
+  const root = argv[2] ?? '.';
   const result = checkChangelog({
-    files: list
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l !== ''),
+    files,
+    fragments: readChangedFragments(files, (path) => readOptional(join(root, path))),
     labels: parseLabels(env['PR_LABELS']),
     author: env['PR_AUTHOR'] ?? '',
     changelog: readOptional(argv[1] ?? CHANGELOG_PATH),

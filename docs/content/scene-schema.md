@@ -209,6 +209,9 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `spawns[].door.interlock.volume` | string | required | Spawn id of the liquid volume the door answers to. |
 | `spawns[].door.interlock.minDepth` | number ≥ 0 | — | Shallowest the liquid may stand for the door to move, metres; default 0. |
 | `spawns[].door.interlock.maxDepth` | number > 0 | — | Deepest the liquid may stand for the door to move, metres; default no limit. |
+| `spawns[].door.bar` | object | — | Bars the door on one face (mw-e42.3): from the other side it reads "Barred from the other side" and nothing opens it; someone standing on the bar’s side lifts it, for good, and the door opens. A remote use (Mage Hand) lifts it from either side when the spawn is remoteActuatable. Independent of a lock; needs a door that starts shut. |
+| `spawns[].door.bar.face` | `"north"` \| `"south"` \| `"east"` \| `"west"` \| `"above"` \| `"below"` | required | The face the bar is on, by where it looks: north is +z, east +x; above or below for a trapdoor. It must be one of the door’s two faces (a door with yaw 0 or 180 faces north and south, yaw 90 or 270 east and west). |
+| `spawns[].door.bar.fact` | string | — | Bool world fact set to true when the bar goes (lifted, or the door broken down), declared in src/content/data/fact/: what quests, dialogue and level variants read. |
 | `spawns[].door.hinge` | `"left"` \| `"right"` | `"left"` | Hinged and trapdoor: the side the hinge is on (−x or +x before yaw); sliding: the side it slides to. |
 | `spawns[].door.swing` | `"forward"` \| `"back"` | `"forward"` | Hinged: swings towards +z (forward) or −z (back) before yaw. |
 | `spawns[].switch` | object | — | Makes the spawned entity a lever, button, crank or wheel (mw-e03.18). |
@@ -259,12 +262,13 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `spawns[].bridge.width` | number > 0 | required | Distance between the two ropes, metres: the plank prop’s width. |
 | `spawns[].suspendedFrom` | string | — | Spawn id of the rope this movable prop hangs from (mw-e05.13): it is held in place until the rope is cut or burnt, then falls. |
 | `spawns[].lightSource` | object | — | Makes the spawned entity a light source that can be put out and relit (mw-e03.16). |
-| `spawns[].lightSource.variant` | `"candle"` \| `"torch"` \| `"sconce"` \| `"brazier"` \| `"lantern"` \| `"fireplace"` \| `"campfire"` | required | Prefab: its fuel, light, ignition point and how much wind it takes to blow it out. |
+| `spawns[].lightSource.variant` | `"candle"` \| `"torch"` \| `"sconce"` \| `"brazier"` \| `"lantern"` \| `"fireplace"` \| `"campfire"` \| `"lamp"` | required | Prefab: its fuel, light, ignition point and how much wind it takes to blow it out. |
 | `spawns[].lightSource.unlit` | boolean | — | Starts dark; heat lights it (default false). |
 | `spawns[].lightSource.infiniteFuel` | boolean | — | Never runs out of fuel while lit (default false). |
 | `spawns[].lightSource.tint` | list of any (at least 3) | — | Colour of its rendered light, [r, g, b] 0–1 (mw-ju8.43); the prefab default (flame or lamp) when absent. Looks only: the sim light level is unchanged. |
 | `spawns[].restPoint` | object | — | Makes the spawned entity a rest point (mw-e27.13). Its `interact` must offer the `rest` verb; a kind that needs fire only works while the spawn burns (give it a `lightSource`). |
 | `spawns[].restPoint.kind` | ref → rest-point | required | The kind of rest point: its rules are that content entry. |
+| `spawns[].restPoint.fact` | string | — | A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves. |
 | `spawns[].impactSwitch` | object | — | Makes the spawned entity an impact switch that distant hits and spells trigger (mw-e03.20). |
 | `spawns[].impactSwitch.variant` | `"bullseye"` \| `"bell"` \| `"crystal"` \| `"counterweight"` \| `"target"` | required | Prefab: bullseye (pierce, small zone), bell (any impact, rings), crystal (charge or light), counterweight (slash, or released by its rope), target (any projectile at or above the spawn’s `shootable` impulse, latching). |
 | `spawns[].impactSwitch.minEnergy` | number ≥ 0 | — | Least energy that counts, J (the delivered amount for an element). |

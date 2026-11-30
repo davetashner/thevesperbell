@@ -21,8 +21,17 @@ export interface CiPlan {
 
 const FULL_PLAN: CiPlan = { unit: true, app: true };
 
-/** Backlog data, plan files, the public site and the changelog: no test or build reads them. */
-const LIGHT: readonly RegExp[] = [/^\.beads\//, /^plan\//, /^site\//, /^CHANGELOG\.md$/];
+/**
+ * Backlog data, plan files, the public site, the changelog and its fragments (mw-e41.41): no test
+ * or build reads them. The always-running `changelog` check validates changed fragments.
+ */
+const LIGHT: readonly RegExp[] = [
+  /^\.beads\//,
+  /^plan\//,
+  /^site\//,
+  /^CHANGELOG\.md$/,
+  /^changelog\.d\//,
+];
 /**
  * Docs and scripts are read by unit tests (generated docs, link checks, economy tables) and the
  * validators, so those still run; the app never imports them.

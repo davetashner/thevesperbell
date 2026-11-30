@@ -128,7 +128,7 @@ describe('mechanisms in the game (mw-e03.18)', () => {
 
   it('starts the room: doors of every kind, its switches, and the lever raises the portcullis', () => {
     const { world, made, spawn, occluders } = room();
-    expect(made.doors).toHaveLength(5);
+    expect(made.doors).toHaveLength(6);
     expect(made.switches).toHaveLength(3);
     const watch = new MechanismWatch(world, made);
     expect(watch.readout()).toEqual({
@@ -138,6 +138,8 @@ describe('mechanisms in the game (mw-e03.18)', () => {
         'south-door': { status: 'locked', openness: 0 },
         'east-door': { status: 'closed', openness: 0 },
         trapdoor: { status: 'closed', openness: 0 },
+        // The corridor's far door is barred on its north face (mw-e42.3).
+        'barred-door': { status: 'barred', openness: 0 },
       },
       switches: { 'north-lever': 0, 'east-button': 0, 'floor-crank': 0 },
       lifts: {},
@@ -145,7 +147,7 @@ describe('mechanisms in the game (mw-e03.18)', () => {
     });
     world.step();
     // Closed doors that shut out light occlude it; the grille does not.
-    expect(occluders.count()).toBe(4);
+    expect(occluders.count()).toBe(5);
     useSwitch(world, spawn('north-lever'));
     for (let i = 0; i < 125; i++) world.step();
     expect(watch.readout().doors['north-gate']).toEqual({ status: 'open', openness: 1 });
@@ -155,8 +157,9 @@ describe('mechanisms in the game (mw-e03.18)', () => {
   it('describes each leaf for drawing and follows its pose', () => {
     const { world, made, spawn } = room(true);
     const looks = doorLeafLooks(world, made, content);
-    expect(looks.map((l) => l.material)).toEqual(['iron', 'wood', 'iron', 'stone', 'wood']);
+    expect(looks.map((l) => l.material)).toEqual(['iron', 'wood', 'iron', 'stone', 'wood', 'wood']);
     expect(looks.map((l) => l.model)).toEqual([
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -172,7 +175,7 @@ describe('mechanisms in the game (mw-e03.18)', () => {
     expect(readDoorLeaf(world, spawn('player-start'))).toBeUndefined();
     // A door that is gone is left out of both.
     world.destroy(gate);
-    expect(doorLeafLooks(world, made, content)).toHaveLength(4);
+    expect(doorLeafLooks(world, made, content)).toHaveLength(5);
     expect(Object.keys(new MechanismWatch(world, made).readout().doors)).not.toContain(
       'north-gate',
     );

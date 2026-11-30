@@ -5,9 +5,12 @@
 // lift (mw-e42.6) names one of its stops, or a direction.
 // A typo fails in CI, not when the scene loads in play. A missing graph is already reported by the
 // loader's reference check. Issues name the scene file, the JSON pointer and the unbound name.
+// A barred door's bar (mw-e42.3) must be on one of that door's two faces, which depend on its
+// profile's kind and the spawn's yaw.
 
 import type { ContentCheck, ContentIssue } from './loader.ts';
-import { LIFT_DIRECTION_IDS, type SceneDef } from './types/scene.ts';
+import type { DoorDef } from './types/door.ts';
+import { doorFaceIds, LIFT_DIRECTION_IDS, type SceneDef } from './types/scene.ts';
 import type { SignalGraphEntry } from './types/signal-graph.ts';
 
 /** The entity names a graph's nodes bind, in node order without repeats. */
@@ -65,6 +68,36 @@ export const checkSceneSignals: ContentCheck = (entries) => {
           pointer: `/signals/${String(index)}/checkpoints/${String(at)}`,
           message: `scene:${scene.id} marks "${node}" of signal graph "${graph.id}" as a checkpoint, but the graph has no volume "${node}"`,
         });
+      });
+    });
+  }
+  return issues;
+};
+
+/**
+ * The content check for barred doors (mw-e42.3): a door spawn's bar is on one of the two faces its
+ * door has (north or south, east or west by its yaw; above or below for a trapdoor). A profile the
+ * content does not have is left to the reference check.
+ */
+export const checkSceneDoorBars: ContentCheck = (entries) => {
+  const kinds = new Map<string, string>();
+  for (const { type, value } of entries) {
+    if (type === 'door') kinds.set(value.id, (value as DoorDef).kind);
+  }
+  const issues: ContentIssue[] = [];
+  for (const { type, file, value } of entries) {
+    if (type !== 'scene') continue;
+    const scene = value as SceneDef;
+    scene.spawns.forEach((spawn, index) => {
+      const bar = spawn.door?.bar;
+      const kind = spawn.door === undefined ? undefined : kinds.get(spawn.door.profile.id);
+      if (bar === undefined || kind === undefined) return;
+      const faces = doorFaceIds(kind, spawn.yaw);
+      if (faces.includes(bar.face)) return;
+      issues.push({
+        file,
+        pointer: `/spawns/${String(index)}/door/bar/face`,
+        message: `scene:${scene.id} bars door "${spawn.id}" on its ${bar.face} face, but its faces are ${faces.join(' and ')}`,
       });
     });
   }
