@@ -1,5 +1,5 @@
-// The player's death and respawn (mw-e01.8): the death beat, the respawn-rule resolver and the
-// player.died / player.respawned events.
+// The player's death and respawn (mw-e01.8): the death beat, the respawn-rule resolver, the
+// player.died / player.respawned events and waking with the world kept (mw-e42.5).
 export {
   announceRespawn,
   deathBeatProgress,
@@ -19,6 +19,7 @@ export {
 } from './death';
 export {
   FALLBACK_RESPAWN,
+  isWakeMode,
   RESPAWN_MODES,
   RespawnRules,
   type RespawnContext,
@@ -28,3 +29,10 @@ export {
   type RespawnResolution,
   type RespawnRule,
 } from './rules';
+export {
+  FULL_WAKE,
+  PLAYER_DEATHS_FACT,
+  wakePlayer,
+  type WakeOptions,
+  type WakeRestores,
+} from './wake';

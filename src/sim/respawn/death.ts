@@ -6,8 +6,9 @@
 // body lies still while the world goes on. The death beat lasts `beatSeconds` of sim time, counted in
 // ticks; when it is over `player.death-beat-ended` hands off to the death screen (e30-death-reload,
 // src/game/save/death), which owns the reload. `player.respawned` is announced once the player is
-// back in play (after a reload, by the game once the save has loaded). The camera pull-back and fade
-// over the beat are presentation (src/game/player/death-beat.ts); they read PlayerDeath.
+// back in play (after a reload, by the game once the save has loaded; after a wake, by ./wake.ts).
+// The camera pull-back and fade over the beat are presentation (src/game/player/death-beat.ts); they
+// read PlayerDeath.
 
 import { Died } from '../combat/damage/events';
 import { CharacterController } from '../character/system';
@@ -80,6 +81,8 @@ export interface PlayerRespawned {
   readonly rule: string | null;
   /** The save slot a reload loaded; null when none. */
   readonly slot: string | null;
+  /** A wake's text: the key of the line shown on waking (the rule's `wakeText`); absent: none. */
+  readonly text?: string;
 }
 
 /** The player is back in play after a death. */

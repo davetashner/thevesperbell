@@ -105,6 +105,7 @@ import { createServiceCatalog, SERVICES_SERVICE } from '@sim/services';
 import { SCENE_SERVICE } from '@sim/logic/travel-kinds';
 import type { ServiceDef } from '@content/types/service';
 import type { QuestDef } from '@content/types/quest';
+import { arrivalSpawnOf, completeWake, wakeLine, wakeOffer } from '@game/respawn/index';
 import { startRestUi } from '@game/rest/rest';
 import { startShopUi } from '@game/shop/shop-window';
 import { DUEL_BEHAVIOUR, startDuelUi } from '@game/duel/duel';
@@ -499,6 +500,7 @@ import {
   UiInputAdapter,
   setTextScale,
   UiRoot,
+  WakeLine,
   WaterHud,
 } from '@ui/index';
 import {
@@ -1574,6 +1576,8 @@ function startRenderer(
     // The death beat (mw-e01.8): the camera pull-back and fade between the player's death and the
     // death screen. Set up once the player and the death screen exist (below).
     let deathBeat: DeathBeat | undefined;
+    // The line shown on waking after a death (mw-e42.5).
+    let wakeLineHud: WakeLine | undefined;
     // The slice-complete card (mw-e01.18), opened the frame after slice.complete turns true.
     let sliceCard: SliceCompleteController | undefined;
     // The epilogue slideshow (mw-e39.40): plays when the epilogue quest starts; the console previews it.
@@ -1672,6 +1676,7 @@ function startRenderer(
         }
         lastFrameMs = timeMs;
         deathBeat?.frame(frame.alpha);
+        wakeLineHud?.frame(timeMs);
         if (!replayPlaying()) sliceCard?.frame();
         containerUi?.frame(timeMs);
         player?.frame(frame);
@@ -1932,8 +1937,10 @@ function startRenderer(
       const handOff = takeTransit(transitStore);
       transit = handOff?.to === scene.id ? handOff : undefined;
       if (transit === undefined) arrival?.dismiss();
-      const asked =
+      // Arriving at a rest point (a wake at a lamp, mw-e42.5) stands the player at its wake marker.
+      const named =
         transit?.spawn ?? new URLSearchParams(location.search).get('spawn') ?? undefined;
+      const asked = named === undefined ? undefined : arrivalSpawnOf(scene, named);
       const arrivalSpawn =
         asked !== undefined && loaded.layout.spawns.some((spawn) => spawn.id === asked)
           ? asked
@@ -3713,14 +3720,18 @@ function startRenderer(
     };
     // The player's death (mw-e01.8): its Died freezes its input and starts the death beat (the sim
     // counts it in ticks; the content says how long); when the beat ends, the respawn rule for the
-    // scene decides what follows, which in m1 is always the death screen. The e2e reads the death
-    // from #app[data-player-death] and the respawn after a reload from #app[data-respawned].
+    // scene decides what follows: the death screen, which offers Load last save, and Wake first when
+    // the rule wakes the player with the world kept (mw-e42.5: at the current rest lamp). A wake
+    // leaves as an area crossing does, to this scene or another, and the arriving session finishes
+    // it. The e2e reads the death from #app[data-player-death] and the respawn after a reload or a
+    // wake from #app[data-respawned].
     if (player !== undefined && request.kind === 'scene') {
       const rules = content.get('respawn-rules', RESPAWN_RULES_ID);
+      const respawnRules = new RespawnRules(respawnRulesFrom(rules));
       installPlayerDeath(world, {
         player: player.entity,
         region: request.id,
-        rules: new RespawnRules(respawnRulesFrom(rules)),
+        rules: respawnRules,
         beatSeconds: rules.deathBeatSeconds,
         warn: (message) => {
           console.warn(message);
@@ -3743,6 +3754,22 @@ function startRenderer(
         onReload: ({ rule }) => {
           void deathReload.then((reload) => reload.playerDied({ rule }));
         },
+        onWake: (end) => {
+          const offer = wakeOffer(end, {
+            rules: respawnRules,
+            content,
+            depart: (scene, spawn, wake) => transitions?.depart(scene, spawn, wake) ?? false,
+            warn: (message) => {
+              console.warn(message);
+            },
+          });
+          void deathReload.then((reload) =>
+            reload.playerDied(
+              { rule: end.rule },
+              offer && { text: offer.text, onWake: offer.wake },
+            ),
+          );
+        },
         publish: (readout) => {
           root.dataset['playerDeath'] = JSON.stringify(readout);
         },
@@ -3750,9 +3777,22 @@ function startRenderer(
           console.warn(message);
         },
       });
+      const wakeHud = new WakeLine();
+      wakeLineHud = wakeHud;
+      ui.hud.append(wakeHud.element);
       world.events.on(playerRespawned, (respawned) => {
         root.dataset['respawned'] = JSON.stringify(respawned);
         sampler.releaseToggles();
+        const line = respawned.text === undefined ? undefined : wakeLine(content, respawned.text);
+        if (line !== undefined) wakeHud.show(line, performance.now());
+      });
+      // Arrived by a wake: the player, already at the lamp with what they carried, is restored.
+      completeWake({
+        world,
+        player: body.entity,
+        transit,
+        scene: content.get('scene', request.id),
+        content,
       });
       world.events.on(playerDied, () => {
         sampler.releaseToggles();

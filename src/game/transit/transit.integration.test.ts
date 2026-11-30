@@ -12,6 +12,7 @@ import {
 } from '@content/index';
 import { gameContentSources } from '@content/game-content';
 import { loadContent, type ContentSource } from '@content/loader';
+import { markExercised } from '@content/testing';
 import { contentChecks, contentTypes } from '@content/registry';
 import {
   BrainComponent,
@@ -50,6 +51,20 @@ import {
   type SceneMechanisms,
   type LoadedScene,
   travelRequested,
+  currentLamp,
+  Died,
+  fireIgnited,
+  installPlayerDeath,
+  installRestLamps,
+  isPlayerDead,
+  PLAYER_DEATHS_FACT,
+  playerDeathBeatEnded,
+  playerRespawned,
+  RespawnRules,
+  SceneSpawnComponent,
+  type PlayerDeathBeatEnded,
+  type PlayerRespawned,
+  type RespawnRule,
 } from '@sim/index';
 import { describe, expect, it } from 'vitest';
 import { installFactRegistry } from '../facts';
@@ -64,6 +79,11 @@ import {
 } from '../items/containers';
 import { prepareWorldItems, startWorldItems } from '../items';
 import { RenderSync } from '../loop/render-sync';
+import { respawnRulesFrom } from '../player/death-beat';
+import { arrivalSpawnOf, completeWake, wakeOffer } from '../respawn';
+import { GameAutosave } from '../save/autosave/index';
+import { SaveSlots } from '../save/slots/index';
+import { MemorySaveStore } from '../save/storage/index';
 import { installGamePhysics } from '../physics-objects';
 import { SceneLoader } from '../scene/scene-loader';
 import { createGameSaveRegistry } from '../save/sections';
@@ -160,7 +180,10 @@ function boot(content: GameContent, session: MemoryStorage, scene: string, spawn
   const registry = createGameSaveRegistry({ knownItem: (id) => content.has('item', id) });
   const carryOptions = { registry, knownItem: (id: string) => content.has('item', id) };
   if (arrivedBy !== undefined) applyCarriedWorld(world, arrivedBy.carry, carryOptions);
-  const startSpawn = arrivedBy?.spawn ?? spawn;
+  // As main.ts: an arrival at a rest point stands at its wake marker (mw-e42.5).
+  const named = arrivedBy?.spawn ?? spawn;
+  const startSpawn =
+    named === undefined ? undefined : arrivalSpawnOf(content.get('scene', scene), named);
   const collision = new RapierCollisionWorld(physics);
   const player = installPlayer(world, {
     spawns: loaded.layout.spawns,
@@ -526,5 +549,249 @@ describe('area transitions (mw-e01.11)', () => {
     }
     // What is carried is the same size on the 50th trip as on the 2nd: nothing accumulates.
     expect(sizes[49]).toBe(sizes[1]);
+  });
+});
+
+// mw-e42.5: a death a wake rule answers leaves by the same hand-off, to the lamp, and the arriving
+// session finishes the wake. Nothing is loaded from a save, so the level is as the player left it.
+
+/** Kills the area's player, runs the death beat out and returns its end. */
+function die(area: Area, rules: RespawnRules): PlayerDeathBeatEnded {
+  installPlayerDeath(area.world, {
+    player: area.player,
+    region: area.scene,
+    rules,
+    beatSeconds: 0,
+  });
+  let end: PlayerDeathBeatEnded | undefined;
+  area.world.events.on(playerDeathBeatEnded, (event) => {
+    end = event;
+  });
+  const health = area.world.get(area.player, HealthComponent);
+  if (health === undefined) throw new Error('the player has no health');
+  area.world.set(area.player, HealthComponent, { ...health, current: 0 });
+  area.world.events.emit(Died, {
+    tick: area.world.tick,
+    target: area.player,
+    killer: null,
+    source: null,
+    tags: ['fire'],
+  });
+  area.step();
+  area.step();
+  if (end === undefined) throw new Error('the death beat did not end');
+  return end;
+}
+
+/** Takes the wake the death offers, boots the session it leads to and finishes the wake there. */
+function wake(
+  area: Area,
+  session: MemoryStorage,
+  rules: RespawnRules,
+  end: PlayerDeathBeatEnded,
+): { area: Area; respawned: PlayerRespawned[]; text: string | undefined } {
+  const offer = wakeOffer(end, {
+    rules,
+    content: area.content,
+    depart: (scene, spawn, riding) => area.controller.depart(scene, spawn, riding),
+  });
+  if (offer === undefined) throw new Error('the death offers no wake');
+  expect(offer.wake()).toBe(true);
+  const search = area.navigated[0];
+  const scene = new URLSearchParams(search).get('scene');
+  if (scene === null) throw new Error('the wake did not navigate');
+  const next = boot(area.content, session, scene);
+  const respawned: PlayerRespawned[] = [];
+  next.world.events.on(playerRespawned, (event) => respawned.push(event));
+  expect(
+    completeWake({
+      world: next.world,
+      player: next.player,
+      transit: next.arrivedBy,
+      scene: next.content.get('scene', scene),
+      content: next.content,
+    }),
+  ).toBe(true);
+  next.step();
+  return { area: next, respawned, text: offer.text };
+}
+
+const gameRules = () =>
+  new RespawnRules(respawnRulesFrom(baseContent.get('respawn-rules', 'respawn-rules')));
+
+/** The entity of spawn `id`. */
+function spawned(area: Area, id: string): EntityId {
+  const entity = area.world
+    .query(SceneSpawnComponent)
+    .ids()
+    .find((own) => area.world.get(own, SceneSpawnComponent)?.id === id);
+  if (entity === undefined) throw new Error(`${area.scene} has no spawn ${id}`);
+  return entity;
+}
+
+describe('waking at the lamp after a death (mw-e42.5)', () => {
+  it('AC-2: a shortcut opened and a chest looted before the death are so after the wake: the fact set, the door open, the chest empty', ({
+    task,
+  }) => {
+    markExercised(task, 'narration', 'narration-wake');
+    const session = new MemoryStorage();
+    const slice = boot(baseContent, session, 'slice');
+    const doorEntity = slice.mechanisms?.doors[1];
+    const chest = slice.chests.get('alcove-chest');
+    if (doorEntity === undefined || chest === undefined) throw new Error('no door or chest');
+    const door = slice.world.get(doorEntity, DoorComponent);
+    if (door === undefined) throw new Error('the exit door has no door component');
+    slice.world.set(doorEntity, DoorComponent, { ...door, openness: 1, target: 1 });
+    slice.world.facts.set('world.deepworks.barred-door-open', true);
+    expect(slice.containers.open(slice.world, chest, slice.player).ok).toBe(true);
+    expect(slice.containers.takeAll(slice.world, chest, slice.player).ok).toBe(true);
+    const pack = inventoryOf(slice.world, slice.player);
+    // A lamp claimed here (the slice has none placed: the passage spawn stands in for it).
+    slice.world.facts.set('rest.lamp.scene', 'slice');
+    slice.world.facts.set('rest.lamp.spawn', 'arrive-from-valley-01');
+    const rule: RespawnRule = {
+      id: 'slice-lamp',
+      region: 'slice',
+      priority: 1,
+      destination: { scene: 'slice', spawn: 'player-start' },
+      mode: 'wake-at-lamp',
+      factsToSet: [],
+      rescuerFact: 'horn.rescues',
+      wakeText: 'lamp-carried',
+    };
+    const rules = new RespawnRules([rule]);
+    const end = die(slice, rules);
+    expect(end).toMatchObject({
+      rule: 'slice-lamp',
+      mode: 'wake-at-lamp',
+      destination: { scene: 'slice', spawn: 'arrive-from-valley-01' },
+    });
+
+    const woke = wake(slice, session, rules, end);
+    const back = woke.area;
+    // A same-scene wake swaps the scene in place: no save was loaded, and the hand-off was consumed.
+    expect(slice.navigated).toEqual(['scene=slice']);
+    expect(session.items.size).toBe(0);
+    expect(back.arrivedBy).toMatchObject({
+      from: 'slice',
+      to: 'slice',
+      spawn: 'arrive-from-valley-01',
+      wake: { rule: 'slice-lamp', mode: 'wake-at-lamp', rescuerFact: 'horn.rescues' },
+    });
+    expectAt(back, 'arrive-from-valley-01');
+    expect(isPlayerDead(back.world, back.player)).toBe(false);
+    const health = back.world.get(back.player, HealthComponent);
+    expect(health?.current).toBe(health?.max);
+
+    expect(back.world.facts.get('world.deepworks.barred-door-open')).toBe(true);
+    const doorBack = back.mechanisms?.doors[1];
+    expect(doorBack === undefined ? undefined : doorStatus(back.world, doorBack)).toBe('open');
+    expect(back.watch?.readout()['alcove-chest']).toMatchObject({ opened: true, items: [] });
+    // Nothing else is taken: the pack is what it was.
+    expect(inventoryOf(back.world, back.player)).toEqual(pack);
+    expect(back.world.facts.get('horn.rescues')).toBe(1);
+    expect(woke.text).toMatch(/hoofprints in the dust/);
+    expect(woke.respawned).toEqual([
+      expect.objectContaining({ mode: 'wake-at-lamp', rule: 'slice-lamp', text: 'lamp-carried' }),
+    ]);
+  });
+
+  it('AC-5: a wake at the rest room’s lamp writes exactly one autosave and records the death once', async () => {
+    const session = new MemoryStorage();
+    const room = boot(baseContent, session, 'rest-room');
+    const rules = gameRules();
+    installRestLamps(room.world, { scene: 'rest-room' });
+    // Before the lamp is lit the room's death reloads the last save (AC-3 with the game's rules).
+    expect(rules.resolve({ region: 'rest-room', facts: room.world.facts })).toMatchObject({
+      rule: 'rest-room-reload',
+      mode: 'reload',
+    });
+    room.world.events.emit(fireIgnited, { entity: spawned(room, 'rest-lamp') });
+    room.step();
+    expect(currentLamp(room.world.facts)).toEqual({ scene: 'rest-room', spawn: 'rest-lamp' });
+    const chest = room.chests.get('rest-chest');
+    if (chest === undefined) throw new Error('the rest room has no chest');
+    expect(room.containers.open(room.world, chest, room.player).ok).toBe(true);
+    expect(room.containers.takeAll(room.world, chest, room.player).ok).toBe(true);
+
+    const end = die(room, rules);
+    expect(end).toMatchObject({ rule: 'rest-room-lamp', mode: 'wake-at-lamp' });
+    const woke = wake(room, session, rules, end);
+    const back = woke.area;
+    // Beside the lamp (its wake marker), within 2 m of it, and not on it.
+    expectAt(back, 'rest-lamp-wake');
+    const feet = feetOf(back);
+    const lamp = back.loaded.layout.spawns.find((spawn) => spawn.id === 'rest-lamp');
+    if (feet === undefined || lamp === undefined) throw new Error('no player or lamp');
+    const away = Math.hypot(feet.x - lamp.position.x, feet.z - lamp.position.z);
+    expect(away).toBeLessThan(2);
+    expect(away).toBeGreaterThan(1);
+    expect(back.watch?.readout()['rest-chest']).toMatchObject({ opened: true, items: [] });
+    expect(back.world.facts.get('world.rest-room.lamp-lit')).toBe(true);
+
+    // As main.ts: an arrival asks for one autosave, written once it is safe.
+    const events: string[] = [];
+    const autosave = new GameAutosave({
+      world: back.world,
+      slots: new SaveSlots({
+        store: new MemorySaveStore(),
+        registry: createGameSaveRegistry(),
+        build: { gameVersion: '0.2.0', buildSha: 'abc1234', contentHash: 'c0ffee' },
+        now: () => 1_790_000_000_000,
+      }),
+      describe: () => ({ characterName: 'Knight', classId: 'knight', areaId: 'rest-room' }),
+      timing: { minGapSeconds: 0 },
+      publish: (event) => events.push(`${event.type}:${event.trigger.kind}`),
+    });
+    autosave.scheduler.request({ kind: 'area-transition', source: 'rest-room' });
+    for (let i = 0; i < 6; i++) {
+      await autosave.afterStep();
+      back.step();
+    }
+    expect(events).toEqual(['saving:area-transition', 'saved:area-transition']);
+    autosave.stop();
+    expect(woke.respawned).toHaveLength(1);
+    expect(back.world.facts.get(PLAYER_DEATHS_FACT)).toBe(1);
+    expect(back.world.facts.get('horn.rescues')).toBe(1);
+  });
+
+  it('a lamp in another scene: the wake crosses to it, and a wake that cannot leave stays put', () => {
+    const session = new MemoryStorage();
+    const slice = boot(baseContent, session, 'slice');
+    slice.world.facts.set('world.rest-room.lamp-lit', true);
+    slice.world.facts.set('rest.lamp.scene', 'rest-room');
+    slice.world.facts.set('rest.lamp.spawn', 'rest-lamp');
+    const rules = new RespawnRules([
+      {
+        id: 'slice-lamp',
+        region: 'slice',
+        priority: 1,
+        destination: { scene: 'slice', spawn: 'player-start' },
+        mode: 'wake-at-lamp',
+        factsToSet: [],
+      },
+    ]);
+    const end = die(slice, rules);
+    const woke = wake(slice, session, rules, end);
+    expect(slice.navigated).toEqual(['scene=rest-room']);
+    expect(woke.area.scene).toBe('rest-room');
+    expectAt(woke.area, 'rest-lamp-wake');
+    expect(woke.text).toBeUndefined();
+    expect(woke.respawned[0]).not.toHaveProperty('text');
+    expect(woke.area.world.facts.get('horn.rescues')).toBe(0);
+    // The slice's departure is done: a second wake from it goes nowhere.
+    expect(
+      slice.controller.depart('slice', 'player-start', { rule: null, mode: 'wake-in-place' }),
+    ).toBe(false);
+    // A session that arrived by walking has no wake to finish.
+    expect(
+      completeWake({
+        world: woke.area.world,
+        player: woke.area.player,
+        transit: undefined,
+        scene: baseContent.get('scene', 'rest-room'),
+        content: baseContent,
+      }),
+    ).toBe(false);
   });
 });

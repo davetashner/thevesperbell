@@ -183,7 +183,7 @@ stands in that window from the start, so the ending image is the lamp the player
 | Locked doors, lock tiers, keys on a keyring; per-level saved doors, switches and containers; facts; weak walls; ladders; levers | Exist | |
 | A door barred from one side | Missing | `mw-e42.3` |
 | Lamp rest points | Missing (campfire, inn and shrine exist; one test room) | `mw-e42.4` |
-| Waking at the last lit lamp | Missing (every death reloads) | `mw-e42.5` |
+| Waking at the last lit lamp | Exists since `mw-e42.5` (respawn mode `wake-at-lamp`; proved in the rest room). The mine's rule waits for its lamp to be placed | `mw-e42.5` |
 | A cage that moves | Missing (the cage is a staircase; the controller can ride platforms) | `mw-e42.6` |
 | A small room proving the loop | Missing | `mw-e42.7` |
 | The mine's creatures | The Forgotten exist; goblin sentries do not | goblins `mw-e13.6` |

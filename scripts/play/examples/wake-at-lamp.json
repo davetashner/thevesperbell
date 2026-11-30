@@ -1,0 +1,74 @@
+{
+  "description": "Rest room (mw-e42.5): the knight lights the rest lamp, loots the chest across the room, then dies to a fall. The death screen offers Wake first, under the wake line; Wake swaps the scene in place and the knight stands beside the lamp at full health, the lamp still lit and the chest still open and empty, with the wake line on the HUD.",
+  "scene": "rest-room",
+  "query": "debug=1",
+  "sampleEveryTicks": 12,
+  "maxTicks": 2400,
+  "probes": {
+    "lamp": "lights.spawns.rest-lamp.rendered",
+    "chest": "containers.rest-chest.opened",
+    "left": "containers.rest-chest.items.length",
+    "died": "playerDeath.rule",
+    "woke": "respawned.rule",
+    "line": "dom:[data-testid=\"wake-line\"]",
+    "x": "player.position.x",
+    "z": "player.position.z"
+  },
+  "sheet": {
+    "label": ["lamp", "chest", "died", "woke"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": { "probe": "player.grounded", "op": "==", "value": true },
+      "timeoutTicks": 300
+    },
+    { "do": "console", "command": "tp 2.25 0 -0.25" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "press", "code": "KeyE" },
+    {
+      "do": "waitFor",
+      "until": { "probe": "lamp", "op": ">", "value": 0 },
+      "timeoutTicks": 120
+    },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "lamp lit" },
+    { "do": "console", "command": "tp -3 0 -0.25" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "press", "code": "KeyE" },
+    { "do": "snapshot", "label": "chest open" },
+    { "do": "key", "code": "Enter", "action": "down" },
+    { "do": "key", "code": "Enter", "action": "up" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "chest looted" },
+    { "do": "console", "command": "tp -1 20 -3" },
+    {
+      "do": "waitFor",
+      "until": { "probe": "died", "op": "==", "value": "rest-room-lamp" },
+      "timeoutTicks": 300
+    },
+    { "do": "snapshot", "label": "died" },
+    {
+      "do": "waitFor",
+      "until": { "probe": "playerDeath.endedAt", "op": ">", "value": 0 },
+      "timeoutTicks": 200
+    },
+    {
+      "do": "repeat",
+      "times": 200,
+      "until": { "probe": "death.wake", "op": "exists" },
+      "steps": [{ "do": "look" }]
+    },
+    { "do": "snapshot", "label": "death screen" },
+    { "do": "key", "code": "Enter", "action": "down" },
+    { "do": "key", "code": "Enter", "action": "up" },
+    {
+      "do": "waitFor",
+      "until": { "probe": "woke", "op": "==", "value": "rest-room-lamp" },
+      "timeoutTicks": 600
+    },
+    { "do": "snapshot", "label": "woke" },
+    { "do": "wait", "ticks": 120 },
+    { "do": "snapshot", "label": "by the lamp" }
+  ]
+}

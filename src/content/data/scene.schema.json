@@ -1805,6 +1805,11 @@
                 "description": "A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves.",
                 "type": "string",
                 "minLength": 1
+              },
+              "wake": {
+                "description": "Spawn id of the marker the player stands at when they arrive at this rest point, as a wake after death does (mw-e42.5): a spot on the floor beside it, facing as the marker’s yaw says. Omit: the rest point’s own spawn.",
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
               }
             },
             "required": [

@@ -94,6 +94,20 @@ describe('narration schema', () => {
   });
 });
 
+describe('wake lines (mw-e42.5)', () => {
+  it('a wake line is one page, and the lamp’s line is in the bible’s words without naming who carried you', () => {
+    expect(
+      problems(base('wake', [{ id: 'w', pages: [{ text: 'You wake.' }, { text: 'Again.' }] }])),
+    ).toEqual(['sequences.0.pages: a wake line is one page']);
+    expect(problems(base('wake', [{ id: 'w', pages: [{ text: 'You wake.' }] }]))).toEqual([]);
+    const line = findSequence(all, 'wake', 'lamp-carried')?.pages[0]?.text;
+    expect(line).toMatch(/lamp/);
+    expect(line).toMatch(/bandage/);
+    expect(line).toMatch(/hoofprints in the dust/);
+    expect(line).not.toMatch(/Horn/);
+  });
+});
+
 describe('narration lookups', () => {
   it('finds a sequence by kind and id, an epilogue slide by objective id and an ending card by ending', () => {
     expect(findSequence(all, 'barge', 'downriver-to-wendmouth')?.pages.length).toBeGreaterThan(0);
@@ -116,6 +130,7 @@ describe('opening, first night, barge and ending text', () => {
       'epilogue',
       'first-night',
       'title',
+      'wake',
     ]);
   });
 

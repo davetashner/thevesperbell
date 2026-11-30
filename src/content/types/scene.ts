@@ -904,6 +904,11 @@ export const sceneSpawnSchema = z.strictObject({
         .describe(
           'A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves.',
         ),
+      wake: contentId
+        .optional()
+        .describe(
+          'Spawn id of the marker the player stands at when they arrive at this rest point, as a wake after death does (mw-e42.5): a spot on the floor beside it, facing as the marker’s yaw says. Omit: the rest point’s own spawn.',
+        ),
     })
     .optional()
     .describe(
@@ -1529,6 +1534,18 @@ export const sceneSchema = z
           code: 'custom',
           path: ['spawns', index, 'suspendedFrom'],
           message: `spawn "${spawn.id}" hangs from "${spawn.suspendedFrom}", which is not a rope spawn of this scene`,
+        });
+      }
+      const wake = spawn.restPoint?.wake;
+      if (
+        wake !== undefined &&
+        (scene.prefabs ?? []).length === 0 &&
+        !scene.spawns.some((other) => other.id === wake)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['spawns', index, 'restPoint', 'wake'],
+          message: `rest point "${spawn.id}" wakes the player at "${wake}", which this scene does not have`,
         });
       }
       if (spawn.owner !== undefined && spawn.item === undefined && spawn.container === undefined) {

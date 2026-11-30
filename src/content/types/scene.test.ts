@@ -67,6 +67,17 @@ describe('scene mechanisms (mw-e03.18)', () => {
     ]);
   });
 
+  it('mw-e42.5: a rest point’s wake marker must be a spawn of the scene', () => {
+    const lamp = spawn('lamp', {
+      restPoint: { kind: 'lamp', wake: 'lamp-wake' },
+      interact: { affordances: [{ verb: 'rest' }] },
+    });
+    expect(problems({ ...room, spawns: [lamp] })).toEqual([
+      'spawns.0.restPoint.wake: rest point "lamp" wakes the player at "lamp-wake", which this scene does not have',
+    ]);
+    expect(problems({ ...room, spawns: [lamp, spawn('lamp-wake', {})] })).toEqual([]);
+  });
+
   it('mw-e27.13: a rest point must offer the rest verb', () => {
     const point = spawn('camp', { restPoint: { kind: 'campfire' } });
     expect(problems({ ...room, spawns: [point] })).toEqual([

@@ -106,6 +106,51 @@ describe('respawn rules (mw-e01.8)', () => {
     ).toEqual([]);
   });
 
+  it('mw-e42.5: the Deepworks and the rest room wake at the lit lamp, counted among Horn’s rescues, over their reload', () => {
+    const rules = loadContent(contentTypes, gameContentSources(), contentChecks).get(
+      'respawn-rules',
+      RESPAWN_RULES_ID,
+    ).rules;
+    for (const [region, fact] of [
+      ['deepworks', 'world.deepworks.lamp-lit'],
+      ['rest-room', 'world.rest-room.lamp-lit'],
+    ] as const) {
+      const own = rules
+        .filter((r) => r.region.id === region)
+        .sort((a, b) => b.priority - a.priority);
+      expect(own.map(({ id, mode, priority }) => ({ id, mode, priority }))).toEqual([
+        { id: `${region}-lamp`, mode: 'wake-at-lamp', priority: 1 },
+        { id: `${region}-reload`, mode: 'reload', priority: 0 },
+      ]);
+      expect(own[0]).toMatchObject({
+        conditions: { fact, eq: true },
+        rescuerFact: 'horn.rescues',
+        wakeText: 'lamp-carried',
+      });
+    }
+  });
+
+  it('mw-e42.5: a wake text must be a wake narration, a rescuer fact a declared int, and only wake rules have them', () => {
+    const lamp = rule({ id: 'slice-lamp', mode: 'wake-at-lamp' });
+    expect(
+      loadIssues(table([{ ...lamp, rescuerFact: 'horn.rescues', wakeText: 'lamp-carried' }])),
+    ).toEqual([]);
+    expect(loadIssues(table([{ ...lamp, wakeText: 'no-such-line' }]))).toEqual([
+      `${RULES_FILE}#/rules/0/wakeText: respawn rule "slice-lamp" shows wake text "no-such-line", which no wake narration has`,
+    ]);
+    expect(loadIssues(table([{ ...lamp, rescuerFact: 'horn.nope' }]))).toEqual([
+      `${RULES_FILE}#/rules/0/rescuerFact/fact: respawn-rules:respawn-rules names undeclared fact "horn.nope": declare it in src/content/data/fact/`,
+    ]);
+    expect(loadIssues(table([{ ...lamp, rescuerFact: 'slice.complete' }]))).toHaveLength(1);
+    const reload = respawnRulesSchema.safeParse(
+      table([rule({ rescuerFact: 'horn.rescues', wakeText: 'lamp-carried' })]),
+    );
+    expect(reload.error?.issues.map((i) => `${i.path.join('.')}: ${i.message}`)).toEqual([
+      'rules.0.rescuerFact: "slice-reload" reloads the last save: only a wake rule has a rescuerFact',
+      'rules.0.wakeText: "slice-reload" reloads the last save: only a wake rule has a wakeText',
+    ]);
+  });
+
   it('rejects duplicate rule ids, a negative beat and any id but "respawn-rules"', () => {
     const twice = respawnRulesSchema.safeParse(table([rule(), rule({ region: 'testbed' })]));
     expect(twice.error?.issues.map(({ message, path }) => ({ message, path }))).toEqual([

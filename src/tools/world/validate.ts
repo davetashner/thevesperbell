@@ -114,7 +114,11 @@ export function producedFacts(content: GameContent): Set<string> {
     }
   }
   for (const rules of content.all('respawn-rules')) {
-    for (const rule of rules.rules) for (const { fact } of rule.factsToSet) produced.add(fact);
+    for (const rule of rules.rules) {
+      for (const { fact } of rule.factsToSet) produced.add(fact);
+      // A wake rule counts its rescues (mw-e42.5).
+      if (rule.rescuerFact !== undefined) produced.add(rule.rescuerFact);
+    }
   }
   return produced;
 }

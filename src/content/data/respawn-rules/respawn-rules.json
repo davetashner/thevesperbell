@@ -1,7 +1,7 @@
 {
   "$schema": "../respawn-rules.schema.json",
   "id": "respawn-rules",
-  "notes": "Where the player comes back after dying (mw-e01.8). m1 ships one game rule: a death in the slice reloads the last save (docs/design/vertical-slice.md F1). The grey-box testbed gets the same rule so its death and reload tests run without a content warning. Contextual wake-ups (the Fold) are e01-contextual-respawn (mw-e01.12).",
+  "notes": "Where the player comes back after dying (mw-e01.8). m1 ships one game rule: a death in the slice reloads the last save (docs/design/vertical-slice.md F1). The grey-box testbed gets the same rule so its death and reload tests run without a content warning. Waking with the world kept: at the current rest lamp (wake-at-lamp, mw-e42.5: the Deepworks and the rest room), and in place for the Fold and the Sleeping Ox (wake-in-place, mw-e01.12; their rules come with their areas).",
   "deathBeatSeconds": 1.5,
   "rules": [
     {
@@ -53,11 +53,41 @@
       "mode": "reload"
     },
     {
+      "id": "deepworks-lamp",
+      "notes": "Death in the Deepworks with the winch-house lamp lit (mw-e42.5; docs/design/deepworks.md, ADR-0009 decision 1; the `deepworks-lamp` rule of docs/design/dungeon.md): the player wakes at their current lamp with the mine as they left it, carried there by Horn, which counts among his rescues. Waking before Kettleback when goblins brought them down (`deepworks-goblin-capture`, priority 2, with its own condition) is mw-e42.18 and wins over this.",
+      "region": "deepworks",
+      "priority": 1,
+      "conditions": { "fact": "world.deepworks.lamp-lit", "eq": true },
+      "destination": { "scene": "deepworks", "spawn": "player-start" },
+      "mode": "wake-at-lamp",
+      "rescuerFact": "horn.rescues",
+      "wakeText": "lamp-carried"
+    },
+    {
       "id": "deepworks-reload",
-      "notes": "Death in the Deepworks (mw-e26.2): the region is the whole scene; the death screen offers Load last save, and with no save the mine restarts at the head of the mine road. The plan (docs/design/dungeon.md, Fold respawn logic; ADR-0009) wakes the player at the lit winch-house lamp, carried by Horn (`deepworks-lamp`, world.deepworks.lamp-lit), or before Kettleback when goblins brought them down (`deepworks-goblin-capture`); mw-e42.5 replaces this rule with the lamp wake, which keeps this reload as its fallback.",
+      "notes": "Death in the Deepworks with no lamp lit (mw-e26.2): there is nowhere to be carried to, so the death screen offers Load last save, and with no save the mine restarts at the head of the mine road. The fallback under `deepworks-lamp`.",
       "region": "deepworks",
       "priority": 0,
       "destination": { "scene": "deepworks", "spawn": "player-start" },
+      "mode": "reload"
+    },
+    {
+      "id": "rest-room-lamp",
+      "notes": "Development scene: the proof of waking at a lamp (mw-e42.5). With the rest room's lamp lit, a death there wakes the player beside it, as `deepworks-lamp` does in the mine.",
+      "region": "rest-room",
+      "priority": 1,
+      "conditions": { "fact": "world.rest-room.lamp-lit", "eq": true },
+      "destination": { "scene": "rest-room", "spawn": "player-start" },
+      "mode": "wake-at-lamp",
+      "rescuerFact": "horn.rescues",
+      "wakeText": "lamp-carried"
+    },
+    {
+      "id": "rest-room-reload",
+      "notes": "Development scene: a death in the rest room before its lamp is lit reloads the last save.",
+      "region": "rest-room",
+      "priority": 0,
+      "destination": { "scene": "rest-room", "spawn": "player-start" },
       "mode": "reload"
     },
     {

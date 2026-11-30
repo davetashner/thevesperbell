@@ -48,5 +48,6 @@ export * from './slice-complete';
 export * from './sound-captions';
 export * from './testing/overflow';
 export * from './tokens';
+export * from './wake-line';
 export * from './water-hud';
 export * from './screen-feedback';

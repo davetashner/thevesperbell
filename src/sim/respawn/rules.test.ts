@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { World } from '../core/world';
-import { FALLBACK_RESPAWN, RespawnRules, type RespawnRule } from './rules';
+import {
+  FALLBACK_RESPAWN,
+  isWakeMode,
+  RESPAWN_MODES,
+  RespawnRules,
+  type RespawnRule,
+} from './rules';
 
 const rule = (over: Partial<RespawnRule> & Pick<RespawnRule, 'id'>): RespawnRule => ({
   region: 'slice',
@@ -43,6 +49,10 @@ describe('respawn rules (mw-e01.8)', () => {
     expect(new RespawnRules([b, a]).resolve({ region: 'slice', facts: facts() }).rule).toBe(
       'slice-a',
     );
+  });
+
+  it('mw-e42.5: every mode but reload wakes the player with the world kept', () => {
+    expect(RESPAWN_MODES.filter(isWakeMode)).toEqual(['wake-in-place', 'wake-at-lamp']);
   });
 
   it('AC-4: with no rule for the region it falls back to reload-last-save and warns', () => {

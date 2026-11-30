@@ -48,12 +48,22 @@ export const CONDITION_USAGES: Readonly<
         : [{ pointer: `/entries/${String(i)}/conditions/when`, condition: conditions.when }],
     ),
   puzzle: (entry: Puzzle) => [{ pointer: '/goal', condition: entry.goal }],
-  // A rule's conditions, and each fact it writes as `{ fact, eq: value }` (declared, value fits).
+  // A rule's conditions, each fact it writes as `{ fact, eq: value }` (declared, value fits) and its
+  // rescuer fact as `{ fact, gte: 0 }` (declared, an int).
   'respawn-rules': (entry: RespawnRules) =>
-    entry.rules.flatMap(({ conditions, factsToSet }, i) => [
+    entry.rules.flatMap(({ conditions, factsToSet, rescuerFact }, i) => [
       ...(conditions === undefined
         ? []
         : [{ pointer: `/rules/${String(i)}/conditions`, condition: conditions }]),
+      // A rescuer fact is counted up: declared, and a whole number.
+      ...(rescuerFact === undefined
+        ? []
+        : [
+            {
+              pointer: `/rules/${String(i)}/rescuerFact`,
+              condition: { fact: rescuerFact, gte: 0 },
+            },
+          ]),
       ...factsToSet.map(({ fact, value }, f) => ({
         pointer: `/rules/${String(i)}/factsToSet/${String(f)}`,
         condition: { fact, eq: value },

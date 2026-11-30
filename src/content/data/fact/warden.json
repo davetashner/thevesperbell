@@ -50,7 +50,7 @@
       "key": "horn.rescues",
       "type": "int",
       "default": 0,
-      "description": "Times Horn dragged the defeated player to the Fold (story bible §4.5). Horn remarks on the count.",
+      "description": "Times Horn carried the defeated player to safety (story bible §4.5): to the Fold, or to the lit rest lamp in the Deepworks (mw-e42.5, the respawn rules' rescuerFact). Horn remarks on the count.",
       "owner": "quest"
     }
   ]

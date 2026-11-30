@@ -1,0 +1,18 @@
+{
+  "$schema": "../narration.schema.json",
+  "id": "narration-wake",
+  "kind": "wake",
+  "notes": "Lines shown when the player wakes after a death instead of loading a save (bible 4.5: a death is a place, not a reload). A respawn rule names one as its wakeText (src/content/data/respawn-rules/respawn-rules.json); it is shown on the death screen, above Wake, and on the HUD for a few seconds after waking. One short page each. They never say who carried you: before the reveal it is eerie, after it is the point.",
+  "sequences": [
+    {
+      "id": "lamp-carried",
+      "title": "By the lamp",
+      "notes": "Waking at a lit rest lamp (mw-e42.5, ADR-0009 decision 1): Horn crosses the mine every night and carries the fallen to the light. Counted in horn.rescues.",
+      "pages": [
+        {
+          "text": "You wake beside the lamp. Someone has bandaged you, and the knot is not one you tie. There are hoofprints in the dust."
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,20 @@ export interface TransitCarry {
   };
 }
 
+/**
+ * A wake after death riding a transition (mw-e42.5): the player did not walk here, a respawn rule
+ * brought them. The arriving page finishes the wake (src/game/respawn/wake.ts).
+ */
+export interface TransitWake {
+  /** The respawn rule that woke the player (null: none known) and its mode. */
+  readonly rule: string | null;
+  readonly mode: 'wake-in-place' | 'wake-at-lamp';
+  /** The rule's rescuer fact, counted up on arrival. */
+  readonly rescuerFact?: string | undefined;
+  /** The rule's wake text key (a `wake` narration sequence). */
+  readonly text?: string | undefined;
+}
+
 /** A transition in flight. */
 export interface Transit {
   /** The scene left, the scene entered and the spawn of it the player arrives at. */
@@ -36,6 +50,8 @@ export interface Transit {
   /** Wall-clock milliseconds when the player crossed the volume, to time the transition. */
   readonly startedAt: number;
   readonly carry: TransitCarry;
+  /** Set when the transition is a wake after death; absent for a crossing. */
+  readonly wake?: TransitWake | undefined;
 }
 
 /** The part of `Storage` the hand-off uses. */
@@ -59,6 +75,14 @@ const transitSchema = z.strictObject({
       components: z.record(z.string(), z.unknown()),
     }),
   }),
+  wake: z
+    .strictObject({
+      rule: nonEmpty.nullable(),
+      mode: z.enum(['wake-in-place', 'wake-at-lamp']),
+      rescuerFact: nonEmpty.optional(),
+      text: nonEmpty.optional(),
+    })
+    .optional(),
 }) satisfies z.ZodType<Transit>;
 
 /** Records a transition for the next boot. */
