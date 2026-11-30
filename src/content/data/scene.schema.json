@@ -1502,6 +1502,89 @@
             ],
             "additionalProperties": false
           },
+          "lift": {
+            "description": "Makes the spawned entity a lift: its platform, stops and speed (mw-e42.6).",
+            "type": "object",
+            "properties": {
+              "piece": {
+                "description": "Kit piece it carries (boxes only): its solid parts are the platform.",
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "x-contentRef": "kit"
+              },
+              "speed": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 2.5,
+                "description": "Travel speed, metres a second."
+              },
+              "departAfter": {
+                "default": 0,
+                "description": "Seconds it waits at a stop between being sent and setting off.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "stops": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                      "description": "Name of the stop, unique in the lift (not up, down or next)."
+                    },
+                    "height": {
+                      "type": "number",
+                      "description": "Height of the piece's origin above the spawn point at this stop, metres."
+                    },
+                    "openWhen": {
+                      "description": "Bool world fact that opens the stop: until it is true the lift neither stops here nor answers a call from here.",
+                      "type": "string",
+                      "pattern": "^(?:entity:[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*\\.)?[a-z0-9]+(?:-[a-z0-9]+)*(?:\\.[a-z0-9]+(?:-[a-z0-9]+)*)*$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "Where it stops, lowest first."
+              },
+              "start": {
+                "description": "Stop it starts at; the first by default.",
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "control": {
+                "description": "Where its own control is (Interact sends it to the next open stop), metres from the piece's origin before yaw; absent: it is only called.",
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "piece",
+              "speed",
+              "stops"
+            ],
+            "additionalProperties": false
+          },
           "plate": {
             "description": "Makes the spawned entity a pressure plate that weighs what rests on it (mw-e03.19).",
             "type": "object",

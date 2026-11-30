@@ -1,0 +1,57 @@
+{
+  "$schema": "../kit.schema.json",
+  "id": "cage",
+  "name": "Lift cage (2\u00d72 m floor, open frame 2.4 m high, winch post on \u2212x)",
+  "purpose": "interactive",
+  "parts": [
+    {
+      "size": [2, 0.2, 2],
+      "offset": [0, -0.1, 0]
+    },
+    {
+      "size": [0.1, 2.4, 0.1],
+      "offset": [-0.95, 1.2, -0.95],
+      "collider": false
+    },
+    {
+      "size": [0.1, 2.4, 0.1],
+      "offset": [0.95, 1.2, -0.95],
+      "collider": false
+    },
+    {
+      "size": [0.1, 2.4, 0.1],
+      "offset": [-0.95, 1.2, 0.95],
+      "collider": false
+    },
+    {
+      "size": [0.1, 2.4, 0.1],
+      "offset": [0.95, 1.2, 0.95],
+      "collider": false
+    },
+    {
+      "size": [2, 0.1, 0.1],
+      "offset": [0, 2.35, -0.95],
+      "collider": false
+    },
+    {
+      "size": [2, 0.1, 0.1],
+      "offset": [0, 2.35, 0.95],
+      "collider": false
+    },
+    {
+      "size": [0.1, 0.1, 1.8],
+      "offset": [-0.95, 2.35, 0],
+      "collider": false
+    },
+    {
+      "size": [0.1, 0.1, 1.8],
+      "offset": [0.95, 2.35, 0],
+      "collider": false
+    },
+    {
+      "size": [0.15, 1.1, 0.3],
+      "offset": [-0.85, 0.55, 0],
+      "collider": false
+    }
+  ]
+}

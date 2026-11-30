@@ -26,7 +26,8 @@ export const FACT_USAGES: Readonly<Record<string, (entry: never) => readonly Fac
         ? [{ pointer: `/nodes/${String(i)}/key`, key: node.key }]
         : [],
     ),
-  // A rest lamp's lit fact (mw-e42.4) and the fact a barred door sets when its bar goes (mw-e42.3).
+  // Facts a scene names (mw-e42.3, mw-e42.4, mw-e42.6): a rest lamp's lit fact, the fact a barred door
+  // sets when its bar goes, and the fact that opens a lift stop.
   scene: (scene: Pick<SceneDef, 'spawns'>) =>
     scene.spawns.flatMap((spawn, i) => [
       ...(spawn.restPoint?.fact === undefined
@@ -35,6 +36,16 @@ export const FACT_USAGES: Readonly<Record<string, (entry: never) => readonly Fac
       ...(spawn.door?.bar?.fact === undefined
         ? []
         : [{ pointer: `/spawns/${String(i)}/door/bar/fact`, key: spawn.door.bar.fact }]),
+      ...(spawn.lift?.stops ?? []).flatMap((stop, at) =>
+        stop.openWhen === undefined
+          ? []
+          : [
+              {
+                pointer: `/spawns/${String(i)}/lift/stops/${String(at)}/openWhen`,
+                key: stop.openWhen,
+              },
+            ],
+      ),
     ]),
 };
 

@@ -57,6 +57,10 @@
       "piece": "platform",
       "at": [10, 0, 4],
       "purpose": "interactive"
+    },
+    {
+      "piece": "cage",
+      "at": [6, 0.25, 4]
     }
   ],
   "spawns": [

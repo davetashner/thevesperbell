@@ -137,6 +137,36 @@ export interface SceneSwitchSpec {
   readonly initial?: number | undefined;
 }
 
+/** A lift spawn as written in data (mw-e42.6): the kit piece it carries, its stops and its speed. */
+export interface SceneLiftSpec {
+  readonly piece: { readonly id: string };
+  readonly speed: number;
+  readonly departAfter?: number | undefined;
+  readonly stops: readonly {
+    readonly id: string;
+    readonly height: number;
+    readonly openWhen?: string | undefined;
+  }[];
+  readonly start?: string | undefined;
+  /** Where its control is on the piece, metres from the piece's origin (before yaw). */
+  readonly control?: Triple | undefined;
+}
+
+/** A lift as laid out: its platform's boxes in metres about the spawn, turned with it. */
+export interface SceneLift {
+  readonly piece: string;
+  readonly parts: readonly { readonly min: Vec3; readonly max: Vec3; readonly solid: boolean }[];
+  readonly speed: number;
+  readonly delay: number;
+  readonly stops: readonly {
+    readonly id: string;
+    readonly height: number;
+    readonly fact?: string;
+  }[];
+  readonly start?: string;
+  readonly control?: Vec3;
+}
+
 /** A pressure plate spawn (mw-e03.19): the window, timing and footprint it is made with. */
 export interface ScenePlateSpec {
   readonly minWeight: number;
@@ -519,6 +549,8 @@ export interface SceneSpawnSpec {
   readonly door?: SceneDoorSpec | undefined;
   /** Makes the spawned entity a switch (mw-e03.18). */
   readonly switch?: SceneSwitchSpec | undefined;
+  /** Makes the spawned entity a lift (mw-e42.6). */
+  readonly lift?: SceneLiftSpec | undefined;
   /** Makes the spawned entity a pressure plate (mw-e03.19). */
   readonly plate?: ScenePlateSpec | undefined;
   /** Gives a movable prop push rules (mw-e15.4). */
@@ -725,6 +757,8 @@ export interface SceneSpawnPlacement {
   readonly door?: SceneDoor;
   /** Its switch data, when it is a switch (mw-e03.18). */
   readonly switch?: SceneSwitchSpec;
+  /** Its lift data, when it is a lift (mw-e42.6). */
+  readonly lift?: SceneLift;
   /** Its pressure plate data, when it is a plate (mw-e03.19). */
   readonly plate?: ScenePlateSpec;
   /** Its push rules, when it has any (mw-e15.4). */
@@ -978,6 +1012,43 @@ function doorOf(spec: SceneDoorSpec): SceneDoor {
         ...(spec.bar.fact !== undefined && { fact: spec.bar.fact }),
       }),
     }),
+  });
+}
+
+/**
+ * A lift's platform from its kit piece: every part a box about the spawn, turned by the spawn's yaw.
+ * @throws SceneLayoutError for an unknown piece, or one with a wedge (a platform is boxes).
+ */
+function liftOf(spec: SceneLiftSpec, yaw: SceneYaw, kit: KitLookup, where: string): SceneLift {
+  const piece = kit(spec.piece.id);
+  if (piece === undefined) {
+    throw new SceneLayoutError(`${where} uses unknown kit piece "${spec.piece.id}"`);
+  }
+  const parts = piece.parts.map((part) => {
+    if (part.shape !== 'box') {
+      throw new SceneLayoutError(`${where} carries kit piece "${piece.id}", which has a wedge`);
+    }
+    const centre = rotateYaw(vec(...part.offset), yaw);
+    const turned = rotateYaw(vec(...part.size), yaw);
+    const half = vec(Math.abs(turned.x) / 2, turned.y / 2, Math.abs(turned.z) / 2);
+    return Object.freeze({
+      min: vec(centre.x - half.x, centre.y - half.y, centre.z - half.z),
+      max: vec(centre.x + half.x, centre.y + half.y, centre.z + half.z),
+      solid: part.collider,
+    });
+  });
+  return Object.freeze({
+    piece: piece.id,
+    parts: Object.freeze(parts),
+    speed: spec.speed,
+    delay: spec.departAfter ?? 0,
+    stops: Object.freeze(
+      spec.stops.map(({ id, height, openWhen }) =>
+        Object.freeze({ id, height, ...(openWhen !== undefined && { fact: openWhen }) }),
+      ),
+    ),
+    ...(spec.start !== undefined && { start: spec.start }),
+    ...(spec.control !== undefined && { control: rotateYaw(vec(...spec.control), yaw) }),
   });
 }
 
@@ -1263,6 +1334,9 @@ export function layoutScene(scene: SceneSpec, kit: KitLookup): SceneLayout {
         ...(spawn.breakable !== undefined && { breakable: breakableOf(spawn.breakable) }),
         ...(spawn.door !== undefined && { door: doorOf(spawn.door) }),
         ...(spawn.switch !== undefined && { switch: switchOf(spawn.switch) }),
+        ...(spawn.lift !== undefined && {
+          lift: liftOf(spawn.lift, spawn.yaw, kit, `scene "${scene.id}" lift "${spawn.id}"`),
+        }),
         ...(spawn.plate !== undefined && { plate: plateOf(spawn.plate) }),
         ...(spawn.push !== undefined && { push: pushOf(spawn.push) }),
         ...(spawn.liquid !== undefined && { liquid: liquidOf(spawn.liquid) }),

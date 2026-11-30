@@ -18,6 +18,9 @@
 //   still barred (mw-e42.3: a lifted bar stays lifted); a lock's state (on a
 //   door or a chest, whose prompt follows it); a switch's position. A door's collider and light occluder follow on the first tick (the
 //   mechanisms system syncs them); a switch's bound lever nodes follow at once.
+// - `lift`: a lift's height, the stop it is heading for, the stop it turns back to, its heading and
+//   its departure wait (mw-e42.6), so one saved between stops carries on from there. Its colliders
+//   follow on the first tick.
 // - `container`: an entity's whole pack (`inventory.pack`): a looted chest stays empty, and what was
 //   put in one stays inside (mw-e18.3; that its loot table was rolled is a world fact, saved apart).
 // - `stash`: the bodies stashed in a container (mw-e03.23), by kind and weight.
@@ -36,6 +39,7 @@ import { refreshContainerAffordances } from '../loot/containers';
 import { StashComponent } from '../loot/stash';
 import { hypot } from '../math';
 import { DoorComponent, LockComponent, SwitchComponent, type Door } from '../mechanisms/components';
+import { LiftComponent } from '../mechanisms/lift';
 import { refreshAffordances, syncSwitchNodes } from '../mechanisms/system';
 import {
   bodyMaterialOf,
@@ -332,6 +336,28 @@ export const switchPersistence = componentPersistence('switch', SwitchComponent,
   },
 });
 
+/** A lift's persisted state: where it is, where it is going and where it turns back to. */
+export interface LiftDelta {
+  readonly height: number;
+  readonly target: number;
+  readonly last: number;
+  readonly heading: 1 | -1;
+  readonly wait: number;
+}
+
+export const liftPersistence = componentPersistence('lift', LiftComponent, {
+  pick: ({ height, target, last, heading, wait }): LiftDelta => ({
+    height,
+    target,
+    last,
+    heading,
+    wait,
+  }),
+  restore: (world, entity, lift, delta) => {
+    world.set(entity, LiftComponent, { ...lift, ...delta, blockedBy: null });
+  },
+});
+
 export const containerPersistence = componentPersistence('container', InventoryComponent, {
   pick: (pack) => structuredClone(pack),
   restore: (world, entity, _pack, delta) => {
@@ -372,6 +398,7 @@ export const DEFAULT_PERSISTENCE: readonly PersistenceDeclaration[] = Object.fre
   doorPersistence,
   lockPersistence,
   switchPersistence,
+  liftPersistence,
   containerPersistence,
   stashPersistence,
   actorLifePersistence,

@@ -78,6 +78,58 @@ describe('scene mechanisms (mw-e03.18)', () => {
     expect(problems({ ...room, spawns: [lamp, spawn('lamp-wake', {})] })).toEqual([]);
   });
 
+  it("mw-e42.6: fills a lift's defaults and rejects one that could not work", () => {
+    const stops = [
+      { id: 'pit', height: 0 },
+      { id: 'gallery', height: 3, openWhen: 'shaft.gallery-open' },
+    ];
+    const lift = { piece: 'cage', speed: 2, stops };
+    const scene = sceneSchema.parse({ ...room, spawns: [spawn('cage', { lift })] });
+    expect(scene.spawns[0]?.lift).toEqual({
+      piece: new ContentRef('kit', 'cage'),
+      speed: 2,
+      departAfter: 0,
+      stops,
+    });
+    expect(
+      problems({
+        ...room,
+        spawns: [
+          spawn('cage', {
+            lift: {
+              ...lift,
+              start: 'attic',
+              stops: [
+                { id: 'pit', height: 1 },
+                { id: 'up', height: 1 },
+                { id: 'pit', height: 2 },
+                { id: 'lamp', height: 3, openWhen: 'Not A Key' },
+              ],
+            },
+            door: { profile: 'wooden-door' },
+            switch: { kind: 'lever' },
+            interact: { affordances: [{ verb: 'use' }] },
+          }),
+          spawn('fast', { lift: { ...lift, speed: 3 } }),
+          spawn('short', { lift: { ...lift, stops: [stops[0]] } }),
+        ],
+      }),
+    ).toEqual([
+      'spawns.0.lift.stops.3.openWhen: must be a fact key',
+      'spawns.1.lift.speed: Too big: expected number to be <=2.5',
+      'spawns.2.lift.stops: Too small: expected array to have >=2 items',
+      'spawns.0.switch: spawn "cage" cannot be both a door and a switch',
+      'spawns.0.interact: spawn "cage" is a door: its affordances follow its state, so it declares none',
+      'spawns.0.door: spawn "cage" is a lift: it cannot also have `door`',
+      'spawns.0.switch: spawn "cage" is a lift: it cannot also have `switch`',
+      'spawns.0.interact: spawn "cage" is a lift: it cannot also have `interact`',
+      'spawns.0.lift: spawn "cage" stop "up" must be higher than "pit"',
+      'spawns.0.lift: spawn "cage" stop id "up" is reserved',
+      'spawns.0.lift: spawn "cage" stop "pit" is listed twice',
+      'spawns.0.lift: spawn "cage" starts at "attic", which is not one of its stops',
+    ]);
+  });
+
   it('mw-e27.13: a rest point must offer the rest verb', () => {
     const point = spawn('camp', { restPoint: { kind: 'campfire' } });
     expect(problems({ ...room, spawns: [point] })).toEqual([

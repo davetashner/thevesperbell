@@ -1,0 +1,36 @@
+{
+  "$schema": "../signal-graph.schema.json",
+  "id": "lift-room",
+  "name": "Grey-box lift room",
+  "notes": "The wiring of the grey-box lift room (scene lift-room, mw-e42.6). Each landing's call button calls the cage to that landing from wherever it is; the send button on the bottom landing sends a resting cage up to the next open stop; the latch lever on the middle landing opens that landing as a stop (fact lift-room.mid-landing-open). Binding names are the scene's spawn ids.",
+  "nodes": [
+    { "id": "call-top", "kind": "button", "entity": "call-top" },
+    { "id": "to-top", "kind": "receiver", "receiver": "mechanism", "entity": "cage", "key": "top" },
+    { "id": "call-mid", "kind": "button", "entity": "call-mid" },
+    { "id": "to-mid", "kind": "receiver", "receiver": "mechanism", "entity": "cage", "key": "mid" },
+    { "id": "call-bottom", "kind": "button", "entity": "call-bottom" },
+    {
+      "id": "to-bottom",
+      "kind": "receiver",
+      "receiver": "mechanism",
+      "entity": "cage",
+      "key": "bottom"
+    },
+    { "id": "send-up", "kind": "button", "entity": "send-up" },
+    { "id": "up", "kind": "receiver", "receiver": "mechanism", "entity": "cage", "key": "up" },
+    { "id": "mid-latch", "kind": "lever", "entity": "mid-latch" },
+    {
+      "id": "mid-open",
+      "kind": "receiver",
+      "receiver": "fact",
+      "key": "lift-room.mid-landing-open"
+    }
+  ],
+  "wires": [
+    { "from": "call-top", "to": "to-top" },
+    { "from": "call-mid", "to": "to-mid" },
+    { "from": "call-bottom", "to": "to-bottom" },
+    { "from": "send-up", "to": "up" },
+    { "from": "mid-latch", "to": "mid-open" }
+  ]
+}

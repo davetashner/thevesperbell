@@ -139,6 +139,7 @@ import type { StaticOccluders } from '../light/occluders';
 import { ChargeReceiverComponent, resetChargeReceiver } from './charge-receivers';
 import { lightReceiversSystem, resetLightReceiver } from './receivers';
 import { interlocksSystem } from './interlocks';
+import { liftFeeds, liftsSystem } from './lift';
 
 /** How much faster than by hand a kicked door swings open (mw-e04.18). */
 export const SLAM_SPEED = 4;
@@ -1018,6 +1019,7 @@ export function installMechanisms<TInput>(
   world.addSystem(supportsSystem());
   world.addSystem(ropesSystem());
   world.addSystem(interlocksSystem());
+  world.addSystem(liftsSystem(options.colliders));
   // A door that goes (broken, burnt away, unloaded) takes its collider, occluder and seal with it.
   world.onRemove(DoorComponent, (_entity, door) => {
     removeFrom(rules.colliders, door.collider);
@@ -1039,6 +1041,7 @@ export function installMechanisms<TInput>(
     supportFeeds(world),
     unstableFeeds(world),
     vesselFeeds(world),
+    liftFeeds(world),
     addAffordanceGate(world, keyGate(rules)),
     addAffordanceGate(world, barGate),
     addAffordanceLabel(world, barLabel),
