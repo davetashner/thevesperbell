@@ -32,3 +32,8 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `invertY` | boolean | required | Looking up (mouse or stick) looks down. |
 | `collisionRadius` | number > 0 ≤ 1 | required | Radius of the sphere swept from the player to the camera, m. The camera stops this far in front of anything in the way, so the near plane never enters geometry. |
 | `recoveryTime` | number > 0 ≤ 2 | required | Seconds to ease back out to the zoom distance once nothing is in the way. Pulling in is instant. |
+| `tight` | object | required | Tight spaces (mw-e02.40): when a wall behind holds the boom short, the camera rises and slides further over the shoulder (as far as collision allows) so the player does not fill the view. Open space is untouched. |
+| `tight.start` | number > 0 ≤ 20 | required | Boom length, m, below which a wall behind the player starts to lift the camera and slide it over the shoulder. |
+| `tight.full` | number > 0 ≤ 20 | required | Boom length, m, at or below which the lift and slide are at their fullest; < start. |
+| `tight.raise` | number 0–2 | required | How far the camera rises above the shoulder pivot at its fullest, m. |
+| `tight.shoulder` | number 0–2 | required | How much further over the shoulder the camera slides at its fullest, m. |

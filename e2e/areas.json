@@ -1419,7 +1419,8 @@
         "barred-door.spec.ts",
         "mage-hand-input.spec.ts",
         "mechanisms.spec.ts",
-        "scenes-load-a.spec.ts"
+        "scenes-load-a.spec.ts",
+        "tight-camera.spec.ts"
       ]
     },
     "scene:moorings-watch": {

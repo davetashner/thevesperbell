@@ -23,6 +23,7 @@ const valid = {
   invertY: false,
   collisionRadius: 0.26,
   recoveryTime: 0.3,
+  tight: { start: 1.5, full: 0.6, raise: 0.45, shoulder: 0.3 },
 } satisfies CameraDefInput;
 
 const problems = (value: unknown) =>
@@ -71,6 +72,10 @@ describe('camera schema (mw-e02.4)', () => {
     ]);
     expect(problems({ ...valid, pitch: { min: -70, max: 60, initial: -71 } })).toEqual([
       'pitch.initial: pitch.initial must be between pitch.min and pitch.max',
+    ]);
+    // mw-e02.40: the tight-space lift is full at a shorter boom than it starts at.
+    expect(problems({ ...valid, tight: { ...valid.tight, full: 1.5 } })).toEqual([
+      'tight.full: tight.full must be lower than tight.start',
     ]);
   });
 });

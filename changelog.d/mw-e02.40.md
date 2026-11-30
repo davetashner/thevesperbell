@@ -1,0 +1,1 @@
+- In tight spaces, with a wall close behind you, the camera rises and moves further over your shoulder instead of sitting in it, so the door, lever or winch in front of you stays in view. [mw-e02.40]

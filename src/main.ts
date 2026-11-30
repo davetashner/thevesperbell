@@ -357,6 +357,7 @@ import {
   createPlayerBody,
   loadKnight,
   OcclusionFade,
+  playerScreen,
   projectToNdc,
   readPlayerBlade,
   type KnightAssets,
@@ -2066,6 +2067,13 @@ function startRenderer(
         const body = createPlayerBody(graph.rig, knight);
         root.dataset['playerModel'] = body.model;
         playerFade = new OcclusionFade(body.root);
+        // The tight-camera e2e's probe (mw-e02.40), ?debug=1 pages only: how much of the view the
+        // knight covers, and whether it hides a point.
+        if (publishLiveCamera) {
+          (window as unknown as { mwPlayerScreen: unknown }).mwPlayerScreen = (
+            point?: Parameters<typeof playerScreen>[4],
+          ) => playerScreen(view.renderer, view.scene, camera, body.root, point);
+        }
         let publishedPlayerProbe = '';
         let publishedSword = '';
         player = setupTestbedPlayer({

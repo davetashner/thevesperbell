@@ -11,6 +11,15 @@
 //      skipped, so no drawn frame clips (AC-2).
 //   3. Once the way is clear again, each length eases back out over recoveryTime with an ease-out
 //      that never overshoots (AC-3).
+//   4. Tight spaces (mw-e02.40): when a wall behind holds the boom short of tight.start, a boom that
+//      short would put the camera in the knight's shoulder, the pauldron filling the view and hiding
+//      what the player faces. So the focus lifts (up to tight.raise) and slides further over the
+//      shoulder (up to tight.shoulder), in proportion to how short the boom is and each swept like
+//      the rest, and the boom hangs from there, no longer than the wall let it be from the shoulder
+//      (so it cannot swing out over a low wall's top): the camera looks past the shoulder at what is
+//      ahead.
+//      The view direction never changes (aim and the reticle stay true). Tightness rises at once and
+//      eases off over recoveryTime; in open space it is exactly 0 and none of this runs.
 // The sphere is at least as large as the near-plane probe's reach from the camera centre, so a
 // camera clear of geometry has its whole near plane clear (checked independently by
 // `nearPlaneClear`); a very wide window grows it past the content's collision radius.
@@ -63,6 +72,8 @@ export interface OrbitPose {
   readonly ideal: number;
   /** The radius of the sphere swept this frame. */
   readonly radius: number;
+  /** How tight the space behind the player is, 0 (open: no lift or slide) to 1 (mw-e02.40). */
+  readonly tight: number;
 }
 
 /** The look settings the sim's PlayerLook uses, from camera content (degrees → radians). */
@@ -106,6 +117,13 @@ export function nearPlaneReach(lens: CameraLens): number {
   return lens.near + nearHalfDiagonal(lens);
 }
 
+const UP: Vec3 = { x: 0, y: 1, z: 0 };
+/**
+ * A surface whose normal's vertical part is below this is a wall (steeper than 45°). Only a wall
+ * behind makes a space tight: a boom cut short by the floor (looking up) or a ceiling is left as is.
+ */
+const WALL_NORMAL_Y = Math.SQRT1_2;
+
 const along = (from: Vec3, direction: Vec3, distance: number): Vec3 => ({
   x: from.x + direction.x * distance,
   y: from.y + direction.y * distance,
@@ -124,9 +142,24 @@ function clearance(
   max: number,
   radius: number,
 ): number {
-  if (max <= 0) return 0;
+  return sweep(collision, from, direction, max, radius).reach;
+}
+
+/** As `clearance`, and whether what stopped the sphere was a wall (not a floor or ceiling). */
+function sweep(
+  collision: CollisionWorld,
+  from: Vec3,
+  direction: Vec3,
+  max: number,
+  radius: number,
+): { reach: number; wall: boolean } {
+  if (max <= 0) return { reach: 0, wall: false };
   const hit = collision.sweepCapsule(sphere(radius), sphereFeet(from, radius), direction, max);
-  return hit === undefined ? max : Math.max(0, hit.distance - CAMERA_SKIN);
+  if (hit === undefined) return { reach: max, wall: false };
+  return {
+    reach: Math.max(0, hit.distance - CAMERA_SKIN),
+    wall: Math.abs(hit.normal.y) < WALL_NORMAL_Y,
+  };
 }
 
 /**
@@ -192,6 +225,8 @@ export class OrbitCamera {
   #pullBack = 0;
   readonly #boom: RecoveringLength;
   readonly #shoulder: RecoveringLength;
+  /** 1 − tightness: snaps down when a wall closes in behind, eases back up to 1. */
+  readonly #open: RecoveringLength;
 
   constructor(
     private readonly tuning: Frozen<CameraTuning>,
@@ -200,6 +235,7 @@ export class OrbitCamera {
     this.#zoom = tuning.distance.initial;
     this.#boom = new RecoveringLength(tuning.recoveryTime);
     this.#shoulder = new RecoveringLength(tuning.recoveryTime);
+    this.#open = new RecoveringLength(tuning.recoveryTime);
   }
 
   /** The zoom distance the boom returns to, metres. */
@@ -229,6 +265,7 @@ export class OrbitCamera {
   cut(): void {
     this.#boom.reset();
     this.#shoulder.reset();
+    this.#open.reset();
   }
 
   /** Places the camera for `subject`, `dt` seconds after the previous frame. */
@@ -252,8 +289,43 @@ export class OrbitCamera {
     const forward = lookForward(subject.yaw, subject.pitch);
     const back = { x: -forward.x, y: -forward.y, z: -forward.z };
     const ideal = this.#zoom + this.#pullBack;
-    const boom = this.#boom.update(clearance(collision, focus, back, ideal, radius), ideal, dt);
-    return { position: along(focus, back, boom), forward, focus, boom, ideal, radius };
+    const { reach: allowed, wall } = sweep(collision, focus, back, ideal, radius);
+    const tight = this.#tightness(wall ? allowed : ideal, dt);
+    if (tight === 0) {
+      const boom = this.#boom.update(allowed, ideal, dt);
+      return { position: along(focus, back, boom), forward, focus, boom, ideal, radius, tight };
+    }
+    // A wall holds the boom short: lift the focus, then slide it further over the shoulder, each as
+    // far as collision allows, and hang the boom from there (see the file header). The boom never
+    // reaches further back than the wall allowed from the shoulder: a lifted boom could otherwise
+    // clear a low wall's top and swing out over it, and the wall would hide the player.
+    const rise = clearance(collision, focus, UP, tight * tuning.tight.raise, radius);
+    const raised = along(focus, UP, rise);
+    const slide = clearance(collision, raised, outward, tight * tuning.tight.shoulder, radius);
+    const shifted = along(raised, outward, slide);
+    const length = Math.min(allowed, clearance(collision, shifted, back, ideal, radius));
+    const boom = this.#boom.update(length, ideal, dt);
+    return {
+      position: along(shifted, back, boom),
+      forward,
+      focus: shifted,
+      boom,
+      ideal,
+      radius,
+      tight,
+    };
+  }
+
+  /**
+   * How tight the space behind is this frame, 0 (open) to 1: 0 while the boom `allowed` from the
+   * shoulder reaches tight.start, 1 at tight.full or shorter. It rises at once (like the boom pulling
+   * in) and eases back to 0 over recoveryTime, ending at exactly 0.
+   */
+  #tightness(allowed: number, dt: number): number {
+    const { start, full } = this.tuning.tight;
+    const target = Math.min(1, Math.max(0, (start - allowed) / (start - full)));
+    // RecoveringLength eases "openness" (1 − tightness) out to 1 the way the boom eases out.
+    return 1 - this.#open.update(1 - target, 1, dt);
   }
 }
 
