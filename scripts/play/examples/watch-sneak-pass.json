@@ -1,0 +1,71 @@
+{
+  "description": "Briar Glen lane, the Bridge Watch post (mw-e09.25): the knight starts at the town end of the bridge, between the two day guards, turns to face them and crouches in their sight. A guard looks twice: he turns Suspicious, with the stealth stinger, its caption and a dry word, then calms down again. Nobody is hunted.",
+  "scene": "briar-glen-lane",
+  "sampleEveryTicks": 60,
+  "maxTicks": 2400,
+  "probes": {
+    "watchA": "ai.agents.3.state",
+    "watchB": "ai.agents.4.state",
+    "smith": "ai.agents.0.state",
+    "fletcher": "ai.agents.1.state",
+    "baker": "ai.agents.2.state",
+    "player": "player.position"
+  },
+  "sheet": {
+    "label": ["watchA", "watchB"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "look",
+      "dx": 1047
+    },
+    {
+      "do": "wait",
+      "ticks": 120
+    },
+    {
+      "do": "snapshot",
+      "label": "standing: nothing"
+    },
+    {
+      "do": "key",
+      "code": "KeyC",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "watchB",
+        "op": "==",
+        "value": "suspicious"
+      },
+      "timeoutTicks": 1200
+    },
+    {
+      "do": "snapshot",
+      "label": "noticed sneaking"
+    },
+    {
+      "do": "wait",
+      "ticks": 240
+    },
+    {
+      "do": "key",
+      "code": "KeyC",
+      "action": "up"
+    },
+    {
+      "do": "wait",
+      "ticks": 300
+    }
+  ]
+}

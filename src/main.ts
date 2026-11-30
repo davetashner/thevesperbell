@@ -251,6 +251,7 @@ import {
   type TestbedPlayer,
   attachWaterHud,
   playerWater,
+  playerModelCache,
   type WaterHudGlue,
 } from '@game/player/index';
 import {
@@ -358,6 +359,7 @@ import {
   OcclusionFade,
   projectToNdc,
   readPlayerBlade,
+  type KnightAssets,
 } from '@render/player/index';
 import { anyHiddenByBody, CameraShake, liveLook, lookSettings } from '@game/camera/index';
 import { createVfxRenderer } from '@render/vfx/index';
@@ -571,6 +573,11 @@ function gameContent(): Promise<GameContent> {
 // The canvas and renderer of the page, made by the first area session and kept by every one after
 // it (mw-ju8.44); only a page reload ends them.
 let glSurface: GlSurface | undefined;
+
+// The knight model, loaded by the first area session and reused by every one after it (mw-e01.22).
+const knightModel = playerModelCache(loadKnight, (message, error) => {
+  console.warn(message, error);
+});
 // The AudioContext and decoded-buffer cache of the page (mw-ju8.47): each area session's engine
 // builds on them and takes down only its own nodes, so audio keeps running across a swap.
 let audioPage: ReturnType<typeof createBrowserAudioPage> | undefined;
@@ -966,7 +973,11 @@ function startRenderer(
   // Fixed-step sim on requestAnimationFrame (mw-e00.20). The sim owns its physics (mw-e03.35), so the
   // world starts once the physics module has loaded; the dynamic import keeps Rapier and its WASM
   // out of the initial bundle.
-  const startWorld = (physics: RapierPhysics, content: GameContent): void => {
+  const startWorld = (
+    physics: RapierPhysics,
+    content: GameContent,
+    knight: KnightAssets | undefined,
+  ): void => {
     scope.onDispose(() => {
       physics.dispose();
     });
@@ -1891,7 +1902,12 @@ function startRenderer(
     // The scene loader fills the world from content (mw-e00.21); static colliders go into the
     // sim's Rapier world, bound to stone piece entities, and movable props become physics objects
     // drawn from their sim pose (mw-e03.39).
-    const greybox = createGreyboxView(view.renderer, view.scene);
+    // The start and arrival cones are a level-building aid: only ?markers pages draw them (mw-e01.22).
+    // Not tied to ?debug=1, which the e2e specs and playtest scripts use for the console, so their
+    // frames show what a player sees.
+    const greybox = createGreyboxView(view.renderer, view.scene, {
+      spawnMarkers: new URLSearchParams(location.search).has('markers'),
+    });
     const scenes = new SceneLoader({
       world,
       sync,
@@ -2044,8 +2060,10 @@ function startRenderer(
           content.get('anim-graph', PLAYER_RIG_ID),
           content.all('anim-clip'),
         );
-        // The knight's model (mw-e37.21) takes the boxes' place once it has loaded.
-        const body = createPlayerBody(graph.rig, loadKnight());
+        // The knight's model (mw-e37.21), loaded before the world started (mw-e01.22); the boxes
+        // only if it failed. #app[data-player-model] says which the first frame shows.
+        const body = createPlayerBody(graph.rig, knight);
+        root.dataset['playerModel'] = body.model;
         playerFade = new OcclusionFade(body.root);
         let publishedPlayerProbe = '';
         let publishedSword = '';
@@ -4058,6 +4076,8 @@ function startRenderer(
   // that place them (mw-e12.4); a release build loads only the game's content and never downloads
   // them.
   const content = gameContent();
+  // The knight model loads alongside physics and content (mw-e01.22); see startWorld's wait below.
+  const playerModel = knightModel();
   void bootPhysics(
     () => import('@dimforge/rapier3d-deterministic'),
     (state) => {
@@ -4074,10 +4094,12 @@ function startRenderer(
     }
     root.dataset['physicsVersion'] = boot.module.version();
     status.remove();
-    return content.then((loaded) => {
-      // A crossing swapped the area before physics and content were ready: nothing to start.
+    // The player's model is in before the world starts (mw-e01.22), so the first frame never shows
+    // the grey-box stand-in.
+    return Promise.all([content, playerModel]).then(([loaded, knight]) => {
+      // A crossing swapped the area before physics, content and the model were ready: nothing to start.
       if (scope.disposed) return;
-      startWorld(boot.physics, loaded);
+      startWorld(boot.physics, loaded, knight);
     });
   });
 }

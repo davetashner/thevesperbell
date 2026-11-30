@@ -47,6 +47,7 @@
     "exhaustion-cues.spec.ts": 25,
     "fact-variants.spec.ts": 36.6,
     "field-debug.spec.ts": 94.5,
+    "first-frame.spec.ts": 45,
     "gamepad.spec.ts": 62.8,
     "hiding.spec.ts": 22.8,
     "hold-toggle.spec.ts": 170.4,
