@@ -2,7 +2,7 @@
   "$schema": "../fact.schema.json",
   "id": "rest",
   "name": "Rest lamp facts",
-  "notes": "mw-e42.4: rest lamps are lit like a bonfire. Each placed lamp names its own lit fact (a scene spawn's restPoint.fact, world.<place>.lamp-lit); lighting a lamp or resting at it makes it the player's current lamp, recorded as the scene and spawn it stands at. Waking after death reads the current lamp (mw-e42.5). Saves carry all of them.",
+  "notes": "mw-e42.4: rest lamps are lit like a bonfire. Each placed lamp names its own lit fact (a scene spawn's restPoint.fact, world.<place>.lamp-lit); lighting a lamp or resting at it makes it the player's current lamp, recorded as the scene and spawn it stands at. Waking after death reads the current lamp and counts in player.deaths (mw-e42.5). Saves carry all of them.",
   "facts": [
     {
       "key": "rest.lamp.scene",
@@ -16,6 +16,13 @@
       "type": "id",
       "default": null,
       "description": "The spawn id of the player's current rest lamp in rest.lamp.scene (mw-e42.4); with it, a respawn destination { scene, spawn }. Null until the first lamp is lit.",
+      "owner": "rest"
+    },
+    {
+      "key": "player.deaths",
+      "type": "int",
+      "default": 0,
+      "description": "Deaths the player woke from (mw-e42.5): one more each time a respawn rule wakes them at a lamp or in place (src/sim/respawn/wake.ts). A death answered by loading a save leaves no trace, so it is not counted. Telemetry and later remarks read it; nothing gates on it.",
       "owner": "rest"
     },
     {

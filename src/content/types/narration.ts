@@ -1,6 +1,7 @@
 // Narration (mw-e39.16, story bible 4.1 and 4.4): the text that is shown rather than spoken. The title
-// card, the arrival and the bounty board, the first night, the barge rides, and the ending cards and
-// epilogue slides. One file per sequence group at `src/content/data/narration/narration-<slug>.json`.
+// card, the arrival and the bounty board, the first night, the barge rides, the ending cards and
+// epilogue slides, and the lines shown on waking after a death (kind `wake`, mw-e42.5: a respawn
+// rule's `wakeText` is the id of one of its sequences, one short page). One file per sequence group at `src/content/data/narration/narration-<slug>.json`.
 //
 // A sequence is a short run of pages shown in order. The epilogue slideshow (mw-e39.40) reads the active
 // objectives of `quest-briar-glen-epilogue` and looks each one up here with `epilogueSlide`: a slide's
@@ -20,6 +21,7 @@ export const NARRATION_KINDS = [
   'ending',
   'epilogue',
   'class-beat',
+  'wake',
 ] as const;
 export type NarrationKind = (typeof NARRATION_KINDS)[number];
 
@@ -146,6 +148,9 @@ export const narrationSchema = z
       }
       if (entry.kind === 'epilogue' && sequence.facts === undefined) {
         issue(['sequences', s, 'facts'], 'a slide names the facts that choose it');
+      }
+      if (entry.kind === 'wake' && sequence.pages.length !== 1) {
+        issue(['sequences', s, 'pages'], 'a wake line is one page');
       }
       const beat = entry.kind === 'class-beat';
       if (beat && sequence.variants === undefined) {

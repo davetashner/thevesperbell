@@ -1,0 +1,1 @@
+- Dying where you have lit a rest lamp no longer has to mean loading a save: the death screen offers Wake first, and you wake beside your lamp with doors, chests and the fallen as you left them. Someone carried you there. Load last save is still offered, and with no lamp lit a death loads the last save as before. Try it in the rest room. [mw-e42.5]

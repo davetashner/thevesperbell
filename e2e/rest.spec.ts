@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { runConsole, stubPointerLock, takeControl, turnTo } from './helpers/player';
+import { playerState, runConsole, stubPointerLock, takeControl, turnTo } from './helpers/player';
 
 // mw-e27.13: resting at the greybox rest room's unlit campfire (?scene=rest-room) against the production build (Chromium).
 // The player lights it with Interact (the `light` verb is heat on its fuel, so the fire rules burn it),
@@ -131,5 +131,80 @@ test('AC-5: the player lights the rest lamp and rests: its light is on in the li
   await expect(app).toHaveAttribute('data-rest', /"kind":"lamp".*"point":"rest-lamp"/);
   // Still burning after the rest.
   expect((await lamp())?.rendered).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
+interface Respawned {
+  mode: string;
+  rule: string | null;
+  slot: string | null;
+  text?: string;
+}
+
+// mw-e42.5: waking at the lit lamp after a death. With the lamp lit, a death in the room (a 20 m
+// fall, the environment's hazard) is answered by the room's wake rule: the death screen offers Wake
+// first under the wake line, and Wake swaps the scene in place. The player stands beside the lamp at
+// full health with the line on the HUD, the lamp still burns, the page never reloaded, and one
+// autosave follows. What is kept (doors, chests, the dead, facts) and the counters are in
+// src/game/transit/transit.integration.test.ts and src/sim/respawn/wake.test.ts. The fall and the
+// death beat are about 170 sim ticks together.
+test('mw-e42.5 AC-6: with the lamp lit, a death to a hazard wakes the player within 2 m of the lamp, the HUD shows the wake, no errors', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const problems = collectProblems(page);
+  await stubPointerLock(page);
+  await page.goto('/?scene=rest-room&debug=1');
+  const app = page.locator('#app');
+  await expect(app).toHaveAttribute('data-scene', 'rest-room', { timeout: 10_000 });
+  await expect(app).toHaveAttribute('data-player', /"grounded":true/, { timeout: 10_000 });
+  await takeControl(page);
+  const lamp = async () => (await data<LightReadout>(page, 'lights'))?.spawns['rest-lamp'];
+
+  await runConsole(page, 'tp 3 0 -0.5');
+  await turnTo(page, { x: 3, z: 1 });
+  await expect(page.getByTestId('interact-prompt')).toContainText('Light the lamp');
+  await page.keyboard.press('KeyE');
+  await expect(page.getByTestId('interact-prompt')).toContainText('Rest at the lamp');
+  // A mark on the page: it is still there after the wake only if the page never reloaded.
+  await page.evaluate(() => {
+    (window as unknown as { wakeMark?: number }).wakeMark = 1;
+  });
+
+  // Across the room and 20 m up: the fall kills (lethal from 14 m).
+  await runConsole(page, 'tp -1 20 -3');
+  await expect(app).toHaveAttribute(
+    'data-player-death',
+    /"rule":"rest-room-lamp","mode":"wake-at-lamp"/,
+    { timeout: 60_000 },
+  );
+  await expect(page.getByTestId('death-wake-text')).toContainText('hoofprints in the dust', {
+    timeout: 60_000,
+  });
+  const wake = page.locator('[data-screen="death"] button', { hasText: 'Wake' });
+  await expect(wake).toBeFocused();
+  await wake.dispatchEvent('click');
+
+  await expect
+    .poll(() => data<Respawned>(page, 'respawned'), { timeout: 60_000 })
+    .toMatchObject({ mode: 'wake-at-lamp', rule: 'rest-room-lamp', slot: null });
+  await expect(page.getByTestId('wake-line')).toContainText('You wake beside the lamp');
+  await expect(page.locator('[data-screen="death"]')).toHaveCount(0);
+  await expect(app).toHaveAttribute('data-player', /"grounded":true/, { timeout: 30_000 });
+  // Beside the lamp (3, 1), not across the room where the fall ended.
+  const { position } = await playerState(page);
+  expect(Math.hypot(position.x - 3, position.z - 1)).toBeLessThan(2);
+  const health = page.locator('[role="meter"][aria-label="Health"]');
+  await expect(health).toHaveAttribute(
+    'aria-valuenow',
+    (await health.getAttribute('aria-valuemax')) ?? '',
+  );
+  // The world as it was left: the lamp still burns, and the page is the same page.
+  await expect.poll(async () => (await lamp())?.rendered ?? 0).toBeGreaterThan(0);
+  expect(await page.evaluate(() => (window as unknown as { wakeMark?: number }).wakeMark)).toBe(1);
+  // One autosave after waking.
+  await expect
+    .poll(() => data<{ type: string; kind: string }>(page, 'autosave'), { timeout: 30_000 })
+    .toMatchObject({ type: 'saved', kind: 'area-transition' });
   expect(problems).toEqual([]);
 });

@@ -19,7 +19,9 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `rules[].destination` | object | required | Where the player comes back: the wake-in-place spot, or the start when a reload finds no save. |
 | `rules[].destination.scene` | ref → scene | required | The scene of the spawn point. |
 | `rules[].destination.spawn` | id | required | A spawn id that scene places. |
-| `rules[].mode` | `"reload"` \| `"wake-in-place"` | required | reload: the death screen and Load last save; wake-in-place: wake at the destination. |
+| `rules[].mode` | `"reload"` \| `"wake-in-place"` \| `"wake-at-lamp"` | required | reload: the death screen and Load last save; wake-in-place: wake at the destination with the world as it is; wake-at-lamp: wake that way at the current rest lamp (the last lit or rested at), and while there is none the rule does not apply. |
+| `rules[].rescuerFact` | string | — | Wake modes: a declared int fact that goes up by one each time this rule wakes the player (horn.rescues: Horn carried you). |
+| `rules[].wakeText` | id | — | Wake modes: the line shown on the death screen and on waking, the id of a sequence in a `wake` narration. |
 | `rules[].factsToSet` | list of object | `[]` | Facts written when the rule is chosen. |
 | `rules[].factsToSet[].fact` | string | required | A declared fact. |
 | `rules[].factsToSet[].value` | boolean or integer or string | required | A bool, a whole number or a string, fitting the fact type. |

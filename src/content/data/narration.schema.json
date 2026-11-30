@@ -20,7 +20,8 @@
         "barge",
         "ending",
         "epilogue",
-        "class-beat"
+        "class-beat",
+        "wake"
       ],
       "description": "What the sequences are, which sets the rules they follow."
     },

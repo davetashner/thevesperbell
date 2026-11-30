@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { Arrival } from './controller';
+import { World } from '@sim/index';
+import { createGameSaveRegistry } from '../save/sections';
+import { Arrival, TransitionController } from './controller';
 import { peekTransit, takeTransit, transitSearch, TRANSIT_KEY, writeTransit } from './payload';
 import type { Transit } from './payload';
 
@@ -31,6 +33,44 @@ describe('transit hand-off (mw-e01.11)', () => {
     expect(peekTransit(s)).toEqual(transit);
     expect(takeTransit(s)).toEqual(transit);
     expect(takeTransit(s)).toBeUndefined();
+  });
+
+  it('mw-e42.5: a wake rides the hand-off, and a malformed one drops it', () => {
+    const s = store();
+    const wake = { rule: 'deepworks-lamp', mode: 'wake-at-lamp', text: 'lamp-carried' } as const;
+    writeTransit(s, { ...transit, wake });
+    expect(takeTransit(s)?.wake).toEqual(wake);
+    writeTransit(s, { ...transit, wake: { rule: null, mode: 'wake-in-place' } });
+    expect(takeTransit(s)?.wake).toEqual({ rule: null, mode: 'wake-in-place' });
+    s.setItem(TRANSIT_KEY, JSON.stringify({ ...transit, wake: { rule: null, mode: 'reload' } }));
+    expect(takeTransit(s)).toBeUndefined();
+  });
+
+  it('mw-e42.5: a wake departs at once, from a page that names no scene too', () => {
+    const world = new World<never>({ seed: 1 });
+    const s = store();
+    const navigate = vi.fn();
+    const controller = new TransitionController({
+      world,
+      player: world.spawn(),
+      registry: createGameSaveRegistry(),
+      areaName: () => 'Area B',
+      session: s,
+      now: () => 5,
+      navigate,
+      search: () => '?debug=1',
+      overlayParent: document.createElement('div'),
+      overlay: { setTimer: () => 0, clearTimer: () => undefined },
+    });
+    expect(controller.depart('b', 'lamp', { rule: null, mode: 'wake-at-lamp' })).toBe(true);
+    expect(controller.leaving).toBe(true);
+    expect(navigate).toHaveBeenCalledWith('debug=1&scene=b');
+    expect(JSON.parse(s.getItem(TRANSIT_KEY) ?? '{}')).toMatchObject({
+      from: '',
+      to: 'b',
+      spawn: 'lamp',
+      wake: { rule: null, mode: 'wake-at-lamp' },
+    });
   });
 
   it('drops malformed hand-offs', () => {

@@ -4,8 +4,10 @@
 // with a pending load (pending.ts), and on boot `resume` loads the save into the fresh world before
 // the first sim step. The load goes through corruption recovery (mw-e30.8): a damaged save restores
 // its backup and says so, a save with no good copy offers the next most recent one, and when nothing
-// can be recovered the freshly built area is the restart. Nothing here steps the sim; loads happen
-// between frames, while a pausing screen is open or before the loop starts.
+// can be recovered the freshly built area is the restart. A death a respawn rule wakes the player
+// from (mw-e42.5) opens the same screen with Wake first; the saves stay on offer, and waking itself
+// is the caller's (src/game/respawn/wake.ts). Nothing here steps the sim; loads happen between
+// frames, while a pausing screen is open or before the loop starts.
 
 import { hashWorld, type World } from '@sim/index';
 import {
@@ -38,7 +40,13 @@ import {
 /** What the e2e and debug tools read back (published as JSON on #app data attributes). */
 export type DeathReloadReadout =
   /** The death screen opened, with `saves` loadable saves (0: Restart area). */
-  | { readonly kind: 'death'; readonly saves: number; readonly last: SlotId | null }
+  | {
+      readonly kind: 'death';
+      readonly saves: number;
+      readonly last: SlotId | null;
+      /** The screen offers Wake (a wake rule answered the death); absent otherwise. */
+      readonly wake?: true;
+    }
   /** A debug save was written: its slot, the tick saved and the world's state hash then. */
   | { readonly kind: 'saved'; readonly slot: SlotId; readonly tick: number; readonly hash: string }
   /**
@@ -164,8 +172,12 @@ export class DeathReload {
    * The player died: opens the death screen (once). A save list that cannot be read counts as no
    * saves, so the player can always at least restart the area. `respawn` (the death beat's rule,
    * mw-e01.8) rides the pending load, so boot can announce the respawn once the save has loaded.
+   * With `wake` (mw-e42.5) the screen offers Wake first, under the wake line.
    */
-  async playerDied(respawn?: PendingLoad['respawn']): Promise<void> {
+  async playerDied(
+    respawn?: PendingLoad['respawn'],
+    wake?: { readonly text?: string | undefined; readonly onWake: () => void },
+  ): Promise<void> {
     if (this.dead) return;
     this.dead = true;
     let saves: SaveChoice[] = [];
@@ -187,8 +199,14 @@ export class DeathReload {
       onRestart: () => {
         this.restart();
       },
+      wake,
     });
-    this.options.publish?.({ kind: 'death', saves: saves.length, last: saves[0]?.slot ?? null });
+    this.options.publish?.({
+      kind: 'death',
+      saves: saves.length,
+      last: saves[0]?.slot ?? null,
+      ...(wake !== undefined && { wake: true as const }),
+    });
   }
 
   /** Reloads the page into `load.areaId` and loads the save there. */

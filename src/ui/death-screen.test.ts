@@ -64,6 +64,43 @@ describe('death screen', () => {
   });
 });
 
+describe('death screen with a wake (mw-e42.5)', () => {
+  it('puts Wake first and focused under the wake line, with the saves still on offer', () => {
+    const onWake = vi.fn();
+    const onLoad = vi.fn();
+    const saves = [{ id: 'auto-1', title: 'Autosave 1', detail: 'rest-room · just now' }];
+    openDeathScreen(ui, {
+      saves,
+      onLoad,
+      onRestart: vi.fn(),
+      wake: { text: 'You wake beside the lamp.', onWake },
+    });
+    expect(document.querySelector('[data-testid="death-wake-text"]')?.textContent).toBe(
+      'You wake beside the lamp.',
+    );
+    expect(visibleButtons()).toEqual(['Wake', 'Load last save', 'Load…']);
+    expect(document.activeElement?.textContent).toBe('Wake');
+    ui.intent('confirm', 'keyboard');
+    expect(onWake).toHaveBeenCalledOnce();
+    [...document.querySelectorAll('button')]
+      .find((b) => b.textContent === 'Load last save')
+      ?.click();
+    expect(onLoad).toHaveBeenCalledWith(saves[0]);
+  });
+
+  it('without saves offers only Wake, and a rule with no wake line shows none', () => {
+    const onWake = vi.fn();
+    const onRestart = vi.fn();
+    openDeathScreen(ui, { saves: [], onLoad: vi.fn(), onRestart, wake: { onWake } });
+    expect(document.querySelector('[data-testid="death-wake-text"]')).toBeNull();
+    expect(visibleButtons()).toEqual(['Wake']);
+    expect(document.activeElement?.textContent).toBe('Wake');
+    (document.activeElement as HTMLElement).click();
+    expect(onWake).toHaveBeenCalledOnce();
+    expect(onRestart).not.toHaveBeenCalled();
+  });
+});
+
 describe('save notices', () => {
   it('pauses the sim until acknowledged; every action closes it and Back counts as the first', async () => {
     const second = vi.fn();

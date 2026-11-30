@@ -2,13 +2,15 @@
 // (src/sim/respawn). Each drawn frame it reads how far through the beat the player is (sim ticks,
 // interpolated by the frame's alpha, so the timing is the sim's and never the wall clock's) and pulls
 // the orbit camera back and fades the screen to match. When the sim ends the beat it hands off: a
-// `reload` rule opens the death screen (e30-death-reload, src/game/save/death). `wake-in-place` is
-// e01-contextual-respawn (mw-e01.12); until then such a rule warns and reloads instead. It also turns
-// the respawn-rules content into the sim's rule table and publishes what the e2e reads.
+// `reload` rule opens the death screen (e30-death-reload, src/game/save/death), and a wake rule
+// (`wake-in-place`, `wake-at-lamp`: mw-e42.5) opens it with Wake first (src/game/respawn/wake.ts).
+// A session with nothing to answer a wake reloads instead, with a warning. It also turns the
+// respawn-rules content into the sim's rule table and publishes what the e2e reads.
 
 import type { RespawnRulesEntry } from '@content/index';
 import {
   deathBeatProgress,
+  isWakeMode,
   PlayerDeath,
   playerDeathBeatEnded,
   playerDied,
@@ -30,6 +32,8 @@ export function respawnRulesFrom(entry: RespawnRulesEntry): RespawnRule[] {
     destination: { scene: rule.destination.scene.id, spawn: rule.destination.spawn },
     mode: rule.mode,
     factsToSet: rule.factsToSet,
+    rescuerFact: rule.rescuerFact,
+    wakeText: rule.wakeText,
   }));
 }
 
@@ -61,6 +65,8 @@ export interface DeathBeatOptions {
   readonly view: DeathBeatView;
   /** The beat is over: open the death screen. */
   readonly onReload: (end: PlayerDeathBeatEnded) => void;
+  /** The beat of a death a wake rule answers is over: offer the wake. Omitted: such a death reloads. */
+  readonly onWake?: (end: PlayerDeathBeatEnded) => void;
   readonly publish?: (readout: DeathBeatReadout) => void;
   readonly warn?: (message: string) => void;
 }
@@ -89,9 +95,13 @@ export class DeathBeat {
       world.events.on(playerDeathBeatEnded, (end) => {
         if (end.player !== player) return;
         if (this.readout !== undefined) this.publish({ ...this.readout, endedAt: end.tick });
-        if (end.mode === 'wake-in-place') {
+        if (isWakeMode(end.mode)) {
+          if (options.onWake !== undefined) {
+            options.onWake(end);
+            return;
+          }
           options.warn?.(
-            `respawn rule ${String(end.rule)}: wake-in-place is not supported yet (mw-e01.12); reloading`,
+            `respawn rule ${String(end.rule)}: nothing here answers a ${end.mode} wake; reloading`,
           );
         }
         options.onReload(end);

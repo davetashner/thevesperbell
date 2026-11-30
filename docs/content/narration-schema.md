@@ -8,7 +8,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `id` | id | required | `narration-<slug>`. |
-| `kind` | `"title"` \| `"arrival"` \| `"first-night"` \| `"barge"` \| `"ending"` \| `"epilogue"` \| `"class-beat"` | required | What the sequences are, which sets the rules they follow. |
+| `kind` | `"title"` \| `"arrival"` \| `"first-night"` \| `"barge"` \| `"ending"` \| `"epilogue"` \| `"class-beat"` \| `"wake"` | required | What the sequences are, which sets the rules they follow. |
 | `notes` | string | required | Author-facing: what this file covers and where it is shown. |
 | `sequences` | list of object (at least 1) | required |  |
 | `sequences[].id` | id | required | Unique in the file. An epilogue slide uses its objective id. |
