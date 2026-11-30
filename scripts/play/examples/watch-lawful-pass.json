@@ -1,0 +1,84 @@
+{
+  "description": "Briar Glen lane, the Bridge Watch post (mw-e09.25): the knight starts at the town end of the bridge, between the two day guards, turns to face them, stands in their plain sight for ten seconds, then walks up the lane past the post. The guards stay Unaware on their routes: no stealth stinger, no caption and no remark from the Watch. The lane's shopkeepers are another matter: their behaviour's Suspicious state means 'noticed a customer', so the timeline may still list a stealth stinger from one of them (the smith, fletcher and baker probes say who).",
+  "scene": "briar-glen-lane",
+  "sampleEveryTicks": 75,
+  "maxTicks": 2400,
+  "probes": {
+    "watchA": "ai.agents.3.state",
+    "watchB": "ai.agents.4.state",
+    "smith": "ai.agents.0.state",
+    "fletcher": "ai.agents.1.state",
+    "baker": "ai.agents.2.state",
+    "player": "player.position"
+  },
+  "sheet": {
+    "label": ["watchA", "watchB"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "look",
+      "dx": 1047
+    },
+    {
+      "do": "wait",
+      "ticks": 600
+    },
+    {
+      "do": "snapshot",
+      "label": "stood in plain sight"
+    },
+    {
+      "do": "look",
+      "dx": -1047
+    },
+    {
+      "do": "key",
+      "code": "KeyD",
+      "action": "down"
+    },
+    {
+      "do": "wait",
+      "ticks": 60
+    },
+    {
+      "do": "key",
+      "code": "KeyD",
+      "action": "up"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "wait",
+      "ticks": 180
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 1047
+    },
+    {
+      "do": "wait",
+      "ticks": 300
+    },
+    {
+      "do": "snapshot",
+      "label": "walked past"
+    }
+  ]
+}

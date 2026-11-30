@@ -11,6 +11,10 @@
 //   scene's baked navmesh (content `navmesh/<scene>`) with the door states read live from its door
 //   spawns (`worldNavDoors`); a scene without a navmesh walks in straight lines, as before. A level
 //   change swaps the mesh and drops every agent's route (planned on the old mesh).
+// - A friend of the player whose tuning sets `openFriendAlarm` to 0 (the Bridge Watch) builds no
+//   awareness of the player seen going openly (mw-e09.25, `heedsUnlessOpenFriend`): no Suspicious
+//   state, stinger or bark for a traveller who walks past; one who sneaks, hides or has a weapon at
+//   work is noticed as before.
 // - `installCreatureAi` (by `startCreatures`, before the creature attack executor and the scene's
 //   creature spawns, so spawned creatures get a brain): the perception system with line of sight over
 //   the scene's Rapier sight world, the scene's light field, the shipped stealth visibility tuning
@@ -80,6 +84,7 @@ import {
   type NavDoorLookup,
   type NavmeshNavigation,
   type NoisePropagation,
+  type Percept,
   type PerceptionSystem,
   type PerceptSource,
   type SurfaceMap,
@@ -327,6 +332,8 @@ export function installCreatureAi<TInput>(
   const behaviours = compileBehaviours(content.all('behaviour'));
   installAwareness(w, {
     present: (source) => sourcePresent(w, source),
+    ...(player !== undefined &&
+      factions !== undefined && { heeds: heedsUnlessOpenFriend(w, factions, player, behaviours) }),
     target:
       factions === undefined
         ? playerTarget(player)
@@ -429,6 +436,35 @@ export function factionTarget(
     }
     if (!isCreature(world, entity)) return undefined;
     return isHostileTo(world, factions, agent, entity) ? entity : undefined;
+  };
+}
+
+/** The tuning key of how a friend takes seeing the player go openly (content ALERT_TUNING_DEFAULTS). */
+export const OPEN_FRIEND_ALARM_KEY = 'openFriendAlarm';
+
+/**
+ * Awareness's `heeds` port (mw-e09.25): a creature takes no alarm at seeing the player go openly (a
+ * sighting that is not `furtive`: standing, in plain sight, no weapon at work) while it is the
+ * player's friend and its tuning sets `openFriendAlarm` to 0 (the creature's override, else its
+ * behaviour's): the Bridge Watch lets a traveller pass. Everything else is heeded: noises, anomalies,
+ * other creatures, the player sneaking or striking, and the player seen by anyone who is not a
+ * friend, or no longer one.
+ */
+export function heedsUnlessOpenFriend(
+  world: World<never>,
+  factions: FactionTable,
+  player: EntityId,
+  behaviours: BehaviourTable,
+): (percept: Percept, agent: EntityId) => boolean {
+  const source = entitySource(player);
+  return (percept, agent) => {
+    if (percept.kind !== 'seen-target' || percept.source !== source) return true;
+    if (percept.furtive === true || !isFriendlyToPlayer(world, factions, agent)) return true;
+    const name = world.get(agent, BrainComponent)?.behaviour ?? '';
+    const alarm =
+      world.get(agent, CreatureComponent)?.tuning[OPEN_FRIEND_ALARM_KEY] ??
+      behaviours.get(name)?.tuning[OPEN_FRIEND_ALARM_KEY];
+    return alarm !== 0;
   };
 }
 

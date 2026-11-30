@@ -15,6 +15,7 @@ check enforces this).
 - Alarm bells remember being jammed across save and load. [mw-e11.29]
 - Enemies now call for help: a Forgotten skeleton or Bridge Watch guard that is startled shouts once, and allies who hear it (muffled by closed doors) or see it alert come to look; a Watch guard will run to a working alarm bell and ring it to rouse the guards around it, or shout instead if the bell is jammed or gone. Silence the first one, or break the bell. [mw-e11.12]
 - Basins and scale pans keep their water across save and load. [mw-e08.27]
+- The Bridge Watch no longer treats every traveller as a suspect: walk past or stand at the Watch post openly and the guards stay calm, with no alert sound and no remark. They still look twice at anyone sneaking, hiding, swinging a weapon or drawing a bow in their sight, and still come over for forbidden reading. [mw-e09.25]
 - Areas with torches, lamps or other lights load faster on slower machines: their materials are now prepared once instead of twice when you arrive (Wendmouth Harbour loads about an eighth quicker under software rendering). [mw-e32.26]
 - Blink now reaches 8 m (a ledge 7 m away and 3 m up) and steps you out of any hold: rooting and other restraints end when you land. [mw-e08.12]
 - Areas open with the knight already in place: no grey-box stand-in for the first moments of a load or an area crossing, and no yellow start-point cone at your feet. [mw-e01.22]

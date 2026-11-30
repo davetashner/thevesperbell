@@ -63,6 +63,12 @@ export interface Percept {
   readonly strength: number;
   /** How sure the agent is of what and where it is, 0–1. */
   readonly certainty: number;
+  /**
+   * A seen target was up to something (mw-e09.25): sneaking (crouched), part hidden in a hiding spot,
+   * in the middle of an attack or drawing a bow. Absent for one that goes openly, and on every other
+   * kind of percept. What an agent makes of it is awareness's (`AwarenessOptions.heeds`).
+   */
+  readonly furtive?: true;
 }
 
 /** One evaluation of one agent's senses. */

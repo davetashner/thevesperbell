@@ -40,6 +40,8 @@
 import type { ControllerTuning, Frozen, SenseProfile, VisibilityTuning } from '@content/index';
 import { CharacterController } from '../character/system';
 import { movementProfileOf } from '../character/profile';
+import { AttackerComponent } from '../combat/attacks/components';
+import { BowComponent } from '../combat/bow/components';
 import { CombatFacingComponent, FORWARD_FACING } from '../combat/melee/components';
 import { defineComponent, type EntityId } from '../core/component';
 import type { System, World } from '../core/world';
@@ -69,6 +71,7 @@ import {
   anomalySource,
   entitySource,
   perceived,
+  percept,
   type Percept,
   type PerceptSource,
 } from './percept';
@@ -216,6 +219,8 @@ interface TargetBody extends SenseTarget {
   readonly profile: VisibilityProfile | undefined;
   /** How well it hides in a wardrobe or haystack, 0..1 (mw-e03.23); 1 takes it out of every sight query. */
   readonly concealment: number;
+  /** It is up to something (`Percept.furtive`): crouched, part hidden, attacking or drawing a bow. */
+  readonly furtive: boolean;
 }
 
 type Hearing = NonNullable<Frozen<SenseProfile>['hearing']>;
@@ -224,6 +229,18 @@ const EMPTY: readonly never[] = Object.freeze([]);
 
 /** DB a listener with no hearing left (scale 0) needs a noise to be louder by; scaled by the loss. */
 export const HEARING_LOSS_DB = 60;
+
+/**
+ * Whether `entity` has a weapon at work (mw-e09.25): an attack in progress, or a bow being drawn.
+ * Worlds without combat have neither.
+ */
+function isArmed(world: World<never>, entity: EntityId): boolean {
+  const attack = world.isRegistered(AttackerComponent)
+    ? world.get(entity, AttackerComponent)?.current
+    : undefined;
+  const draw = world.isRegistered(BowComponent) ? world.get(entity, BowComponent)?.draw : undefined;
+  return (attack ?? draw ?? null) !== null;
+}
 
 /**
  * The perception system for `world` (see the file header); add it after the systems that move
@@ -390,6 +407,7 @@ export function perceptionSystem<TInput>(
           ? w.get(entity, VisibilityProfileComponent)
           : undefined,
         concealment: concealmentOf(w, entity),
+        furtive: stance === 'crouched' || concealmentOf(w, entity) > 0 || isArmed(w, entity),
       });
       const lightOn = (body: TargetBody): number[] => {
         let samples = lightSamples.get(body.entity);
@@ -453,8 +471,12 @@ export function perceptionSystem<TInput>(
           { source: body.source, position: body.feet, cone, visibility: terms.value, inSight },
           tuning,
         );
-        trace?.sighted?.(agent, { target: body.entity, cone, terms, percept: seen });
-        return seen;
+        // How it carries itself goes with the sighting (mw-e09.25): the Watch lets a traveller who
+        // walks past openly be, and looks twice at one who creeps.
+        const sighted =
+          seen !== undefined && body.furtive ? percept({ ...seen, furtive: true }) : seen;
+        trace?.sighted?.(agent, { target: body.entity, cone, terms, percept: sighted });
+        return sighted;
       };
 
       const seeAnomaly = (

@@ -13,6 +13,9 @@ import { markExercised } from '@content/testing';
 import { FloatingBarks } from '@game/creatures/index';
 import { attachGameAudio } from '@game/cues/index';
 import {
+  actionButton,
+  actionFrame,
+  actionVector,
   AlertStateChanged,
   BarkSpoken,
   brainOf,
@@ -31,6 +34,13 @@ import { createGameWorld } from '@tools/replay/testbed-player-scenario';
 const HZ = 60;
 const content = loadGameContent();
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** The traveller holds crouch and stands where they are: sneaking, which the Watch looks twice at. */
+const SNEAK = actionFrame({
+  move: actionVector(0, 0),
+  look: actionVector(0, 0),
+  buttons: (action) => actionButton(false, action === 'crouch', false),
+});
 
 const textsOf = (table: string, key: string): string[] =>
   (content.get('bark-table', table).lines[key] ?? []).map((line) => line.text);
@@ -68,16 +78,20 @@ function start({ scene, phase, seed = 1 }: SceneOptions) {
     if (p === undefined) throw new Error('not placed');
     return p;
   };
-  const run = (seconds: number, each?: () => void) => {
+  // The Watch lets a traveller who goes openly be (mw-e09.25); `sneak` has the traveller crouch.
+  const run = (seconds: number, each?: () => void, sneak = false) => {
     for (let t = 0; t < seconds * HZ; t++) {
-      game.world.step();
+      game.world.step(sneak ? [SNEAK] : []);
       each?.();
     }
+  };
+  const sneak = (seconds: number, each?: () => void) => {
+    run(seconds, each, true);
   };
   /** The lines on screen now, through an identity projection onto an 800 × 600 HUD. */
   const shown = () =>
     floating.frame((sim.tick * 1000) / HZ, () => ({ x: 0, y: 0, z: 0 }), 800, 600);
-  return { game, sim, barks, changes, floating, creaturesOf, where, run, shown };
+  return { game, sim, barks, changes, floating, creaturesOf, where, run, sneak, shown };
 }
 
 /** The game's audio on `sim`: every shipped cue sheet, the shipped manifest, a real engine. */
@@ -113,8 +127,11 @@ async function withAudio(sim: World<never>) {
   return { ctx, engine, played, captions, stingers };
 }
 
+/** Seconds of sneaking at the lane's bridge end by which the night guard has noticed. */
+const NOTICE_S = 3;
+
 describe('guards bark in the running game (mw-e09.13)', () => {
-  it('AC-1: a Bridge Watch guard who notices a traveller says a line from his table, shown over his head', ({
+  it('AC-1: a Bridge Watch guard who notices a traveller sneaking says a line from his table, shown over his head', ({
     task,
   }) => {
     markExercised(task, 'bark-table', 'watch');
@@ -122,7 +139,11 @@ describe('guards bark in the running game (mw-e09.13)', () => {
     const [guard] = s.creaturesOf('npc-watchman');
     if (guard === undefined) throw new Error('no guard in the lane');
     // The traveller starts at the town end of the bridge, a few metres from the guard at his post.
-    s.run(3);
+    // Standing there openly is nothing to him (mw-e09.25); crouching in his sight is.
+    s.run(1);
+    expect(s.changes).toEqual([]);
+    expect(s.barks).toEqual([]);
+    s.sneak(NOTICE_S);
     expect(s.changes[0]).toMatchObject({ entity: guard, from: 'unaware', to: 'suspicious' });
     expect(s.barks).toHaveLength(1);
     const [bark] = s.barks;
@@ -147,7 +168,7 @@ describe('guards bark in the running game (mw-e09.13)', () => {
     markExercised(task, 'bark-table', 'course-guard');
     const lane = () => {
       const s = start({ scene: 'briar-glen-lane', phase: 'day', seed: 5 });
-      s.run(60);
+      s.sneak(60);
       return s.barks;
     };
     const first = lane();
@@ -183,7 +204,7 @@ describe('guards bark in the running game (mw-e09.13)', () => {
 
   it('AC-2: a guard does not talk over himself: his barks are at least his table’s cooldown apart', () => {
     const s = start({ scene: 'briar-glen-lane', phase: 'day' });
-    s.run(90);
+    s.sneak(90);
     const cooldown = content.get('bark-table', 'watch').cooldownS * HZ;
     const bySpeaker = new Map<EntityId, number[]>();
     for (const bark of s.barks) {
@@ -227,8 +248,8 @@ describe('guards bark in the running game (mw-e09.13)', () => {
     const [guard] = s.creaturesOf('npc-watchman');
     if (guard === undefined) throw new Error('no guard in the lane');
     const audio = await withAudio(s.sim);
-    // He notices the traveller at his post: one Suspicious stinger, where he stands.
-    s.run(3);
+    // He notices the traveller sneaking at his post: one Suspicious stinger, where he stands.
+    s.sneak(NOTICE_S);
     expect(audio.stingers().map((p) => [p.cue, p.entity])).toEqual([
       ['sfx-stealth-suspicious', guard],
     ]);
