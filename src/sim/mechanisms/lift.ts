@@ -19,8 +19,9 @@
 // - Safety. Bodies are placed entities with a size that are not level geometry or mechanisms (the
 //   door rule). The footprint is the bounding rectangle of the platform's solid parts.
 //   - It does not leave a stop while a body stands half in its doorway: a body whose centre is
-//     outside the footprint but which reaches into it, level with the platform. It waits there and
-//     reports `liftBlocked` (`doorway`) once.
+//     outside the footprint but which reaches into it, level with the platform (its feet no higher
+//     than LIFT_CLEARANCE above the platform's top, so one standing on a landing flush with the
+//     floor counts). It waits there and reports `liftBlocked` (`doorway`) once.
 //   - Going down, a body under it (reaching into the footprint, feet below the platform's underside)
 //     that the next step would touch stops it. Going up, the same for a body reaching in from the
 //     side above its top (one standing on top of it, centre inside the footprint, just rides).
@@ -93,7 +94,7 @@ export interface Lift {
   readonly target: number;
   /** Index of the stop it last rested at: where a blocked lift returns. */
   readonly last: number;
-  /** The way it last travelled: 1 up, −1 down. */
+  /** The way it is travelling or last travelled: 1 up, −1 down. */
   readonly heading: 1 | -1;
   /** Ticks left before it sets off from its stop. */
   readonly wait: number;
@@ -177,9 +178,14 @@ export function liftStopOpen(world: World<never>, stop: LiftStop): boolean {
   return stop.fact === null || world.facts.get(stop.fact) === true;
 }
 
+/** The stop a lift is at or heading for. */
+export function liftTarget(lift: Lift): LiftStop {
+  return known(lift.stops[lift.target]);
+}
+
 /** Whether a lift is at rest at its target stop. */
 export function liftResting(lift: Lift): boolean {
-  return lift.height === known(lift.stops[lift.target]).height;
+  return lift.height === liftTarget(lift).height;
 }
 
 /** The stop a lift is resting at, or undefined while it is between stops. */
@@ -260,17 +266,16 @@ export function makeLift(world: World<never>, entity: EntityId, origin: Vec3, sp
   };
   world.add(entity, LiftComponent, lift);
   if (lift.control === null) return;
-  const at = controlPoint(lift);
+  const at = controlPoint(lift, lift.control);
   if (world.isRegistered(InteractableComponent)) {
     const affordances = [{ verb: 'use' as const, label: 'Work the winch' }];
     addInteractable(world, entity, { affordances, anchor: [0, 0, 0] }, at);
   } else placeEntity(world, entity, at);
 }
 
-/** Where a lift's control is now (only for a lift that has one). */
-function controlPoint(lift: Lift): Vec3 {
+/** Where a lift's `control` is now. */
+function controlPoint(lift: Lift, control: Vec3): Vec3 {
   const { x, y, z } = liftPosition(lift);
-  const control = known(lift.control ?? undefined);
   return { x: x + control.x, y: y + control.y, z: z + control.z };
 }
 
@@ -372,18 +377,18 @@ interface Body {
 /**
  * Bodies a lift minds: placed, with a size, and not level geometry or mechanisms. One placed at its
  * feet with a centre above them (a character) stands from its feet to the top of its bounding sphere;
- * anything else is its sphere.
+ * anything else is its sphere. Needs PlacementCentreComponent registered (`installStimuli` does), as
+ * doors do.
  */
 function bodies(world: World<never>, self: EntityId): Body[] {
   const found: Body[] = [];
   const pieces = world.isRegistered(ScenePieceComponent);
-  const centres = world.isRegistered(PlacementCentreComponent);
   world.query(PlacementComponent).forEach((entity, placed) => {
     if (entity === self || placed.radius <= 0) return;
     if (world.has(entity, DoorComponent) || world.has(entity, SwitchComponent)) return;
     if (world.has(entity, LiftComponent)) return;
     if (pieces && world.has(entity, ScenePieceComponent)) return;
-    const centre = centres ? world.get(entity, PlacementCentreComponent) : undefined;
+    const centre = world.get(entity, PlacementCentreComponent);
     const { x, y, z, radius } = placed;
     found.push(
       centre === undefined
@@ -420,7 +425,7 @@ function holder(
     const beside = gap > 0;
     const held =
       direction === 0
-        ? beside && body.bottom < box.max.y && body.top > box.min.y
+        ? beside && body.bottom < box.max.y + LIFT_CLEARANCE && body.top > box.min.y
         : direction < 0
           ? body.bottom < box.min.y && body.top > box.min.y - reach
           : beside && body.bottom >= box.max.y && body.bottom < box.max.y + reach;
@@ -438,9 +443,10 @@ function syncLift(
   sink: StaticColliderSink | undefined,
 ): Lift {
   const { built } = lift;
+  // The control rides with the platform every tick, so its prompt stays where the winch is.
+  if (lift.control !== null) placeEntity(world, entity, controlPoint(lift, lift.control));
   if (built?.height === lift.height && built.velocity === velocity) return lift;
   const next = { ...lift, built: { height: lift.height, velocity } };
-  if (lift.control !== null) placeEntity(world, entity, controlPoint(lift));
   if (sink === undefined) return next;
   for (const handle of lift.colliders) sink.remove(handle as ColliderHandle);
   const { x, y, z } = liftPosition(lift);
@@ -504,8 +510,8 @@ function stepLift(
       blockedBy = holder(world, entity, lift, direction, pace * dt + LIFT_CLEARANCE);
       if (blockedBy === null) {
         velocity = direction * pace;
+        heading = direction;
         if (atStop) {
-          heading = direction;
           const position = liftPosition(lift);
           const from = known(lift.stops[last]).id;
           const to = known(lift.stops[target]).id;

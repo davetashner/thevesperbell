@@ -8,7 +8,9 @@
 //   prompts and run after the interaction system.
 // - `readDoorLeaf` is how a door's leaf object follows the sim: the leaf's pose at its openness,
 //   which RenderSync interpolates between ticks.
-// - `MechanismWatch` publishes what the doors and switches are doing, for the e2e
+// - `liftLooks` and `readLiftPlatform` do the same for a lift (mw-e42.6): its platform's boxes about
+//   its origin, and the origin at the lift's height.
+// - `MechanismWatch` publishes what the doors, switches and lifts are doing, for the e2e
 //   (#app[data-mechanisms]).
 //
 // - `sceneCheckpoints` reads which of a scene's trigger volumes are checkpoints (mw-e01.4), the
@@ -28,6 +30,10 @@ import {
   InventoryRules,
   keyring,
   leafPose,
+  LiftComponent,
+  liftPosition,
+  liftStopAt,
+  liftTarget,
   SceneSpawnComponent,
   SignalGraphComponent,
   signalSystem,
@@ -91,6 +97,7 @@ export function hasMechanisms(layout: SceneLayout): boolean {
       (spawn) =>
         spawn.door !== undefined ||
         spawn.switch !== undefined ||
+        spawn.lift !== undefined ||
         spawn.rope !== undefined ||
         spawn.impactSwitch !== undefined ||
         spawn.restPoint !== undefined ||
@@ -217,6 +224,34 @@ export function readDoorLeaf(view: SimView, entity: EntityId): Transform | undef
   return { position, rotation };
 }
 
+/** What a lift's platform looks like: its boxes (size and centre) about its origin. */
+export interface LiftLook {
+  readonly entity: EntityId;
+  readonly parts: readonly { readonly size: Vec3; readonly centre: Vec3 }[];
+}
+
+/** The platform looks of a scene's lifts: every part, solid or not. */
+export function liftLooks(world: World<never>, made: SceneMechanisms): LiftLook[] {
+  return made.lifts.flatMap((entity) => {
+    const lift = world.get(entity, LiftComponent);
+    if (lift === undefined) return [];
+    const parts = lift.parts.map(({ min, max }) => ({
+      size: { x: max.x - min.x, y: max.y - min.y, z: max.z - min.z },
+      centre: { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
+    }));
+    return [{ entity, parts }];
+  });
+}
+
+const NO_TURN = Object.freeze({ x: 0, y: 0, z: 0, w: 1 });
+
+/** The pose a lift's platform object takes: its origin at the lift's height. */
+export function readLiftPlatform(view: SimView, entity: EntityId): Transform | undefined {
+  const lift = view.get(entity, LiftComponent);
+  if (lift === undefined) return undefined;
+  return { position: liftPosition(lift), rotation: NO_TURN };
+}
+
 /** One door as the readout reports it. */
 export interface DoorReading {
   readonly status: DoorStatus;
@@ -224,10 +259,21 @@ export interface DoorReading {
   readonly openness: number;
 }
 
-/** What the doors, switches and ropes are doing, by spawn id. */
+/** One lift as the readout reports it. */
+export interface LiftReading {
+  /** The stop it rests at, or null between stops. */
+  readonly stop: string | null;
+  /** The stop it is at or heading for. */
+  readonly target: string;
+  /** Its platform's origin above the spawn point, metres, to 2 decimals. */
+  readonly height: number;
+}
+
+/** What the doors, switches, lifts and ropes are doing, by spawn id. */
 export interface MechanismReadout {
   readonly doors: Readonly<Record<string, DoorReading>>;
   readonly switches: Readonly<Record<string, number>>;
+  readonly lifts: Readonly<Record<string, LiftReading>>;
   /** Each rope or chain: holding what hangs from it, or gone (cut, burnt, snapped; mw-e03.13). */
   readonly ropes: Readonly<Record<string, 'holding' | 'gone'>>;
 }
@@ -262,12 +308,22 @@ export class MechanismWatch {
       const own = world.get(entity, SwitchComponent);
       if (own !== undefined) switches[name(entity)] = own.position;
     }
+    const lifts: Record<string, LiftReading> = {};
+    for (const entity of this.made.lifts) {
+      const lift = world.get(entity, LiftComponent);
+      if (lift === undefined) continue;
+      lifts[name(entity)] = {
+        stop: liftStopAt(lift)?.id ?? null,
+        target: liftTarget(lift).id,
+        height: Math.round(lift.height * 100) / 100,
+      };
+    }
     const ropes: Record<string, 'holding' | 'gone'> = {};
     for (const [entity, id] of this.ropeNames) {
       const released = world.get(entity, SupportComponent)?.released === true;
       ropes[id] = world.isAlive(entity) && !released ? 'holding' : 'gone';
     }
-    return { doors, switches, ropes };
+    return { doors, switches, lifts, ropes };
   }
 
   /** Whether a door is broken (its leaf is no longer drawn). */

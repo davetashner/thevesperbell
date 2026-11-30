@@ -215,6 +215,16 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `spawns[].switch.kind` | `"lever"` \| `"button"` \| `"crank"` \| `"wheel"` | required | lever, button, crank or wheel. |
 | `spawns[].switch.positions` | integer 2–8 | — | Positions it steps through (crank and wheel; a lever has 2, a button none). |
 | `spawns[].switch.initial` | integer ≥ 0 | `0` | Position it starts in (0 = off). |
+| `spawns[].lift` | object | — | Makes the spawned entity a lift: its platform, stops and speed (mw-e42.6). |
+| `spawns[].lift.piece` | ref → kit | required | Kit piece it carries (boxes only): its solid parts are the platform. |
+| `spawns[].lift.speed` | number > 0 ≤ 2.5 | required | Travel speed, metres a second. |
+| `spawns[].lift.departAfter` | number 0–10 | `0` | Seconds it waits at a stop between being sent and setting off. |
+| `spawns[].lift.stops` | list of object (at least 2) | required | Where it stops, lowest first. |
+| `spawns[].lift.stops[].id` | id | required | Name of the stop, unique in the lift (not up, down or next). |
+| `spawns[].lift.stops[].height` | number | required | Height of the piece's origin above the spawn point at this stop, metres. |
+| `spawns[].lift.stops[].openWhen` | string | — | Bool world fact that opens the stop: until it is true the lift neither stops here nor answers a call from here. |
+| `spawns[].lift.start` | id | — | Stop it starts at; the first by default. |
+| `spawns[].lift.control` | list of any (at least 3) | — | Where its own control is (Interact sends it to the next open stop), metres from the piece's origin before yaw; absent: it is only called. |
 | `spawns[].plate` | object | — | Makes the spawned entity a pressure plate that weighs what rests on it (mw-e03.19). |
 | `spawns[].plate.minWeight` | number > 0 | required | Lightest total weight that turns it on, kg. |
 | `spawns[].plate.maxWeight` | number > 0 | — | Heaviest total weight that keeps it on, kg; absent: no ceiling (too heavy fails). |
