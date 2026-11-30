@@ -117,10 +117,12 @@ describe('play script validation', () => {
     });
   });
 
+  // Every script in examples/ is checked, whatever it is called: a PR that adds one (as each
+  // player-facing PR is asked to) must not have to edit a list here, where they would all collide.
   it('the example scripts are valid and name their scene', () => {
     const dir = join(import.meta.dirname, 'examples');
     const files = readdirSync(dir).filter((file) => file.endsWith('.json'));
-    expect(files).toEqual(['combat-exhaust.json', 'stealth-alert.json']);
+    expect(files).toEqual(expect.arrayContaining(['combat-exhaust.json', 'stealth-alert.json']));
     for (const file of files) {
       const parsed = parsePlayScript(JSON.parse(readFileSync(join(dir, file), 'utf8')));
       expect(parsed, file).toMatchObject({ ok: true });
