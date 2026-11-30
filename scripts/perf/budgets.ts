@@ -74,7 +74,7 @@ const budgetSchema = z.strictObject({
   source: z
     .string({ error: `missing: cite the baseline as "${BASELINE_SOURCE_PREFIX}: <its words>"` })
     .refine((source) => quoteOf(source) !== undefined, {
-      message: `must cite the baseline as "${BASELINE_SOURCE_PREFIX}: <its words>"`,
+      error: `must cite the baseline as "${BASELINE_SOURCE_PREFIX}: <its words>"`,
     }),
   scene: z.string().optional(),
   preset: z.enum(['low', 'high']).optional(),

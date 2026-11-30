@@ -35,7 +35,7 @@ const scaleBySchema = z
       .default(0.25)
       .describe('Emission at `min`, 0–1; linear up to 1 at `max`.'),
   })
-  .refine((v) => v.max > v.min, { message: 'max must be greater than min', path: ['max'] });
+  .refine((v) => v.max > v.min, { error: 'max must be greater than min', path: ['max'] });
 
 /** One rule of a VFX cue sheet. */
 export const vfxCueRuleSchema = z

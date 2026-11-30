@@ -98,7 +98,7 @@ const cheatSchema = z
         effects: effects.optional().describe('Applied when it is caught (a fine, a grudge).'),
       })
       .refine((d) => d.disqualify || d.effects !== undefined, {
-        message: 'a caught cheat must disqualify or have effects',
+        error: 'a caught cheat must disqualify or have effects',
       })
       .describe('What happens when a watcher perceives it.'),
     undetected: z
@@ -127,7 +127,7 @@ const bettingSchema = z
             'Winnings are stake x numerator / denominator (rounded down), plus the stake back.',
           ),
       })
-      .refine((b) => b.minStake <= b.maxStake, { message: 'minStake must not exceed maxStake' })
+      .refine((b) => b.minStake <= b.maxStake, { error: 'minStake must not exceed maxStake' })
       .optional()
       .describe('A stake on the player winning, paid at fixed odds.'),
     throwMatch: z
@@ -139,7 +139,7 @@ const bettingSchema = z
       .describe('The book pays the player to lose.'),
   })
   .refine((b) => b.onPlayer !== undefined || b.throwMatch !== undefined, {
-    message: 'a book offers at least one of onPlayer, throwMatch',
+    error: 'a book offers at least one of onPlayer, throwMatch',
   })
   .describe('The betting book.');
 
@@ -160,10 +160,10 @@ export const contestSchema = z
       .array(participantSchema)
       .min(1)
       .refine((list) => new Set(list.map((p) => p.id)).size === list.length, {
-        message: 'participant ids must be unique',
+        error: 'participant ids must be unique',
       })
       .refine((list) => list.every((p) => p.id !== 'player'), {
-        message: '"player" is the player, not a rival',
+        error: '"player" is the player, not a rival',
       })
       .describe('The rivals; the player is always entered.'),
     scoring: z.array(scoringSchema).min(1).describe('How events turn into points.'),
@@ -173,7 +173,7 @@ export const contestSchema = z
         afterTicks: z.int().min(1).optional().describe('Ends this many ticks after it starts.'),
       })
       .refine((f) => f.firstTo !== undefined || f.afterTicks !== undefined, {
-        message: 'give `firstTo` or `afterTicks`',
+        error: 'give `firstTo` or `afterTicks`',
       })
       .describe('When it ends.'),
     win: z
@@ -193,7 +193,7 @@ export const contestSchema = z
       .array(cheatSchema)
       .default([])
       .refine((list) => new Set(list.map((c) => c.id)).size === list.length, {
-        message: 'cheat ids must be unique',
+        error: 'cheat ids must be unique',
       })
       .describe('Ways to cheat. Cheating is always possible and always has a consequence.'),
     betting: bettingSchema.optional(),
