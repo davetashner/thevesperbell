@@ -1,0 +1,555 @@
+{
+  "$schema": "../scene.schema.json",
+  "id": "loop-room",
+  "name": "Loop room",
+  "description": "Grey-box proof of the Deepworks loop (mw-e42.7; docs/design/deepworks.md): a rest lamp, a door beside it barred from its far side, and the long way round to that far side. The knight starts in the lamp room: the unlit lamp stands on a plinth by the north wall, in front of a grille, with the door beside it (Open door, greyed: Barred from the other side). The way round leaves by the east passage, bends north out of sight of the lamp, crosses a pillared gallery where a Forgotten miner walks the middle aisle (a dark side working behind the east wall, entered by a gap at each end, goes round it), crosses the cut, a 16 m drop, by a dog-leg crossing 2 m wide with no rail, runs west and then south down a long gallery past a store alcove with a chest, and turns east into the passage behind the door, about 170 m and 34 s at a run. From there the lamp shows through the grille; Lift bar opens the door for good (fact world.loop-room.door-open) and the lamp is 6 m away. With the lamp lit (world.loop-room.lamp-lit), a death anywhere in the scene wakes the player beside it with the door as they left it (respawn rule loop-room-lamp). Reach it with ?scene=loop-room.",
+  "grid": 1,
+  "camera": {
+    "position": [-6, 9, -11],
+    "target": [1, 0, 4]
+  },
+  "placements": [
+    {
+      "piece": "floor",
+      "at": [0.0, 0, 0.0],
+      "scale": [5.0, 1, 5.0]
+    },
+    {
+      "piece": "floor",
+      "at": [16.0, 0, 0.0],
+      "scale": [11.0, 1, 2.0]
+    },
+    {
+      "piece": "floor",
+      "at": [25.0, 0, 15.0],
+      "scale": [2.0, 1, 13.0]
+    },
+    {
+      "piece": "floor",
+      "at": [25.0, 0, 38.0],
+      "scale": [8.0, 1, 10.0]
+    },
+    {
+      "piece": "floor",
+      "at": [35.0, 0, 38.0],
+      "scale": [2.0, 1, 10.0]
+    },
+    {
+      "piece": "floor",
+      "at": [25.0, 0, 49.5],
+      "scale": [8.0, 1, 1.5]
+    },
+    {
+      "piece": "floor",
+      "at": [25.0, 0, 52.5],
+      "scale": [1.0, 1, 1.5]
+    },
+    {
+      "piece": "floor",
+      "at": [22.0, 0, 55.0],
+      "scale": [4.0, 1, 1.0]
+    },
+    {
+      "piece": "floor",
+      "at": [19.0, 0, 57.5],
+      "scale": [1.0, 1, 1.5]
+    },
+    {
+      "piece": "floor",
+      "at": [25.0, 0, 61.0],
+      "scale": [8.0, 1, 2.0]
+    },
+    {
+      "piece": "floor",
+      "at": [25.0, -16, 55.0],
+      "scale": [8.0, 1, 4.0]
+    },
+    {
+      "piece": "floor",
+      "at": [3.0, 0, 61.0],
+      "scale": [14.0, 1, 2.0]
+    },
+    {
+      "piece": "floor",
+      "at": [-9.0, 0, 34.0],
+      "scale": [2.0, 1, 25.0]
+    },
+    {
+      "piece": "floor",
+      "at": [-14.0, 0, 36.0],
+      "scale": [3.0, 1, 4.0]
+    },
+    {
+      "piece": "floor",
+      "at": [-2.5, 0, 7.0],
+      "scale": [8.5, 1, 2.0]
+    },
+    {
+      "piece": "wall",
+      "at": [0.0, 0, -5],
+      "scale": [5.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-7.5, 0, 5],
+      "scale": [3.5, 1, 1]
+    },
+    {
+      "piece": "pillar",
+      "at": [-3.75, 0, 5],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [-3.25, 0, 5],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [-2.75, 0, 5],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [-2.25, 0, 5],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "wall",
+      "at": [-1.5, 0, 5],
+      "scale": [0.5, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [0, 0, 5]
+    },
+    {
+      "piece": "wall",
+      "at": [3.5, 0, 5],
+      "scale": [2.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-0.5, 0, 9],
+      "scale": [6.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [16.0, 0, -2],
+      "scale": [11.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [14.0, 0, 2],
+      "scale": [9.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [20.0, 0, 28],
+      "scale": [3.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [32.0, 0, 28],
+      "scale": [5.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [20.0, 0, 48],
+      "scale": [3.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [32.0, 0, 48],
+      "scale": [5.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [11.0, 0, 63],
+      "scale": [22.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [5.0, 0, 59],
+      "scale": [12.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-14.0, 0, 32],
+      "scale": [3.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-14.0, 0, 40],
+      "scale": [3.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-5, 0, 0.0],
+      "yaw": 90,
+      "scale": [5.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [5, 0, -3.5],
+      "yaw": 90,
+      "scale": [1.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [5, 0, 3.5],
+      "yaw": 90,
+      "scale": [1.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [6, 0, 7.0],
+      "yaw": 90,
+      "scale": [2.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [27, 0, 13.0],
+      "yaw": 90,
+      "scale": [15.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [23, 0, 15.0],
+      "yaw": 90,
+      "scale": [13.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [17, 0, 39.5],
+      "yaw": 90,
+      "scale": [11.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [17, -16, 55.0],
+      "yaw": 90,
+      "scale": [4.0, 6.3, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [33, 0, 28.5],
+      "yaw": 90,
+      "scale": [0.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [33, 0, 38.0],
+      "yaw": 90,
+      "scale": [7.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [33, 0, 49.0],
+      "yaw": 90,
+      "scale": [2.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [33, -16, 55.0],
+      "yaw": 90,
+      "scale": [4.0, 6.3, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [33, 0, 61.0],
+      "yaw": 90,
+      "scale": [2.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [37, 0, 38.0],
+      "yaw": 90,
+      "scale": [10.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-11, 0, 18.5],
+      "yaw": 90,
+      "scale": [13.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-11, 0, 51.5],
+      "yaw": 90,
+      "scale": [11.5, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-17, 0, 36.0],
+      "yaw": 90,
+      "scale": [4.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [-7, 0, 34.0],
+      "yaw": 90,
+      "scale": [25.0, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [25.0, -16, 51],
+      "scale": [8.0, 5.3, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [25.0, -16, 59],
+      "scale": [8.0, 5.3, 1]
+    },
+    {
+      "piece": "pillar",
+      "at": [25, -16, 55],
+      "scale": [2, 5.3, 2]
+    },
+    {
+      "piece": "pillar",
+      "at": [19, -16, 55],
+      "scale": [2, 5.3, 2]
+    },
+    {
+      "piece": "pillar",
+      "at": [21, 0, 32],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [21, 0, 36],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [21, 0, 40],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [21, 0, 44],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [29, 0, 32],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [29, 0, 36],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [29, 0, 40],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "pillar",
+      "at": [29, 0, 44],
+      "scale": [1.5, 1, 1.5]
+    },
+    {
+      "piece": "platform",
+      "at": [-3, 0, 3.5],
+      "scale": [0.3, 1.1, 0.3],
+      "purpose": "blocking"
+    }
+  ],
+  "spawns": [
+    {
+      "id": "player-start",
+      "at": [0, 0, -3.5],
+      "tags": ["player-start"]
+    },
+    {
+      "id": "loop-lamp",
+      "at": [-3, 1.25, 3.5],
+      "lightSource": {
+        "variant": "lamp",
+        "unlit": true,
+        "infiniteFuel": true
+      },
+      "restPoint": {
+        "kind": "lamp",
+        "fact": "world.loop-room.lamp-lit",
+        "wake": "loop-lamp-wake"
+      },
+      "interact": {
+        "affordances": [
+          {
+            "verb": "light",
+            "label": "Light the lamp"
+          },
+          {
+            "verb": "rest",
+            "label": "Rest at the lamp"
+          }
+        ],
+        "range": 2.6,
+        "anchor": [0, 0, 0],
+        "radius": 0.4
+      }
+    },
+    {
+      "id": "loop-lamp-wake",
+      "at": [-1.5, 0, 1.5]
+    },
+    {
+      "id": "loop-door",
+      "at": [0, 0, 5],
+      "door": {
+        "profile": "wooden-door",
+        "swing": "back",
+        "hinge": "right",
+        "bar": {
+          "face": "north",
+          "fact": "world.loop-room.door-open"
+        }
+      }
+    },
+    {
+      "id": "door-far-side",
+      "at": [0, 0, 6.5],
+      "yaw": 180
+    },
+    {
+      "id": "corridor-end",
+      "at": [0, 0, 7],
+      "tags": ["goal"]
+    },
+    {
+      "id": "the-crossing",
+      "at": [25, 0, 55]
+    },
+    {
+      "id": "gallery-forgotten",
+      "at": [25, 0, 38],
+      "yaw": 180,
+      "creature": "forgotten-miner",
+      "patrol": [
+        [25, 0, 34],
+        [25, 0, 43]
+      ],
+      "leash": {
+        "radius": 12
+      }
+    },
+    {
+      "id": "store-chest",
+      "at": [-15, 0, 36],
+      "yaw": 90,
+      "container": {
+        "loot": "testbed-supply-crate"
+      }
+    },
+    {
+      "id": "sconce-east-passage",
+      "at": [12, 2.25, 1.75],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-north-passage",
+      "at": [26.75, 2.25, 13],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-gallery-south",
+      "at": [17.25, 2.25, 33],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-gallery-north",
+      "at": [17.25, 2.25, 43],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-cut-south",
+      "at": [20, 2.25, 48.25],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-cut-north",
+      "at": [25, 2.25, 62.75],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-west-passage",
+      "at": [1, 2.25, 62.75],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-long-gallery-north",
+      "at": [-7.25, 2.25, 49],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    },
+    {
+      "id": "sconce-long-gallery-south",
+      "at": [-7.25, 2.25, 19],
+      "tags": ["sconce"],
+      "lightSource": {
+        "variant": "sconce",
+        "infiniteFuel": true
+      }
+    }
+  ],
+  "light": {
+    "ambient": 0.26,
+    "ambientZones": [
+      {
+        "id": "side-working",
+        "min": [33, 0, 28],
+        "max": [37, 3, 48],
+        "level": 0.05
+      },
+      {
+        "id": "the-cut",
+        "min": [17, -16, 51],
+        "max": [33, -0.5, 59],
+        "level": 0.03
+      }
+    ]
+  },
+  "environment": {
+    "sky": "#1B1A18",
+    "fog": {
+      "color": "#2A2824",
+      "near": 20,
+      "far": 110
+    }
+  }
+}

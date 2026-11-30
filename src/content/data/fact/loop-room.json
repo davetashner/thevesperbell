@@ -1,0 +1,22 @@
+{
+  "$schema": "../fact.schema.json",
+  "id": "loop-room",
+  "name": "Loop room facts",
+  "notes": "Facts of the grey-box loop room (scene loop-room, mw-e42.7): the proof of the Deepworks loop, a rest lamp with a door beside it that is barred from its far side.",
+  "facts": [
+    {
+      "key": "world.loop-room.lamp-lit",
+      "type": "bool",
+      "default": false,
+      "description": "The loop room's rest lamp (spawn loop-lamp) has been lit (mw-e42.4). Set the first time heat lights it; never reset. While set, the lamp keeps burning across saves and a death in the scene wakes the player beside it (respawn rule loop-room-lamp).",
+      "owner": "rest"
+    },
+    {
+      "key": "world.loop-room.door-open",
+      "type": "bool",
+      "default": false,
+      "description": "The loop room's shortcut is open: the bar of the door beside the lamp (spawn loop-door) has been lifted from the passage behind it, or the door broken down (mw-e42.3). Set once, for good; the stand-in for world.deepworks.barred-door-open.",
+      "owner": "mechanisms"
+    }
+  ]
+}
