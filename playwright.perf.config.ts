@@ -77,9 +77,12 @@ export default defineConfig({
       },
     },
   ],
+  // Two preview servers of one project: vite 8.4 locks a project to one preview process and the
+  // second fails with "Found another Vite preview process", so both pass --bypass-lock. Each has
+  // its own port and --strictPort, which is the guard that matters here.
   webServer: [
     {
-      command: `vite build && exec vite preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,
+      command: `vite build && exec vite preview --host 127.0.0.1 --port ${String(PORT)} --strictPort --bypass-lock`,
       url: `http://127.0.0.1:${String(PORT)}`,
       reuseExistingServer: false,
       timeout: 180_000,
@@ -88,7 +91,7 @@ export default defineConfig({
       // The probe build (mw-e02.8) for the latency project, in its own directory and on its own port
       // so the ci project's bundle size and transfer budgets still measure the production build.
       // vite.config.ts serves it cross-origin isolated (5 µs timer ticks for the cost samples).
-      command: `export VESPER_LATENCY_PROBE=on && vite build --outDir ${LATENCY_BUILD} && exec vite preview --outDir ${LATENCY_BUILD} --host 127.0.0.1 --port ${String(LATENCY_PORT)} --strictPort`,
+      command: `export VESPER_LATENCY_PROBE=on && vite build --outDir ${LATENCY_BUILD} && exec vite preview --outDir ${LATENCY_BUILD} --host 127.0.0.1 --port ${String(LATENCY_PORT)} --strictPort --bypass-lock`,
       url: `http://127.0.0.1:${String(LATENCY_PORT)}`,
       reuseExistingServer: false,
       timeout: 180_000,
