@@ -1,0 +1,21 @@
+{
+  "$schema": "../item.schema.json",
+  "id": "vanes-key-ring",
+  "category": "key",
+  "name": "Vane's key ring",
+  "description": "A heavy brass ring of keys, each stamped with the Vane Deepworks mark. One is newer than the others and has hardly been turned.",
+  "notes": "Harrow Vane's keys (docs/design/deepworks.md, Locks and keys; mw-e42.14): a master key by lock tag `vane-deepworks`, which the mine-gate padlock and Vane's door carry, so the ring opens both and the gate's social route (bible 4.1 beat 5) has its key. Reusable and a quest item: it stays on the keyring. Vane carries it: his creature's loot table `npc-vane-carried` drops it where he dies. Persuading or bargaining it from him is not built yet (vane-bounty has no key outcome; the expose line 'Hale will want my keys. Take them.' gives nothing), and stealing it is the thief systems' (bead scope, out). Placeholder text until e39-item-creature-text.",
+  "icon": "icon-item-iron-key-01",
+  "value": 0,
+  "worldProperties": {
+    "material": "iron"
+  },
+  "flags": {
+    "unique": true,
+    "questItem": true
+  },
+  "key": {
+    "opens": [],
+    "opensTag": "vane-deepworks"
+  }
+}

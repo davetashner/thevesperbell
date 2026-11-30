@@ -317,19 +317,23 @@ describe('loot-table validator: scene containers (mw-e18.3)', () => {
   });
 });
 
-/** A scene placing creatures: spawn id → its creature and what it carries. */
+/** A scene placing creatures: spawn id → its creature, what it carries and its hours there. */
 const creatureScene = (
   id: string,
-  spawns: Record<string, { creature: string; carries?: [string, number][] }>,
+  spawns: Record<
+    string,
+    { creature: string; carries?: [string, number][]; hours?: [number, number] }
+  >,
 ): LoadedEntry => {
   const value = {
     id,
-    spawns: Object.entries(spawns).map(([spawn, { creature, carries }]) => ({
+    spawns: Object.entries(spawns).map(([spawn, { creature, carries, hours }]) => ({
       id: spawn,
       creature: { id: creature },
       ...(carries !== undefined && {
         carries: carries.map(([item, count]) => ({ item: { id: item }, count })),
       }),
+      ...(hours !== undefined && { presence: { hours } }),
     })),
   };
   return { type: 'scene', file: `s/${id}.json`, value };
@@ -351,6 +355,21 @@ describe('loot-table validator: creature drops (mw-e01.5)', () => {
       e.type === 'scene' ? creatureScene('hall', { throne: { creature: 'king' } }) : e,
     );
     expect(errors(once)).toEqual([]);
+  });
+
+  it('mw-e42.14: a creature’s scheduled spawns are one person, so its unique key is one placement', () => {
+    const entries = [
+      item('crown', true),
+      creature('king', 'regalia'),
+      table({ id: 'regalia', guaranteed: [{ item: 'crown' }] }),
+      creatureScene('hall', { throne: { creature: 'king', hours: [6, 18] } }),
+      creatureScene('keep', { bed: { creature: 'king', hours: [18, 6] } }),
+    ];
+    expect(errors(entries)).toEqual([]);
+    const double = [...entries, creatureScene('crypt', { tomb: { creature: 'king' } })];
+    expect(errors(double)).toEqual([
+      't/regalia.json#/guaranteed/0: unique item "crown" is guaranteed in 2 placements; it may be guaranteed in at most one: scene:crypt/tomb (creature:king) (via loot-table:regalia guaranteed[0]), schedule scene:hall/throne + scene:keep/bed (creature:king) (via loot-table:regalia guaranteed[0])',
+    ]);
   });
 
   it('AC-2: a placed creature’s table that is missing fails once, however often it is placed', () => {

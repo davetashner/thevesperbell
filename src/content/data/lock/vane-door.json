@@ -1,0 +1,10 @@
+{
+  "$schema": "../lock.schema.json",
+  "id": "vane-door",
+  "name": "Vane's door on the Bell Line",
+  "notes": "The lock on Vane's door between the silver galleries and his sealed gallery (docs/design/deepworks.md, Locks and keys; route matrix `vane-door`; mw-e42.14). Vane's key ring opens it by the `vane-deepworks` tag and Duggan Marl's spare by its id; a thief picks it (tier 3, a better lock than the gate's), and a knight smashes the door it sits in. The door and its placement in the deepworks scene are mw-e26.4.",
+  "tier": 3,
+  "pickTier": 3,
+  "tags": ["vane-deepworks"],
+  "hint": "Locked. New brass on old timber, and Vane's mark on the plate."
+}
