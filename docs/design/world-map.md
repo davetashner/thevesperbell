@@ -2,7 +2,7 @@
 
 The plan every level bead builds from (mw-e24.1). It is data first: [`src/content/data/world/connectivity.json`](../../src/content/data/world/connectivity.json) (schema: [world-schema](../content/world-schema.md)) holds the nodes, edges and loops below, `pnpm world:validate` proves it (CI job `world-validate`), and this page explains it. Canon is story bible §3.1 (the region), §3.5 (locations), §3.6 (Wendmouth) and §4.1 (the beat sheet); every name below is the bible's.
 
-"Small world with surprising density" (CONSTITUTION): paths loop together and reveal shortcuts as the player gains abilities. The map keeps that promise in three ways: ten loops (below), at least one ability-gated shortcut per class, and a main quest that never needs anything optional.
+"Small world with surprising density" (CONSTITUTION): paths loop together and reveal shortcuts as the player gains abilities. The map keeps that promise in three ways: ten loops of the bible and seven inside the Deepworks (below), at least one ability-gated shortcut per class, and a main quest that never needs anything optional.
 
 ## Reading the map
 
@@ -158,6 +158,12 @@ flowchart LR
   silver_galleries --- lower_deepworks
   silver_galleries ---|door| vane_sealed_gallery
   vane_sealed_gallery ---|door| breach
+  winch_house -.-|shortcut| old_galleries
+  winch_house -.-|shortcut| silver_galleries
+  winch_house -.-|shortcut| vane_sealed_gallery
+  old_galleries -.-|shortcut| silver_galleries
+  old_galleries -->|one-way| lower_deepworks
+  lower_deepworks -.-|shortcut| silver_galleries
   under_the_bridge --- briar_glen_quay
   briar_glen_quay --- weeping_adit_mouth
   weeping_adit_mouth -.-|shortcut| lower_deepworks
@@ -221,8 +227,17 @@ Each loop is a simple cycle of edges the validator checks. "Every loop is a shor
 | `millweir-far-bank`: Millweir sluice walk and the Briarwood far bank | `sluice-walk`, `hub-far-bank`, `edge-hub`, `lane-briarwood-edge`, `riverbank-path`, `under-the-bridge-quay`, `quay-millweir` | `sluice-walk` |
 | `towpath-barge`: Towpath and barge, quay to Kestrel Lock | `quay-millweir`, `millweir-kestrel-lock`, `barge-quay-lock` | `barge-quay-lock` |
 | `wendmouth-link`: Towpath and barge to Wendmouth | `towpath-lock-wharf`, `barge-lock-wharf` | `barge-lock-wharf` |
+| `deepworks-barred-door`: Barred door, old galleries back to the lamp | `winch-barred-door`, `winch-galleries` | `winch-barred-door` |
+| `deepworks-silver-landing`: Cage silver landing, silver galleries back to the lamp | `cage-silver-landing`, `winch-galleries`, `galleries-rootcellar`, `rootcellar-silver` | `cage-silver-landing` |
+| `deepworks-haulage-landing`: Haulage landing, Vane's gallery back to the lamp | `cage-haulage-landing`, `winch-galleries`, `galleries-rootcellar`, `rootcellar-silver`, `silver-vane-gallery` | `cage-haulage-landing` |
+| `deepworks-grille-hatch`: Grille hatch, silver galleries up to the old galleries | `grille-hatch`, `galleries-rootcellar`, `rootcellar-silver` | `grille-hatch` |
+| `deepworks-ore-chute`: Ore chute, old galleries down to the lower Deepworks | `ore-chute`, `silver-lower`, `rootcellar-silver`, `galleries-rootcellar` | `ore-chute` (one-way) |
+| `deepworks-sump-ladder`: Sump ladder, lower Deepworks up to the silver galleries | `sump-ladder`, `silver-lower` | `sump-ladder` |
+| `deepworks-chute-ladder-hatch`: Down the ore chute, up the sump ladder and the grille hatch | `ore-chute`, `sump-ladder`, `grille-hatch` | `sump-ladder`, `grille-hatch` |
 
 Land loops: forest ↔ watchtower ↔ priory; watchtower supply tunnel ↔ upper mine; priory crypt / Sounding Shaft ↔ Knot; Glen Well ↔ cistern ↔ priory; jail drain ↔ cistern. River loops: Weeping Adit ↔ lower Deepworks; Stone Stair (cutting hall → quay, one-way); Millweir sluice walk ↔ Briarwood far bank; the towpath (always open) and the barge (mornings) between Briar Glen Quay, Kestrel Lock and Wendmouth.
+
+The Deepworks loops are the interlocked mine of [deepworks.md](deepworks.md) (ADR-0009, mw-e42.2): three shortcuts that return to the winch-house lamp (`winch-barred-door`, `cage-silver-landing`, `cage-haulage-landing`) and three sideways links (`grille-hatch`, `ore-chute`, `sump-ladder`). The map's nodes are whole zones, so the barred door and the sump ladder run beside an existing edge between the same two zones and close a two-edge loop: in the scene the barred door opens at the far end of the old galleries, the sump ladder at the far side of the silver seams. The validator checks each of these six edges stays inside the mine (both ends are `deepworks` nodes), has the right kind (a lamp shortcut ends at `winch-house`) and closes a loop (`INTERLOCKS` in `src/tools/world/validate.ts`); how far each zone is from the lamp once they are open is mw-e42.20.
 
 ## The barge and towpath to Wendmouth
 
@@ -377,6 +392,12 @@ Edges open to all four classes (the boarded mine gate, the ledge climb to the ro
 | `silver-lower` | `silver-galleries` | `lower-deepworks` | path |  |  | planned: mw-e26.2 |
 | `silver-vane-gallery` | `silver-galleries` | `vane-sealed-gallery` | door |  |  | planned: mw-e26.4 |
 | `vane-gallery-breach` | `vane-sealed-gallery` | `breach` | door |  |  | planned: mw-e26.4 |
+| `winch-barred-door` | `winch-house` | `old-galleries` | shortcut | `{"fact":"world.deepworks.barred-door-open"}` |  | planned: mw-e42.8 |
+| `cage-silver-landing` | `winch-house` | `silver-galleries` | shortcut | `{"fact":"world.deepworks.silver-landing-open"}` |  | planned: mw-e42.10 |
+| `cage-haulage-landing` | `winch-house` | `vane-sealed-gallery` | shortcut | `{"fact":"world.deepworks.haulage-landing-open"}` |  | planned: mw-e42.12 |
+| `grille-hatch` | `old-galleries` | `silver-galleries` | shortcut | `{"fact":"world.deepworks.grille-hatch-open"}` |  | planned: mw-e42.11 |
+| `ore-chute` | `old-galleries` | `lower-deepworks` | one-way |  |  | planned: mw-e42.23 |
+| `sump-ladder` | `lower-deepworks` | `silver-galleries` | shortcut | `{"fact":"world.deepworks.sump-drained"}` |  | planned: mw-e42.13 |
 | `under-the-bridge-quay` | `under-the-bridge` | `briar-glen-quay` | path |  |  | `under-the-bridge/riverbank-down`, `briar-glen-river/path-up` |
 | `quay-adit-mouth` | `briar-glen-quay` | `weeping-adit-mouth` | path |  |  | planned: mw-e25.13 |
 | `weeping-adit` | `weeping-adit-mouth` | `lower-deepworks` | shortcut | `{"fact":"world.weeping-adit.passage-open"}` |  | planned: mw-e25.13 |
@@ -533,6 +554,12 @@ Most of these edges are already walkable even though no transition volume carrie
 | mw-e25.25 | `hub-priory-road` |
 | mw-e26.2 | `winch-galleries`, `galleries-rootcellar`, `rootcellar-silver`, `silver-lower` |
 | mw-e26.4 | `silver-vane-gallery`, `vane-gallery-breach` |
+| mw-e42.8 | `winch-barred-door` |
+| mw-e42.10 | `cage-silver-landing` |
+| mw-e42.11 | `grille-hatch` (the grille itself in the old galleries is mw-e42.9) |
+| mw-e42.12 | `cage-haulage-landing` |
+| mw-e42.13 | `sump-ladder` |
+| mw-e42.23 | `ore-chute` |
 | mw-e26.5 | `priory-gate-nave`, `nave-choir`, `nave-garden`, `nave-crypt-stair`, `crypt-stair-crypt` |
 | mw-e26.7 | `choir-scriptorium` |
 | mw-e26.8 | `nave-belfry` |

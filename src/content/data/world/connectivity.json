@@ -1033,6 +1033,69 @@
       "notes": "The breach, sealable."
     },
     {
+      "id": "winch-barred-door",
+      "from": "winch-house",
+      "to": "old-galleries",
+      "kind": "shortcut",
+      "unlock": {
+        "fact": "world.deepworks.barred-door-open"
+      },
+      "bead": "mw-e42.8",
+      "notes": "The barred door beside the lamp (docs/design/deepworks.md, ADR-0009): seen from the winch house on arrival, its bar is on the gallery side and is lifted from the far end of the old galleries by the camp door, so about 180 m and two patrols become at most 40 m. Anything that can pull the bar from the near side lifts it early, which today is the sorcerer's Mage Hand (ADR-0009 decision 6); everyone else walks round. Planned: the door is mw-e42.8 (the barred-door mechanism mw-e42.3)."
+    },
+    {
+      "id": "cage-silver-landing",
+      "from": "winch-house",
+      "to": "silver-galleries",
+      "kind": "shortcut",
+      "unlock": {
+        "fact": "world.deepworks.silver-landing-open"
+      },
+      "bead": "mw-e42.10",
+      "notes": "The cage's silver landing (docs/design/deepworks.md): anyone can drop the cage from the winch house and ride down, but the landing gate is latched from inside the silver galleries, so the first ride only shows it behind bars. Once open it is at most 60 m of walking plus one ride from the lamp, and return trips can bypass the goblin camp. Planned: the cage and its landings are mw-e42.10 (the moving lift mw-e42.6)."
+    },
+    {
+      "id": "cage-haulage-landing",
+      "from": "winch-house",
+      "to": "vane-sealed-gallery",
+      "kind": "shortcut",
+      "unlock": {
+        "fact": "world.deepworks.haulage-landing-open"
+      },
+      "bead": "mw-e42.12",
+      "notes": "Vane's haulage landing, the cage's lowest stop below the Bell Line (ADR-0009 decision 5: Vane deepened the shaft to haul relics up). Glimpsed chained from the cage; Vane's chain is undone from inside his gallery. Once open the lamp is one ride from the breach and the Knot. Planned: mw-e42.12."
+    },
+    {
+      "id": "grille-hatch",
+      "from": "old-galleries",
+      "to": "silver-galleries",
+      "kind": "shortcut",
+      "unlock": {
+        "fact": "world.deepworks.grille-hatch-open"
+      },
+      "bead": "mw-e42.11",
+      "notes": "A floor grille in the old galleries looking down on the silver level, which is a hatch barred on its underside (ADR-0009 decision 8): seen early from above, opened from the ladder below in the silver seams. A sideways link away from the lamp. Planned: the ladder and the bar are mw-e42.11, the grille in the old galleries mw-e42.9."
+    },
+    {
+      "id": "ore-chute",
+      "from": "old-galleries",
+      "to": "lower-deepworks",
+      "kind": "one-way",
+      "bead": "mw-e42.23",
+      "notes": "The ore chute (ADR-0009 decision 8): a dark mouth in the side working of the old galleries, an optional one-way slide down to the lower Deepworks. Nothing to open, so no fact; the way back is the sump ladder or the silver galleries. Planned: mw-e42.23."
+    },
+    {
+      "id": "sump-ladder",
+      "from": "lower-deepworks",
+      "to": "silver-galleries",
+      "kind": "shortcut",
+      "unlock": {
+        "fact": "world.deepworks.sump-drained"
+      },
+      "bead": "mw-e42.13",
+      "notes": "The sump ladder (ADR-0009 decision 7): its foot is under water in the flooded gallery until the Frozen Channel is solved, which lowers the gallery (not the Weeping Adit) and uncovers a ladder up to the far side of the silver seams. Planned: mw-e42.13."
+    },
+    {
       "id": "under-the-bridge-quay",
       "from": "under-the-bridge",
       "to": "briar-glen-quay",
@@ -1561,6 +1624,52 @@
       "id": "wendmouth-link",
       "name": "Towpath and barge to Wendmouth",
       "edges": ["towpath-lock-wharf", "barge-lock-wharf"]
+    },
+    {
+      "id": "deepworks-barred-door",
+      "name": "Barred door, old galleries back to the lamp",
+      "edges": ["winch-barred-door", "winch-galleries"]
+    },
+    {
+      "id": "deepworks-silver-landing",
+      "name": "Cage silver landing, silver galleries back to the lamp",
+      "edges": [
+        "cage-silver-landing",
+        "winch-galleries",
+        "galleries-rootcellar",
+        "rootcellar-silver"
+      ]
+    },
+    {
+      "id": "deepworks-haulage-landing",
+      "name": "Haulage landing, Vane's gallery back to the lamp",
+      "edges": [
+        "cage-haulage-landing",
+        "winch-galleries",
+        "galleries-rootcellar",
+        "rootcellar-silver",
+        "silver-vane-gallery"
+      ]
+    },
+    {
+      "id": "deepworks-grille-hatch",
+      "name": "Grille hatch, silver galleries up to the old galleries",
+      "edges": ["grille-hatch", "galleries-rootcellar", "rootcellar-silver"]
+    },
+    {
+      "id": "deepworks-ore-chute",
+      "name": "Ore chute, old galleries down to the lower Deepworks",
+      "edges": ["ore-chute", "silver-lower", "rootcellar-silver", "galleries-rootcellar"]
+    },
+    {
+      "id": "deepworks-sump-ladder",
+      "name": "Sump ladder, lower Deepworks up to the silver galleries",
+      "edges": ["sump-ladder", "silver-lower"]
+    },
+    {
+      "id": "deepworks-chute-ladder-hatch",
+      "name": "Down the ore chute, up the sump ladder and the grille hatch",
+      "edges": ["ore-chute", "sump-ladder", "grille-hatch"]
     }
   ]
 }
