@@ -21,8 +21,10 @@ import {
   DEFAULT_GAIT_TUNING,
   Died,
   DodgedHit,
+  doorBarred,
   doorBlocked,
   doorStateChanged,
+  doorUnbarred,
   factChanged,
   fireBurntOut,
   fireExtinguished,
@@ -550,5 +552,21 @@ export const CUE_EVENT_BINDINGS: Readonly<Record<CueEventName, CueEventBinding>>
   mechanismJammed: bind(mechanismJammed, (e, look) => ({
     anchors: { entity: { entity: e.entity }, source: at(e.source) },
     facts: { ...materialFacts('entity', e.entity, look), frozen: e.frozen },
+  })),
+  doorBarred: bind(doorBarred, (e, look) => ({
+    anchors: {
+      entity: { entity: e.entity, position: e.position },
+      at: { position: e.position },
+      source: at(e.source),
+    },
+    facts: { ...materialFacts('entity', e.entity, look), face: e.face },
+  })),
+  doorUnbarred: bind(doorUnbarred, (e, look) => ({
+    anchors: {
+      entity: { entity: e.entity, position: e.position },
+      at: { position: e.position },
+      source: at(e.source),
+    },
+    facts: { ...materialFacts('entity', e.entity, look), face: e.face },
   })),
 };

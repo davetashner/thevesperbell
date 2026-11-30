@@ -3,7 +3,9 @@
 // Leaving: `TransitionController` listens for the sim's `areaTransition` (the player walked into a
 // volume) and, at the next point between sim steps, captures the carry (which captures the area's
 // level deltas), records the hand-off in session storage and reloads the page into the target scene.
-// A hand-off that outlasts the loading delay shows the area's name over the old page.
+// A hand-off that outlasts the loading delay shows the area's name over the old page. A wake after
+// death (mw-e42.5) leaves the same way through `depart`, at once and with the wake riding the
+// hand-off, to the same scene or another.
 //
 // Arriving: `Arrival` starts when the target page boots and ends when it is playable. It shows the
 // same overlay if the boot outlasts the delay, and reports how long the whole transition took (from
@@ -23,7 +25,13 @@ import {
 import { showAreaLoadingAfter, type AreaLoading, type AreaLoadingOptions } from '@ui/area-loading';
 import type { SaveRegistry } from '../save/format';
 import { captureCarry } from './carry';
-import { transitSearch, writeTransit, type Transit, type TransitStorage } from './payload';
+import {
+  transitSearch,
+  writeTransit,
+  type Transit,
+  type TransitStorage,
+  type TransitWake,
+} from './payload';
 
 /** What #app[data-transit] carries. */
 export type TransitReadout =
@@ -104,8 +112,32 @@ export class TransitionController {
 
   /** Call after every sim step: the hand-off happens here, between steps. */
   afterStep(): void {
+    this.handOff();
+  }
+
+  /**
+   * A wake after death (mw-e42.5): hands off to `spawn` of `scene` now, with `wake` for the arriving
+   * page to finish. Call between sim steps (the death screen holds the sim). False when a crossing
+   * is already leaving or the hand-off failed (the player stays, with the reason warned).
+   */
+  depart(scene: string, spawn: string, wake: TransitWake): boolean {
+    if (this.pending !== undefined) return false;
+    const { options } = this;
+    this.pending = {
+      tick: options.world.tick,
+      from: options.sceneId?.() ?? '',
+      transition: 'wake',
+      scene,
+      spawn,
+      follow: false,
+      entity: options.player,
+    };
+    return this.handOff(wake);
+  }
+
+  private handOff(wake?: TransitWake): boolean {
     const crossing = this.pending;
-    if (crossing === undefined || this.started) return;
+    if (crossing === undefined || this.started) return false;
     this.started = true;
     const { options } = this;
     let transit: Transit;
@@ -123,6 +155,7 @@ export class TransitionController {
         areaName: options.areaName(crossing.scene),
         startedAt: options.now(),
         carry: captureCarry(options.world, options.player, options.registry),
+        ...(wake !== undefined && { wake }),
       };
       writeTransit(options.session, transit);
     } catch (error) {
@@ -130,7 +163,7 @@ export class TransitionController {
       options.warn?.(`area transition to ${crossing.scene} failed: ${String(error)}`);
       this.pending = undefined;
       this.started = false;
-      return;
+      return false;
     }
     this.stop();
     showAreaLoadingAfter(options.overlayParent, transit.areaName, options.overlay);
@@ -142,6 +175,7 @@ export class TransitionController {
       follow: transit.follow,
     });
     options.navigate(transitSearch(options.search(), transit.to));
+    return true;
   }
 }
 

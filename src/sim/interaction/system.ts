@@ -338,6 +338,21 @@ function reasonFor(
   return undefined;
 }
 
+/**
+ * Interact was pressed on a focused object that offers something, none of which the actor can use
+ * right now (the prompt is greyed, with its reason). Nothing is performed; this only says the press
+ * happened, so the object's owner can answer it (mw-e42.26: a barred door rattles). Fired once per
+ * press.
+ */
+export interface RefusedInteraction {
+  readonly actor: EntityId;
+  readonly target: EntityId;
+  /** The headline affordance the prompt shows greyed: the object's first. */
+  readonly verb: string;
+}
+
+export const interactionRefused = defineEvent<RefusedInteraction>('interactionRefused');
+
 /** Index of the first affordance `actor` can use on `target`, or −1. */
 function primaryIndex(
   world: World<never>,
@@ -553,6 +568,12 @@ export function interactionSystem<TInput>(
           } else if (button?.pressed === true) {
             if (needed <= 1) fire();
             else if (button.held) hold = { target, affordance: index, ticks: 1 };
+          }
+        } else if (target !== null && button?.pressed === true) {
+          // Nothing it offers can be used: the press is refused, and reported (see the event).
+          const headline = affordances[0];
+          if (headline !== undefined) {
+            world.events.emit(interactionRefused, { actor, target, verb: headline.verb });
           }
         }
 

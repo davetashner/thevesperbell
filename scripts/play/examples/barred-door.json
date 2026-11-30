@@ -1,15 +1,16 @@
 {
-  "description": "Mechanism room, the corridor's barred door (mw-e42.3). From the corridor (south) the prompt reads Open door, greyed, Barred from the other side, and Interact does nothing. From the nook behind it (north) the prompt reads Lift bar; Interact lifts the bar and the door swings open into the corridor.",
+  "description": "Mechanism room, the corridor's barred door (mw-e42.3). From the corridor (south) the prompt reads Open door, greyed, Barred from the other side, and Interact only rattles it (the cue and its caption, Barred door rattling; mw-e42.26); no beam shows on this face. From the nook behind it (north) a dark beam lies across the door and the prompt reads Lift bar; Interact lifts the bar (a thud, captioned Bar lifted), the beam is gone and the door swings open into the corridor.",
   "scene": "mechanism-room",
   "query": "debug=1",
   "sampleEveryTicks": 20,
   "probes": {
     "door": "mechanisms.doors.barred-door.status",
+    "beam": "doorBars.barred-door",
     "openness": "mechanisms.doors.barred-door.openness",
     "player": "player.position"
   },
   "sheet": {
-    "label": ["door", "openness"]
+    "label": ["door", "beam", "openness"]
   },
   "steps": [
     {
@@ -23,8 +24,8 @@
     { "do": "press", "code": "KeyE", "holdTicks": 3 },
     { "do": "wait", "ticks": 40 },
     { "do": "snapshot", "label": "south: still shut" },
-    { "do": "console", "command": "tp bar-side" },
-    { "do": "look", "dx": 1047 },
+    { "do": "console", "command": "tp -0.45 0 12.55" },
+    { "do": "look", "dx": 1047, "dy": 130 },
     { "do": "wait", "ticks": 30 },
     { "do": "snapshot", "label": "north: lift bar" },
     { "do": "press", "code": "KeyE", "holdTicks": 3 },

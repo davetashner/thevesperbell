@@ -405,6 +405,21 @@ export const CUE_EVENTS = {
     anchors: ['entity', 'source'],
     facts: { entity: 'string', entityMaterial: 'string', frozen: 'boolean' },
   },
+  doorBarred: {
+    /** `entity` is the barred door that held (its closed leaf's centre as the fallback), `source` who tried it. */
+    anchors: ['entity', 'at', 'source'],
+    facts: {
+      entity: 'string',
+      entityMaterial: 'string',
+      /** The face the bar is on: north, south, east, west, above or below. */
+      face: 'string',
+    },
+  },
+  doorUnbarred: {
+    /** `entity` is the door whose bar went (its closed leaf's centre as the fallback), `source` who lifted it. */
+    anchors: ['entity', 'at', 'source'],
+    facts: { entity: 'string', entityMaterial: 'string', face: 'string' },
+  },
 } as const satisfies Record<string, CueEventSpec>;
 
 /** A sim event name a cue sheet may use. */

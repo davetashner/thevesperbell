@@ -80,9 +80,20 @@
             "type": "string",
             "enum": [
               "reload",
-              "wake-in-place"
+              "wake-in-place",
+              "wake-at-lamp"
             ],
-            "description": "reload: the death screen and Load last save; wake-in-place: wake at the destination."
+            "description": "reload: the death screen and Load last save; wake-in-place: wake at the destination with the world as it is; wake-at-lamp: wake that way at the current rest lamp (the last lit or rested at), and while there is none the rule does not apply."
+          },
+          "rescuerFact": {
+            "description": "Wake modes: a declared int fact that goes up by one each time this rule wakes the player (horn.rescues: Horn carried you).",
+            "type": "string",
+            "pattern": "^(?:entity:[a-z0-9]+(?:-[a-z0-9]+)*\\/[a-z0-9]+(?:-[a-z0-9]+)*\\.)?[a-z0-9]+(?:-[a-z0-9]+)*(?:\\.[a-z0-9]+(?:-[a-z0-9]+)*)*$"
+          },
+          "wakeText": {
+            "description": "Wake modes: the line shown on the death screen and on waking, the id of a sequence in a `wake` narration.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           },
           "factsToSet": {
             "default": [],

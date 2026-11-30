@@ -1,7 +1,9 @@
 // The death screen (mw-e30.7) and the save notices around a reload. Shown once the player has died
 // (the death beat before it is mw-e01.8). With a save to go back to it offers "Load last save"
 // (focused) and "Load…", which lists every loadable save, most recent first; with none it offers
-// "Restart area" instead (mw-e01.16 defines what that restarts in the slice). It pauses the sim and
+// "Restart area" instead (mw-e01.16 defines what that restarts in the slice). When a respawn rule
+// wakes the player instead (mw-e42.5), "Wake" comes first and is focused, under the rule's wake line,
+// and the saves stay on offer after it. It pauses the sim and
 // captures input, and Back never closes it: the only ways out are the choices it offers. The screen
 // only reports the choice; src/game/save/death does the loading.
 
@@ -33,10 +35,16 @@ export interface DeathScreenOptions<T extends DeathSaveEntry> {
   readonly saves: readonly T[];
   readonly onLoad: (save: T) => void;
   readonly onRestart: () => void;
+  /**
+   * The death can be woken from (mw-e42.5): Wake is the first, focused choice, with the rule's wake
+   * line above it when it has one. The saves are still offered; Restart area is not.
+   */
+  readonly wake?: { readonly text?: string | undefined; readonly onWake: () => void } | undefined;
 }
 
 export const DEATH_TEXT = Object.freeze({
   heading: 'You died',
+  wake: 'Wake',
   loadLast: 'Load last save',
   loadAny: 'Load…',
   restart: 'Restart area',
@@ -63,24 +71,37 @@ export function openDeathScreen<T extends DeathSaveEntry>(
     target.querySelector<HTMLElement>('button')?.focus();
   };
 
+  const { wake } = options;
+  const wakeButton =
+    wake === undefined
+      ? []
+      : [button({ label: DEATH_TEXT.wake, autofocus: true, onPress: wake.onWake })];
+  if (wake?.text !== undefined) {
+    choices.append(h('p', { text: wake.text, data: { testid: 'death-wake-text' } }));
+  }
   if (last === undefined) {
-    choices.append(
-      h('p', { text: DEATH_TEXT.noSave }),
-      h(
-        'div',
-        { className: 'vb-row' },
-        button({ label: DEATH_TEXT.restart, autofocus: true, onPress: onRestart }),
-      ),
-    );
+    if (wake === undefined) {
+      choices.append(
+        h('p', { text: DEATH_TEXT.noSave }),
+        h(
+          'div',
+          { className: 'vb-row' },
+          button({ label: DEATH_TEXT.restart, autofocus: true, onPress: onRestart }),
+        ),
+      );
+    } else {
+      choices.append(h('div', { className: 'vb-row' }, ...wakeButton));
+    }
   } else {
     choices.append(
       h('p', { text: `${DEATH_TEXT.lastSave}: ${last.title} · ${last.detail}` }),
       h(
         'div',
         { className: 'vb-row' },
+        ...wakeButton,
         button({
           label: DEATH_TEXT.loadLast,
-          autofocus: true,
+          autofocus: wake === undefined,
           onPress: () => {
             onLoad(last);
           },

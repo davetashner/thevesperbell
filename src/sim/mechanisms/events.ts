@@ -128,6 +128,8 @@ export interface DoorBarred {
   readonly face: BarFace;
   /** Who tried (an actor on the wrong side, the graph that signalled it), or null. */
   readonly source: EntityId | null;
+  /** Its leaf's centre when closed, metres: where the rattle comes from (mw-e42.26). */
+  readonly position: Vec3;
 }
 
 export const doorBarred = defineEvent<DoorBarred>('doorBarred');
@@ -142,6 +144,8 @@ export interface DoorUnbarred {
   readonly source: EntityId | null;
   /** The world fact it set, or null. */
   readonly fact: string | null;
+  /** Its leaf's centre when closed, metres (mw-e42.26). */
+  readonly position: Vec3;
 }
 
 export const doorUnbarred = defineEvent<DoorUnbarred>('doorUnbarred');

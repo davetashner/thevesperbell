@@ -242,6 +242,26 @@ describe('death screen', () => {
     expect(takePendingLoad(s.storage)).toMatchObject({ slot: 'auto-1', areaId: 'testbed' });
   });
 
+  it('mw-e42.5: a death a wake rule answers offers Wake first, under its line, and says so in the readout', async () => {
+    const s = setup();
+    await save(s, 'manual-1', 60, T0);
+    const onWake = vi.fn();
+    await s.reload.playerDied({ rule: 'rest-room-lamp' }, { text: 'You wake.', onWake });
+    expect(s.readouts.at(-1)).toEqual({ kind: 'death', saves: 1, last: 'manual-1', wake: true });
+    expect(document.querySelector('[data-testid="death-wake-text"]')?.textContent).toBe(
+      'You wake.',
+    );
+    expect(document.activeElement?.textContent).toBe('Wake');
+    (document.activeElement as HTMLElement).click();
+    expect(onWake).toHaveBeenCalledOnce();
+    // The save is still on offer, and loading it carries the rule as before.
+    press('Load last save');
+    expect(takePendingLoad(s.storage)).toMatchObject({
+      slot: 'manual-1',
+      respawn: { rule: 'rest-room-lamp' },
+    });
+  });
+
   it('opens once however many times the player dies', async () => {
     const s = setup();
     await s.reload.playerDied();

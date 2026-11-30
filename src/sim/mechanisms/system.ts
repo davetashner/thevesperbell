@@ -22,7 +22,8 @@
 //   from that face's side: which side an actor is on is read from where it stands against the door's
 //   own plane (geometry.ts, `onDoorSide`; on the plane is neither side). From the other side Open is
 //   offered greyed ("Barred from the other side") and everything else that would open it (a signal,
-//   a kick, a key in its lock) reports `doorBarred`. A remote use (`interactRemotely`: a tether, of
+//   a kick, a key in its lock) reports `doorBarred`, as does Interact pressed on the greyed prompt
+//   (`interactionRefused`, mw-e42.26: the door is tried against its bar). A remote use (`interactRemotely`: a tether, of
 //   any spell) reaches the bar itself, so it lifts it from either side, on a door that is
 //   `remoteActuatable`. Lifting is for good: the bar leaves the door (`doorUnbarred`), its fact, if it
 //   names one, is set, and the door opens like any other from then on. A bar and a lock are
@@ -52,6 +53,7 @@ import {
   addAffordanceLabel,
   InteractableComponent,
   interacted,
+  interactionRefused,
   interactableOf,
   type AffordanceGate,
   type AffordanceLabel,
@@ -468,10 +470,17 @@ function jam(world: World<never>, entity: EntityId, source: EntityId | null): fa
 function barHeld(
   world: World<never>,
   entity: EntityId,
+  door: Door,
   bar: DoorBar,
   source: EntityId | null,
 ): false {
-  world.events.emit(doorBarred, { tick: world.tick, entity, face: bar.face, source });
+  world.events.emit(doorBarred, {
+    tick: world.tick,
+    entity,
+    face: bar.face,
+    source,
+    position: leafCentre(door),
+  });
   return false;
 }
 
@@ -488,6 +497,7 @@ function dropBar(world: World<never>, entity: EntityId, door: Door, source: Enti
     face: bar.face,
     source,
     fact: bar.fact,
+    position: leafCentre(door),
   });
   return unbarred(door);
 }
@@ -566,7 +576,7 @@ export function moveDoor(
   const lock = lockOf(world, entity);
   if (lock?.locked === true) return refuse(world, entity, lock, 'locked', source);
   // A barred door is closed, so this is always an attempt to open it.
-  if (door.bar !== undefined) return barHeld(world, entity, door.bar, source);
+  if (door.bar !== undefined) return barHeld(world, entity, door, door.bar, source);
   if (stuck(world, entity, door)) return jam(world, entity, source);
   const moving = { ...unslammed(door), target, blockedBy: null };
   writeDoor(world, entity, door, slam === undefined ? moving : { ...moving, slam }, source);
@@ -1073,7 +1083,7 @@ export function installMechanisms<TInput>(
             // Open on a barred door lifts the bar, for whoever reaches it; then it opens by hand.
             const reach = remote === true ? 'remote' : 'hand';
             if (!reachesBar(w, target, door, bar, actor, reach)) {
-              barHeld(w, target, bar, actor);
+              barHeld(w, target, door, bar, actor);
               return;
             }
             liftBar(w, target, actor);
@@ -1082,6 +1092,13 @@ export function installMechanisms<TInput>(
           moveDoor(w, target, verb === 'open' || door.target === 0 ? 1 : 0, actor);
         }
       }
+    }),
+    // Interact pressed on a door whose Open is greyed because its bar is out of reach (mw-e42.26):
+    // the door is tried against the bar, and holds.
+    world.events.on(interactionRefused, ({ actor, target }) => {
+      const door = w.get(target, DoorComponent);
+      if (door?.bar === undefined || reachesBar(w, target, door, door.bar, actor, 'hand')) return;
+      barHeld(w, target, door, door.bar, actor);
     }),
     world.events.on(signalReceived, ({ receiver, entity, value, graph, key }) => {
       if ((receiver !== 'door' && receiver !== 'mechanism') || entity === null) return;

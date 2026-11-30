@@ -82,12 +82,32 @@ describe('death beat presentation (mw-e01.8)', () => {
     expect(fade).toHaveBeenLastCalledWith(1); // ended: stays at the end whatever the alpha
   });
 
-  it('a wake-in-place rule warns (not supported yet) and reloads instead', () => {
+  it('a wake rule with nothing to answer it warns and reloads instead', () => {
     const { world, onReload, warn, die } = setup('wake-in-place');
     die();
     while (world.tick <= 91) world.step();
-    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/wake-in-place is not supported yet/));
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringMatching(/nothing here answers a wake-in-place wake; reloading/),
+    );
     expect(onReload).toHaveBeenCalledTimes(1);
+  });
+
+  it('mw-e42.5: a wake rule hands its beat’s end to onWake, not to the reload', () => {
+    const { world, player, other, onReload, warn, published } = setup('wake-in-place');
+    const onWake = vi.fn<(end: PlayerDeathBeatEnded) => void>();
+    new DeathBeat({ world, player, view: { pullBack: vi.fn(), fade: vi.fn() }, onReload, onWake });
+    world.events.emit(Died, { tick: 0, target: player, killer: other, source: null, tags: [] });
+    while (world.tick <= 91) world.step();
+    expect(onWake).toHaveBeenCalledTimes(1);
+    expect(onWake.mock.calls[0]?.[0]).toMatchObject({
+      rule: 'slice-reload',
+      mode: 'wake-in-place',
+      destination: { scene: 'slice', spawn: 'player-start' },
+    });
+    // The first beat (no onWake) still reloads, with its warning.
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(published.at(-1)?.mode).toBe('wake-in-place');
   });
 
   it('ignores other entities, clears the view once alive again, and stops on dispose', () => {

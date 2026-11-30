@@ -22,6 +22,8 @@ const CAPTION_STRINGS = {
   'caption.lift-arrive': 'Lift cage landing',
   'caption.door-open': 'Door opening',
   'caption.door-close': 'Door closing',
+  'caption.door-barred': 'Barred door rattling',
+  'caption.door-unbarred': 'Bar lifted',
   'caption.breaking': 'Something breaking',
   'caption.clue.chime-low': 'Low chime',
   'caption.clue.chime-mid': 'Mid chime',
