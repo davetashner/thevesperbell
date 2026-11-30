@@ -11,7 +11,8 @@
 // never does, shows that colour.
 //
 // Render-only (needs a GPU context to draw), so it is excluded from unit coverage and verified by the
-// Playwright mechanisms e2e (e2e/mechanisms.spec.ts).
+// Playwright mechanisms e2e (e2e/mechanisms.spec.ts). A barred door's beam (mw-e42.26, `createDoorBar`)
+// is one more box on the leaf's pivot, placed by src/game/mechanisms/door-bars.ts.
 
 import {
   BoxGeometry,
@@ -177,7 +178,29 @@ async function dressLeaf(
 }
 
 /** Thickness (m) a model leaf is drawn at, at least. */
-const MODEL_LEAF_THICKNESS = 0.55;
+export const MODEL_LEAF_THICKNESS = 0.55;
+
+/**
+ * The beam of a barred door (mw-e42.26): pale, bare timber, lighter than any leaf (wood, iron or
+ * stone), so it still reads across a door in an unlit passage.
+ */
+const BAR_COLOUR = 0xd9c79a;
+
+/**
+ * A grey-box beam of `size` metres at `centre` in the frame of a door's pivot (the object
+ * `createDoorLeaf` returns): add it to that pivot and it lies across the leaf's face. It leaves the
+ * scene with the leaf.
+ */
+export function createDoorBar(size: Vec3, centre: Vec3): Object3D {
+  box ??= new BoxGeometry(1, 1, 1);
+  const bar = new Mesh(box, materialFor(BAR_COLOUR));
+  bar.name = 'door-bar';
+  bar.scale.set(size.x, size.y, size.z);
+  bar.position.set(centre.x, centre.y, centre.z);
+  bar.castShadow = true;
+  bar.receiveShadow = true;
+  return bar;
+}
 
 /** Takes a leaf out of the scene, keeping the shared geometry and materials. */
 export function disposeDoorLeaf(object: Object3D): void {

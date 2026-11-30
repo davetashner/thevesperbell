@@ -239,6 +239,8 @@ const SAMPLES: Record<CueEventName, unknown> = {
   },
   switchUsed: { tick: 3, entity: 2, kind: 'lever', position: 1, positions: 2, source: 4 },
   mechanismJammed: { tick: 3, entity: 1, frozen: true, source: null },
+  doorBarred: { tick: 3, entity: 2, face: 'north', source: 4, position: origin },
+  doorUnbarred: { tick: 3, entity: 2, face: 'below', source: null, fact: null, position: origin },
 };
 
 const read = (event: CueEventName, payload: unknown, look = lookups): CueReading =>
@@ -426,6 +428,23 @@ describe('cue event bindings', () => {
     expect(read('mechanismJammed', SAMPLES.mechanismJammed)).toEqual({
       anchors: { entity: { entity: 1 }, source: undefined },
       facts: { entity: 'bone', entityMaterial: 'bone', frozen: true },
+    });
+    // mw-e42.26: a bar that holds and a bar that goes are heard at the door's closed leaf.
+    expect(read('doorBarred', SAMPLES.doorBarred)).toEqual({
+      anchors: {
+        entity: { entity: 2, position: origin },
+        at: { position: origin },
+        source: { entity: 4 },
+      },
+      facts: { entity: 'metal', entityMaterial: 'iron', face: 'north' },
+    });
+    expect(read('doorUnbarred', SAMPLES.doorUnbarred)).toEqual({
+      anchors: {
+        entity: { entity: 2, position: origin },
+        at: { position: origin },
+        source: undefined,
+      },
+      facts: { entity: 'metal', entityMaterial: 'iron', face: 'below' },
     });
   });
 

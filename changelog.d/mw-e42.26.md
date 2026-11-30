@@ -1,0 +1,1 @@
+- A barred door now shows it: a dark beam lies across the face it is barred on (and nothing on the other), so you can tell which side you are on before reading the prompt. Trying it from the wrong side rattles it against the bar, and lifting the bar lands with a heavy thud before the door swings; both sounds are captioned. [mw-e42.26]
