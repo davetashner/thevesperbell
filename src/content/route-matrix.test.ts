@@ -23,6 +23,8 @@ interface Route {
 interface Obstacle {
   id: string;
   tier: 'mandatory' | 'quest' | 'optional';
+  /** A shortcut opened from its far side: the any-class route is the way through (mw-e42.15). */
+  shortcut?: boolean;
   node: string;
   edge?: string;
   routes: Route[];
@@ -53,17 +55,67 @@ const registry = new Map(
 const classRoutes = (o: Obstacle): string[] =>
   CLASSES.filter((c) => o.routes.some((r) => r.classes.includes(c)));
 
+/** Why a mandatory (or quest) obstacle falls short of 3 class routes plus an any-class route. */
+const mandatoryProblems = (o: Obstacle): string[] => {
+  const problems: string[] = [];
+  if (classRoutes(o).length < 3) problems.push(`${o.id}: fewer than 3 class routes`);
+  if (!o.routes.some((r) => r.classes.includes('any')))
+    problems.push(`${o.id}: no any-class route`);
+  return problems;
+};
+
 describe('docs/design/route-matrix.json', () => {
   it('AC-1: every mandatory obstacle has >= 3 class routes and an any-class route or fallback', () => {
     const mandatory = matrix.obstacles.filter((o) => o.tier !== 'optional');
     expect(mandatory.length).toBeGreaterThanOrEqual(15);
-    for (const o of mandatory) {
-      expect(classRoutes(o).length, `${o.id} class routes`).toBeGreaterThanOrEqual(3);
-      expect(
-        o.routes.some((r) => r.classes.includes('any')),
-        `${o.id} any-class route`,
-      ).toBe(true);
-    }
+    for (const o of mandatory) expect(mandatoryProblems(o), o.id).toEqual([]);
+  });
+
+  it('mw-e42.15 AC-2: a mandatory obstacle with fewer than 3 class routes fails the rule', () => {
+    const route = (cls: string): Route => ({
+      classes: [cls],
+      kind: cls === 'any' ? 'fallback' : 'capability',
+      capabilities: [],
+      how: 'test',
+      source: 'test',
+      status: 'proposal',
+    });
+    const short: Obstacle = {
+      id: 'short-door',
+      tier: 'mandatory',
+      node: 'nowhere',
+      routes: [route('knight'), route('thief'), route('any')],
+    };
+    expect(mandatoryProblems(short)).toEqual(['short-door: fewer than 3 class routes']);
+    const noAny = { ...short, routes: [route('knight'), route('thief'), route('archer')] };
+    expect(mandatoryProblems(noAny)).toEqual(['short-door: no any-class route']);
+    expect(mandatoryProblems({ ...noAny, routes: [...noAny.routes, route('any')] })).toEqual([]);
+  });
+
+  it("mw-e42.15 AC-1: Vane's door is mandatory with four class routes, the key ring and Duggan's spare", () => {
+    const door = matrix.obstacles.find((o) => o.id === 'vane-door');
+    expect(door?.tier).toBe('mandatory');
+    expect(door?.edge).toBe('silver-vane-gallery');
+    expect(door === undefined ? [] : classRoutes(door)).toEqual([...CLASSES]);
+    const routes = door?.routes ?? [];
+    const of = (cls: string) => routes.filter((r) => r.classes.includes(cls));
+    expect(of('knight').map((r) => r.capabilities)).toEqual([['technique.shoulder-barge']]);
+    expect(of('thief').map((r) => r.capabilities)).toEqual([['tool.lockpick']]);
+    expect(of('sorcerer').map((r) => r.status)).toEqual(['proposal']);
+    expect(of('archer').map((r) => r.status)).toEqual(['proposal']);
+    const any = of('any').map((r) => r.how);
+    expect(any.some((h) => h.includes('vanes-key-ring'))).toBe(true);
+    expect(any.some((h) => h.includes('Duggan Marl'))).toBe(true);
+  });
+
+  it('mw-e42.15: the barred door is an optional shortcut lifted early by Mage Hand, else from the far side', () => {
+    const door = matrix.obstacles.find((o) => o.id === 'winch-barred-door');
+    expect(door?.tier).toBe('optional');
+    expect(door?.shortcut).toBe(true);
+    expect(door?.edge).toBe('winch-barred-door');
+    expect(door === undefined ? [] : classRoutes(door)).toEqual(['sorcerer']);
+    expect(door?.routes.map((r) => r.capabilities)).toEqual([['spell.mage-hand'], []]);
+    expect(door?.routes.some((r) => r.classes.includes('any') && r.kind === 'fallback')).toBe(true);
   });
 
   it('AC-1: covers every obstacle the bead names, kebab-case, once', () => {
@@ -89,6 +141,8 @@ describe('docs/design/route-matrix.json', () => {
       'bay-nine',
       'gilded-tern',
       'undertow',
+      'vane-door',
+      'winch-barred-door',
     ])
       expect(ids, id).toContain(id);
   });
@@ -160,7 +214,9 @@ describe('docs/design/route-matrix.json', () => {
   });
 
   it('AC-3: obstacles with only 2 class routes are listed in gaps with a proposed edge', () => {
-    const two = matrix.obstacles.filter((o) => classRoutes(o).length === 2).map((o) => o.id);
+    const two = matrix.obstacles
+      .filter((o) => o.shortcut !== true && classRoutes(o).length === 2)
+      .map((o) => o.id);
     expect(two.length).toBeGreaterThan(0);
     expect(matrix.gaps.map((g) => g.obstacle).sort()).toEqual([...two].sort());
     for (const g of matrix.gaps) {
@@ -178,7 +234,17 @@ describe('docs/design/route-matrix.json', () => {
       ).toBe(false);
       for (const id of g.edge.routes) expect(registry.has(id), id).toBe(true);
     }
-    for (const o of matrix.obstacles) expect(classRoutes(o).length, o.id).toBeGreaterThanOrEqual(2);
+    // A far-side shortcut (mw-e42.15) is optional by design and its any-class route is the way
+    // through, so it is exempt from the two-class floor; it must still carry that route.
+    for (const o of matrix.obstacles) {
+      if (o.shortcut === true) {
+        expect(o.tier, o.id).toBe('optional');
+        expect(
+          o.routes.some((r) => r.classes.includes('any')),
+          o.id,
+        ).toBe(true);
+      } else expect(classRoutes(o).length, o.id).toBeGreaterThanOrEqual(2);
+    }
   });
 });
 

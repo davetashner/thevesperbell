@@ -277,6 +277,66 @@
       ]
     },
     {
+      "id": "vane-door",
+      "name": "Vane's door on the Bell Line",
+      "tier": "mandatory",
+      "area": "deepworks",
+      "node": "vane-sealed-gallery",
+      "beat": "§4.1 beat 6",
+      "summary": "Vane's locked door between the silver galleries and his sealed gallery (docs/design/deepworks.md, ADR-0009): the second lock on the critical path. Vane's key ring opens it, and so does the spare his foreman Duggan Marl carries; the door itself is placed by mw-e26.4.",
+      "routes": [
+        {
+          "classes": ["knight"],
+          "kind": "capability",
+          "capabilities": ["technique.shoulder-barge"],
+          "how": "Smash the door in with a lowered shoulder (loud).",
+          "source": "deepworks.md (ADR-0009); mw-e26.4",
+          "status": "canon"
+        },
+        {
+          "classes": ["archer"],
+          "kind": "capability",
+          "capabilities": ["arrow.severing-shot"],
+          "how": "Shoot through the transom to knock up the inner latch.",
+          "source": "deepworks.md (ADR-0009)",
+          "status": "proposal"
+        },
+        {
+          "classes": ["sorcerer"],
+          "kind": "capability",
+          "capabilities": ["spell.ember", "spell.firebolt"],
+          "how": "Burn the dry hinge timbers (Ember at the door, or Firebolt from range) until the door sags off its hinges.",
+          "source": "deepworks.md (ADR-0009)",
+          "status": "proposal"
+        },
+        {
+          "classes": ["thief"],
+          "kind": "capability",
+          "capabilities": ["tool.lockpick"],
+          "how": "Pick the lock.",
+          "source": "deepworks.md (ADR-0009); mw-e26.4",
+          "status": "canon"
+        },
+        {
+          "classes": ["any"],
+          "kind": "item",
+          "capabilities": [],
+          "how": "Vane's key ring (vanes-key-ring), which also opens the mine-gate padlock: persuade, bargain or steal it from Harrow Vane.",
+          "source": "deepworks.md (ADR-0009); mw-e26.4",
+          "status": "canon"
+        },
+        {
+          "classes": ["any"],
+          "kind": "item",
+          "capabilities": [],
+          "how": "Duggan Marl's spare key, which opens only this door: free or search Vane's foreman in Kettleback's crate, or bargain with Kettleback for him (Framed in Brass, §5.10).",
+          "source": "deepworks.md (ADR-0009); §5.10",
+          "status": "canon"
+        }
+      ],
+      "edge": "silver-vane-gallery"
+    },
+    {
       "id": "outer-ring-gate",
       "name": "The Outer Ring gate",
       "tier": "mandatory",
@@ -1031,6 +1091,35 @@
         }
       ],
       "edge": "green-stacks"
+    },
+    {
+      "id": "winch-barred-door",
+      "name": "The barred door beside the lamp",
+      "tier": "optional",
+      "shortcut": true,
+      "area": "deepworks",
+      "node": "winch-house",
+      "beat": "deepworks.md",
+      "summary": "A shortcut, not a gate (docs/design/deepworks.md, ADR-0009 decision 6): the door beside the winch-house lamp is barred on the old-galleries side and is meant to be opened from there, so its any-class route is the way through and the one class route is an early opening. Fact world.deepworks.barred-door-open.",
+      "routes": [
+        {
+          "classes": ["sorcerer"],
+          "kind": "capability",
+          "capabilities": ["spell.mage-hand"],
+          "how": "Pull the bar from the near side with Mage Hand (anything that can pull the bar lifts it early; today that is Mage Hand).",
+          "source": "ADR-0009 decision 6",
+          "status": "canon"
+        },
+        {
+          "classes": ["any"],
+          "kind": "fallback",
+          "capabilities": [],
+          "how": "Walk the old galleries to the far end by the camp door and lift the bar from that side; it stays open for good.",
+          "source": "deepworks.md (ADR-0009)",
+          "status": "canon"
+        }
+      ],
+      "edge": "winch-barred-door"
     }
   ],
   "gaps": [
