@@ -1,0 +1,1 @@
+- The cage lift can be heard: the winch takes up as it sets off, it grinds for as long as it travels (through a turn-back when someone is in the shaft, and falling silent if it has to wait there), and it lands with a clank. The sounds come from the cage and each has a caption. [mw-e42.27]

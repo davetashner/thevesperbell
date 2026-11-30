@@ -29,6 +29,8 @@ import {
   fireIgnited,
   GuardBroken,
   HitParried,
+  liftArrived,
+  liftDeparted,
   LocomotionEvents,
   lockRefused,
   lockUnlocked,
@@ -532,6 +534,14 @@ export const CUE_EVENT_BINDINGS: Readonly<Record<CueEventName, CueEventBinding>>
   lockRefused: bind(lockRefused, (e) => ({
     anchors: { entity: { entity: e.entity }, source: at(e.source) },
     facts: { lock: e.lock, reason: e.reason },
+  })),
+  liftDeparted: bind(liftDeparted, (e) => ({
+    anchors: { entity: { entity: e.entity, position: e.position }, at: { position: e.position } },
+    facts: { from: e.from, to: e.to },
+  })),
+  liftArrived: bind(liftArrived, (e) => ({
+    anchors: { entity: { entity: e.entity, position: e.position }, at: { position: e.position } },
+    facts: { stop: e.stop },
   })),
   switchUsed: bind(switchUsed, (e, look) => ({
     anchors: { entity: { entity: e.entity }, source: at(e.source) },

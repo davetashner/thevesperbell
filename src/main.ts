@@ -135,6 +135,7 @@ import {
   sceneCheckpoints,
   startMechanisms,
 } from '@game/mechanisms/index';
+import { attachLiftCues, readLiftSound } from '@game/mechanisms/lift-cues';
 import { hintReadout, PuzzleWatch, sceneHost, startPuzzles } from '@game/puzzles/index';
 import { createCapabilityRegistry, createUnlockBook } from '@game/capabilities';
 import { createStudyRules } from '@game/items/book-study';
@@ -1375,6 +1376,7 @@ function startRenderer(
       page: audioPage,
       dev: import.meta.env.DEV,
       entityPosition: soundPositions(world, [
+        readLiftSound, // a lift's sounds ride with its cage (mw-e42.27)
         readPhysicsObjectTransform,
         readDummyTransform, // any placed entity: the dummies and the player
         readSceneTransform,
@@ -2895,6 +2897,24 @@ function startRenderer(
             return { entity, object };
           },
         );
+        // A lift's travel loop and its caption (mw-e42.27): started and stopped on the lift's events;
+        // the winch taking up and the landing clank are cue sheet rules (cue-sheet/lift.json).
+        const liftCues = attachLiftCues({
+          events: world.events,
+          play: (cue, options) => {
+            if (audio.context?.state !== 'running') return null;
+            playedCues++;
+            recentCues.push(cue);
+            if (recentCues.length > 10) recentCues.shift();
+            return audio.play(cue, options);
+          },
+          caption: (caption) => {
+            soundCaptions?.trigger(caption);
+          },
+          positionOf: (entity) => readLiftSound(world, entity)?.position,
+        });
+        scope.onDispose(liftCues.detach);
+        afterStep.push(liftCues.refresh);
         // A lift's platform (mw-e42.6) follows its height; it replaces the spawn's marker.
         for (const { entity, parts } of liftLooks(world, made)) {
           const object = createLiftPlatform(parts);

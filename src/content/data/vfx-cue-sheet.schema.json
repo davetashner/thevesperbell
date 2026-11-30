@@ -61,6 +61,8 @@
               "doorBlocked",
               "lockUnlocked",
               "lockRefused",
+              "liftDeparted",
+              "liftArrived",
               "switchUsed",
               "mechanismJammed"
             ],
@@ -188,6 +190,8 @@
                 "doorBlocked",
                 "lockUnlocked",
                 "lockRefused",
+                "liftDeparted",
+                "liftArrived",
                 "switchUsed",
                 "mechanismJammed"
               ]

@@ -370,6 +370,23 @@ export const CUE_EVENTS = {
     /** `reason`: no-key, sealed, unpickable, pick-failed or locked. */
     facts: { lock: 'string', reason: 'string' },
   },
+  liftDeparted: {
+    /** `entity` is the lift (its platform's origin as it set off as the fallback). */
+    anchors: ['entity', 'at'],
+    facts: {
+      /** The stop it left and the one it is heading for. */
+      from: 'string',
+      to: 'string',
+    },
+  },
+  liftArrived: {
+    /** `entity` is the lift (its platform's origin at the stop as the fallback). */
+    anchors: ['entity', 'at'],
+    facts: {
+      /** The stop it came to rest at. */
+      stop: 'string',
+    },
+  },
   switchUsed: {
     /** `entity` is the switch, `source` who used it. */
     anchors: ['entity', 'source'],

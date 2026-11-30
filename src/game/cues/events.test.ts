@@ -237,6 +237,8 @@ const SAMPLES: Record<CueEventName, unknown> = {
     hint: 'Locked.',
     source: 4,
   },
+  liftDeparted: { tick: 3, entity: 2, from: 'top', to: 'bottom', position: origin },
+  liftArrived: { tick: 3, entity: 2, stop: 'bottom', position: origin },
   switchUsed: { tick: 3, entity: 2, kind: 'lever', position: 1, positions: 2, source: 4 },
   mechanismJammed: { tick: 3, entity: 1, frozen: true, source: null },
 };
@@ -416,6 +418,16 @@ describe('cue event bindings', () => {
     expect(read('lockRefused', SAMPLES.lockRefused).facts).toEqual({
       lock: 'slice-exit',
       reason: 'no-key',
+    });
+    // mw-e42.27: a lift is heard at its cage, which the sound follows.
+    const cage = { entity: { entity: 2, position: origin }, at: { position: origin } };
+    expect(read('liftDeparted', SAMPLES.liftDeparted)).toEqual({
+      anchors: cage,
+      facts: { from: 'top', to: 'bottom' },
+    });
+    expect(read('liftArrived', SAMPLES.liftArrived)).toEqual({
+      anchors: cage,
+      facts: { stop: 'bottom' },
     });
     expect(read('switchUsed', SAMPLES.switchUsed).facts).toEqual({
       entity: 'metal',

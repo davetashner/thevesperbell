@@ -113,6 +113,8 @@ describe('cue sheet schema', () => {
       'breakableBroken:caption.breaking',
       'doorStateChanged:caption.door-close',
       'doorStateChanged:caption.door-open',
+      'liftArrived:caption.lift-arrive',
+      'liftDeparted:caption.lift-start',
       'soundClueCued:caption.clue.chime-high',
       'soundClueCued:caption.clue.chime-low',
       'soundClueCued:caption.clue.chime-mid',

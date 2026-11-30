@@ -31,6 +31,8 @@
 //     side above its top (one standing on top of it, centre inside the footprint, just rides).
 //     It reports `liftBlocked` (`crush`) and turns back for the stop it last rested at; the call is
 //     forgotten. Blocked again on the way back, it waits where it is until the way is clear.
+//     `liftBlocked` says which (`turnsBack`), and a lift held between stops reports `liftResumed`
+//     when it moves again (mw-e42.27: what its travel sound follows).
 //   - It knows nothing about level geometry: the shaft above the footprint must be clear, which is
 //     the level's job.
 // - State. Height, target, last stop, heading and the departure wait are plain data on the entity, so
@@ -154,10 +156,31 @@ export interface LiftBlocked {
   readonly entity: EntityId;
   readonly by: EntityId;
   readonly reason: 'doorway' | 'crush';
+  /**
+   * It turned back for the stop it last rested at and travels on; false: it waits where it is (at
+   * its doorway, or blocked again on its way back) until the way is clear.
+   */
+  readonly turnsBack: boolean;
   readonly position: Vec3;
 }
 
 export const liftBlocked = defineEvent<LiftBlocked>('liftBlocked');
+
+/**
+ * A lift that stood still between stops is moving again (mw-e42.27): the tick after a body turned it
+ * back, once the way cleared for one that waited, or when one that waited is called elsewhere. One
+ * standing at a stop sets off with `liftDeparted`.
+ */
+export interface LiftResumed {
+  readonly tick: number;
+  readonly entity: EntityId;
+  /** The stop it is heading for. */
+  readonly to: string;
+  /** The platform's origin, metres. */
+  readonly position: Vec3;
+}
+
+export const liftResumed = defineEvent<LiftResumed>('liftResumed');
 
 /** A lift was sent somewhere it will not go. */
 export interface LiftRefused {
@@ -537,6 +560,7 @@ function stepLift(
   if (height !== goal) {
     const atStop = height === known(lift.stops[last]).height;
     let reason: LiftBlocked['reason'] = 'doorway';
+    let turnsBack = false;
     if (atStop) {
       blockedBy = holder(world, entity, lift, 0, 0);
       if (blockedBy === null && wait > 0) wait -= 1;
@@ -561,16 +585,33 @@ function stepLift(
             entity,
             source: null,
           });
+        } else if ((before.built?.velocity ?? 0) === 0) {
+          // It stood still between stops (held, or put there before its first tick) and moves again.
+          const to = known(lift.stops[target]).id;
+          world.events.emit(liftResumed, {
+            tick: world.tick,
+            entity,
+            to,
+            position: liftPosition(lift),
+          });
         }
       } else {
-        // It would crush what is in its way: back to where it last rested.
+        // It would crush what is in its way: back to where it last rested (already heading there,
+        // it can only wait).
         reason = 'crush';
+        turnsBack = target !== last;
         target = last;
       }
     }
     if (blockedBy !== null && blockedBy !== before.blockedBy) {
-      const position = liftPosition(lift);
-      world.events.emit(liftBlocked, { tick: world.tick, entity, by: blockedBy, reason, position });
+      world.events.emit(liftBlocked, {
+        tick: world.tick,
+        entity,
+        by: blockedBy,
+        reason,
+        turnsBack,
+        position: liftPosition(lift),
+      });
     }
   }
   lift = { ...lift, target, last, heading, wait, blockedBy };
