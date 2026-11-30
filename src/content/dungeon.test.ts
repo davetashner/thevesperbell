@@ -15,7 +15,14 @@ interface Cond {
 }
 interface Dungeon {
   areas: { id: string; region: string; tier: string; intensity: string }[];
-  puzzles: { name: string; key: string; scene: string; area: string; tier: string }[];
+  puzzles: {
+    name: string;
+    key: string;
+    scene: string;
+    area: string;
+    tier: string;
+    sets?: string[];
+  }[];
   macroRoutes: {
     id: string;
     entry: string | null;
@@ -27,7 +34,13 @@ interface Dungeon {
   classRoutes: Record<string, { route: string; capabilities: string[] }[]>;
   criticalPath: { area: string; intensity: string }[];
   shortcuts: { edge: string }[];
-  respawn: { id: string; region: string; destination: string; when: Cond[] }[];
+  respawn: {
+    id: string;
+    region: string;
+    destination: string;
+    priority?: number;
+    when: Cond[];
+  }[];
   facts: { key: string; status: string; alias?: string }[];
   endings: {
     id: string;
@@ -324,5 +337,47 @@ describe('docs/design/dungeon.json', () => {
       ['climb', 'cradle', 'horns-hall', 'sour-bell', 'vespers'].sort(),
     );
     for (const s of dungeon.setPieces) expect(nodeIds.has(s.area), s.id).toBe(true);
+  });
+});
+
+describe('mw-e42.2: the interlocked Deepworks in the plan', () => {
+  it('records the Frozen Channel reward as the sump-drained fact the sump ladder opens on', () => {
+    const channel = dungeon.puzzles.find((p) => p.name === 'Frozen Channel');
+    expect(channel?.sets).toEqual(['world.deepworks.sump-drained']);
+    for (const fact of channel?.sets ?? []) expect(facts.has(fact), fact).toBe(true);
+    expect(world.edges.find((e) => e.id === 'sump-ladder')?.unlock).toEqual({
+      fact: 'world.deepworks.sump-drained',
+    });
+    expect(world.edges.find((e) => e.id === 'weeping-adit')?.unlock).toEqual({
+      fact: 'world.weeping-adit.passage-open',
+    });
+  });
+
+  it('wakes a Deepworks death at the lit lamp, or before Kettleback after a goblin capture', () => {
+    const mine = dungeon.respawn.filter((r) => r.region === 'deepworks');
+    expect(mine.map((r) => [r.id, r.destination, r.priority])).toEqual([
+      ['deepworks-goblin-capture', 'rootcellar-camp', 2],
+      ['deepworks-lamp', 'winch-house', 1],
+    ]);
+    expect(mine[1]?.when).toEqual([{ fact: 'world.deepworks.lamp-lit', value: true }]);
+    expect(mine[0]?.when.map((c) => c.fact)).toEqual([
+      'player.captured-by-goblins',
+      'goblins.standing',
+    ]);
+    expect(doc).toContain('`deepworks-lamp`');
+    expect(doc).toContain('`deepworks-goblin-capture`');
+  });
+
+  it('lists the six new mine shortcuts', () => {
+    const edges = dungeon.shortcuts.map((s) => s.edge);
+    for (const id of [
+      'winch-barred-door',
+      'cage-silver-landing',
+      'cage-haulage-landing',
+      'grille-hatch',
+      'ore-chute',
+      'sump-ladder',
+    ])
+      expect(edges, id).toContain(id);
   });
 });

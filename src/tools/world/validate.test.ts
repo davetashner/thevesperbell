@@ -4,8 +4,10 @@ import { loadGameContent, worldSchema, type WorldMapInput } from '@content/index
 import { describeContent } from '@content/testing';
 import {
   BASE_CLASSES,
+  INTERLOCKS,
   REQUIRED_LOOPS,
   buildEnv,
+  checkInterlock,
   conditionFacts,
   isCycle,
   isProduced,
@@ -54,6 +56,17 @@ const envOf = (caps: Record<string, string[]>, produced: string[] = []): WorldEn
   produced: new Set(produced),
 });
 
+/** The mine's own loops (mw-e42.2, docs/design/deepworks.md). */
+const DEEPWORKS_LOOPS = [
+  'deepworks-barred-door',
+  'deepworks-silver-landing',
+  'deepworks-haulage-landing',
+  'deepworks-grille-hatch',
+  'deepworks-ore-chute',
+  'deepworks-sump-ladder',
+  'deepworks-chute-ladder-hatch',
+];
+
 describe('the shipped world map', () => {
   const [world] = content.all('world');
   const report = validateWorld(world!, env, content);
@@ -70,7 +83,9 @@ describe('the shipped world map', () => {
   });
 
   it('AC-3: contains every loop of bible 3.1, each a single cycle', () => {
-    expect(world!.loops.map((l) => l.id).sort()).toEqual([...REQUIRED_LOOPS].sort());
+    expect(world!.loops.map((l) => l.id).sort()).toEqual(
+      [...REQUIRED_LOOPS, ...DEEPWORKS_LOOPS].sort(),
+    );
     for (const loop of world!.loops) expect(isCycle(world!, loop.edges)).toBe(true);
   });
 
@@ -410,5 +425,113 @@ describe('AC-4: unknown references fail naming the edge and the node', () => {
     ]) {
       expect(messages).toContain(needle);
     }
+  });
+});
+
+describe('mw-e42.2: the Deepworks interlock', () => {
+  const [world] = content.all('world');
+  const [mine] = INTERLOCKS;
+  const byId = new Map(world!.edges.map((e) => [e.id, e]));
+  const loopsWith = (id: string) => world!.loops.filter((l) => l.edges.includes(id));
+  const ends = (ids: readonly string[]) =>
+    new Set(ids.flatMap((id) => [byId.get(id)!.from, byId.get(id)!.to]));
+
+  it('AC-1: the lamp shortcuts close loops through winch-house, the side links close loops, the ore chute is one-way', () => {
+    expect(checkInterlock(world!, mine)).toEqual([]);
+    for (const id of mine.hubShortcuts) {
+      expect(
+        loopsWith(id).some((l) => ends(l.edges).has('winch-house')),
+        id,
+      ).toBe(true);
+    }
+    for (const id of ['grille-hatch', 'sump-ladder']) {
+      expect(byId.get(id)?.kind, id).toBe('shortcut');
+      expect(loopsWith(id).length, id).toBeGreaterThan(0);
+    }
+    expect(byId.get('ore-chute')).toMatchObject({
+      kind: 'one-way',
+      from: 'old-galleries',
+      to: 'lower-deepworks',
+    });
+    expect(byId.get('ore-chute')?.unlock).toBeUndefined();
+    const unlocks = Object.fromEntries(
+      [...mine.hubShortcuts, 'grille-hatch', 'sump-ladder'].map((id) => [
+        id,
+        conditionFacts(byId.get(id)?.unlock),
+      ]),
+    );
+    expect(unlocks).toEqual({
+      'winch-barred-door': ['world.deepworks.barred-door-open'],
+      'cage-silver-landing': ['world.deepworks.silver-landing-open'],
+      'cage-haulage-landing': ['world.deepworks.haulage-landing-open'],
+      'grille-hatch': ['world.deepworks.grille-hatch-open'],
+      'sump-ladder': ['world.deepworks.sump-drained'],
+    });
+  });
+
+  it('AC-2: the six world.deepworks facts are declared and persistent', () => {
+    const declared = new Map(
+      content.all('fact').flatMap((g) => g.facts.map((f) => [f.key, f] as const)),
+    );
+    for (const key of [
+      'world.deepworks.lamp-lit',
+      'world.deepworks.barred-door-open',
+      'world.deepworks.silver-landing-open',
+      'world.deepworks.haulage-landing-open',
+      'world.deepworks.grille-hatch-open',
+      'world.deepworks.sump-drained',
+    ]) {
+      expect(declared.get(key), key).toMatchObject({
+        type: 'bool',
+        default: false,
+        persistence: 'permanent',
+      });
+    }
+  });
+
+  it('AC-4: fails an interlock edge with an end outside the region', () => {
+    const moved = {
+      ...world!,
+      edges: world!.edges.map((e) => (e.id === 'grille-hatch' ? { ...e, to: 'bridge-post' } : e)),
+    };
+    expect(validateWorld(moved, env, content).errors).toContain(
+      'interlock deepworks: edge "grille-hatch" leaves the region: "bridge-post" is not a deepworks node',
+    );
+  });
+
+  it('fails a missing edge, a wrong kind, a hub shortcut off the hub and an edge in no loop', () => {
+    const w = fixture({
+      edges: [edge('ab', 'a', 'b'), edge('bc', 'b', 'c', { kind: 'door' }), edge('cw', 'c', 'w')],
+      loops: [{ id: 'l', name: 'l', edges: ['ab', 'ab'] }],
+    });
+    const lock = {
+      area: 'town',
+      hub: 'a',
+      hubShortcuts: ['bc', 'ab'],
+      sideLinks: ['ab', 'cw', 'gone'],
+    };
+    expect(checkInterlock(w, lock)).toEqual([
+      'interlock town: edge "bc" returns to the hub and must be a shortcut',
+      'interlock town: edge "bc" must have one end at the hub "a"',
+      'interlock town: edge "bc" closes none of the map\'s loops',
+      'interlock town: edge "ab" returns to the hub and must be a shortcut',
+      'interlock town: side link "ab" must be a shortcut or a one-way drop',
+      'interlock town: edge "cw" leaves the region: "w" is not a town node',
+      'interlock town: side link "cw" must be a shortcut or a one-way drop',
+      'interlock town: edge "cw" closes none of the map\'s loops',
+      'interlock town: edge "gone" is missing from the map',
+    ]);
+    const ok = fixture({
+      edges: [
+        edge('ab', 'a', 'b', { kind: 'shortcut', unlock: { fact: 'x.y' } }),
+        edge('ba', 'b', 'a', { kind: 'one-way' }),
+        edge('bc', 'b', 'c'),
+        edge('cw', 'c', 'w'),
+      ],
+      loops: [{ id: 'l', name: 'l', edges: ['ab', 'ba'] }],
+    });
+    expect(
+      checkInterlock(ok, { area: 'town', hub: 'b', hubShortcuts: ['ab'], sideLinks: ['ba'] }),
+    ).toEqual([]);
   });
 });

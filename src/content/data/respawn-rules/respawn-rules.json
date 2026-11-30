@@ -54,7 +54,7 @@
     },
     {
       "id": "deepworks-reload",
-      "notes": "Death in the Deepworks (mw-e26.2): the region is the whole scene; the death screen offers Load last save, and with no save the mine restarts at the head of the mine road. Waking in the goblin camp, carried by Kettleback for a fee, is the PROPOSAL in docs/design/dungeon.md (Fold respawn logic, the `deepworks` rule); a later bead replaces this with that fact-conditioned rule.",
+      "notes": "Death in the Deepworks (mw-e26.2): the region is the whole scene; the death screen offers Load last save, and with no save the mine restarts at the head of the mine road. The plan (docs/design/dungeon.md, Fold respawn logic; ADR-0009) wakes the player at the lit winch-house lamp, carried by Horn (`deepworks-lamp`, world.deepworks.lamp-lit), or before Kettleback when goblins brought them down (`deepworks-goblin-capture`); mw-e42.5 replaces this rule with the lamp wake, which keeps this reload as its fallback.",
       "region": "deepworks",
       "priority": 0,
       "destination": { "scene": "deepworks", "spawn": "player-start" },
