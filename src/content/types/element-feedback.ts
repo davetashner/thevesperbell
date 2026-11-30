@@ -132,7 +132,7 @@ export const elementStateSchema = z.strictObject({
       min: z.number().positive().describe('Smallest effect scale.'),
       max: z.number().positive().describe('Largest effect scale.'),
     })
-    .refine((s) => s.max >= s.min, { message: 'max must not be less than min', path: ['max'] })
+    .refine((s) => s.max >= s.min, { error: 'max must not be less than min', path: ['max'] })
     .describe('Limits on bounds-driven effect scale (1 = as authored).'),
   reducedIntensity: z
     .number()
@@ -195,7 +195,7 @@ export const elementTransitionSchema = z.strictObject({
       min: z.number().positive().describe('Smallest effect scale.'),
       max: z.number().positive().describe('Largest effect scale.'),
     })
-    .refine((s) => s.max >= s.min, { message: 'max must not be less than min', path: ['max'] })
+    .refine((s) => s.max >= s.min, { error: 'max must not be less than min', path: ['max'] })
     .describe('Limits on bounds-driven effect scale (1 = as authored).'),
   reducedIntensity: z
     .number()

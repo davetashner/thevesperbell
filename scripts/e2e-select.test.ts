@@ -74,6 +74,8 @@ describe('mw-e41.38 affected e2e spec selection', () => {
         'docs/ci-gates.md',
         'scripts/x.ts',
         '.beads/issues.jsonl',
+        'CHANGELOG.md',
+        'changelog.d/mw-e04.25.md',
         'e2e/areas.json',
         'e2e/shards.json',
         'src/main.test.ts',

@@ -2,7 +2,7 @@
   "$schema": "../scene.schema.json",
   "id": "mechanism-room",
   "name": "Mechanism room",
-  "description": "Grey-box prefabs of every mechanism (mw-e03.18), laid out like the slice's spawn room: pull the lever by the north doorway to raise the portcullis onto the corridor; the west closet's wooden door opens by hand (and burns); the south closet's iron door is locked (Unlock finds no key; lockpicks pick it); the button by the east doorway slides the stone door open for six seconds; the floor crank lifts the trapdoor. Its acoustics (mw-e09.3) make each closet and the corridor a room behind its doorway, so a shut door muffles what happens inside.",
+  "description": "Grey-box prefabs of every mechanism (mw-e03.18), laid out like the slice's spawn room: pull the lever by the north doorway to raise the portcullis onto the corridor; the west closet's wooden door opens by hand (and burns); the south closet's iron door is locked (Unlock finds no key; lockpicks pick it); the button by the east doorway slides the stone door open for six seconds; the floor crank lifts the trapdoor; the door at the far end of the corridor is barred on its north face (mw-e42.3): from the corridor it reads Barred from the other side, and from the nook behind it (bar-side) the bar lifts and it opens for good. Its acoustics (mw-e09.3) make each closet and the corridor a room behind its doorway, so a shut door muffles what happens inside.",
   "grid": 1,
   "camera": {
     "position": [-6, 7, -7],
@@ -92,6 +92,10 @@
       "at": [1, 0, 9],
       "yaw": 90,
       "scale": [4, 1, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [0, 0, 11]
     },
     {
       "piece": "wall",
@@ -225,6 +229,23 @@
       "id": "corridor",
       "at": [0, 0, 10],
       "tags": ["goal"]
+    },
+    {
+      "id": "barred-door",
+      "at": [0, 0, 11],
+      "door": {
+        "profile": "wooden-door",
+        "swing": "back",
+        "bar": {
+          "face": "north",
+          "fact": "mechanism-room.bar-lifted"
+        }
+      }
+    },
+    {
+      "id": "bar-side",
+      "at": [0, 0, 12.25],
+      "yaw": 180
     }
   ],
   "signals": [

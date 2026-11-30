@@ -5,9 +5,13 @@ All notable changes that players and site visitors can see are recorded here. Th
 first one ships; until then everything sits under Unreleased.
 
 Engine, tooling, test and infrastructure work with no visible effect is not listed. A PR that touches
-`src/{game,ui,render,audio,sim,content}/`, `src/main.ts`, `index.html` or `site/` adds a one-line note
-under Unreleased, or carries the `no-changelog` label if nothing visible changes (CI's `changelog`
-check enforces this).
+`src/{game,ui,render,audio,sim,content}/`, `src/main.ts`, `index.html` or `site/` adds a one-line note,
+or carries the `no-changelog` label if nothing visible changes (CI's `changelog` check enforces this).
+
+Do not add the note to this file. Put it in a new file, `changelog.d/<bead-id>.md` (see
+[`changelog.d/README.md`](changelog.d/README.md)), so open PRs do not conflict here. `pnpm changelog:fold`
+moves those notes under Unreleased at a release and now and then between releases; until then the
+unreleased notes are the ones below plus the files in `changelog.d/`.
 
 ## [Unreleased]
 - Running out of stamina now shows and sounds like it: the knight gasps, pants on a loop and hunches over, heaving with each breath, until his stamina comes back, then straightens up as the panting fades; pressing an attack or dodge with no stamina left gives a short strained grunt. [mw-e04.25]
@@ -15,7 +19,7 @@ check enforces this).
 - Alarm bells remember being jammed across save and load. [mw-e11.29]
 - Enemies now call for help: a Forgotten skeleton or Bridge Watch guard that is startled shouts once, and allies who hear it (muffled by closed doors) or see it alert come to look; a Watch guard will run to a working alarm bell and ring it to rouse the guards around it, or shout instead if the bell is jammed or gone. Silence the first one, or break the bell. [mw-e11.12]
 - Basins and scale pans keep their water across save and load. [mw-e08.27]
-- Rest lamps: light one (any flame will do) to make it your rest point, rest by it to recover fully in an hour, and it stays lit across save and load. Try it in the rest room. A campfire lit before a save now stays out after loading, as it should. [mw-e42.4]
+- Doors can now be barred from one side: from the wrong side the prompt reads "Barred from the other side" and nothing opens them; reach the far side and "Lift bar" opens the door for good (it stays unbarred across save and load). Mage Hand can lift a bar it is allowed to reach. The mechanism test room has one at the end of its corridor. [mw-e42.3]
 - The Bridge Watch no longer treats every traveller as a suspect: walk past or stand at the Watch post openly and the guards stay calm, with no alert sound and no remark. They still look twice at anyone sneaking, hiding, swinging a weapon or drawing a bow in their sight, and still come over for forbidden reading. [mw-e09.25]
 - Areas with torches, lamps or other lights load faster on slower machines: their materials are now prepared once instead of twice when you arrive (Wendmouth Harbour loads about an eighth quicker under software rendering). [mw-e32.26]
 - Blink now reaches 8 m (a ledge 7 m away and 3 m up) and steps you out of any hold: rooting and other restraints end when you land. [mw-e08.12]

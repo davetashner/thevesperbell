@@ -29,7 +29,7 @@ const rangeSchema = (what: string) =>
       max: z.int().nonnegative().describe(`Most ${what}.`),
     })
     .refine((range) => range.min <= range.max, {
-      message: 'min must not exceed max',
+      error: 'min must not exceed max',
       path: ['max'],
     });
 
@@ -43,7 +43,7 @@ const conditionsSchema = z
     when: conditionSchema.optional().describe('A world-fact condition that must hold (mw-e27.5).'),
   })
   .refine((conditions) => conditions.class !== undefined || conditions.when !== undefined, {
-    message: 'conditions need `class` or `when`; omit the field for an unconditional entry',
+    error: 'conditions need `class` or `when`; omit the field for an unconditional entry',
   })
   .describe(
     'Simple predicates until the shared condition DSL (mw-e22): every one given must hold.',
@@ -60,7 +60,7 @@ const entrySchema = z
     conditions: conditionsSchema.optional(),
   })
   .refine((entry) => (entry.item === undefined) !== (entry.table === undefined), {
-    message: 'an entry names exactly one of `item` or `table`',
+    error: 'an entry names exactly one of `item` or `table`',
   });
 
 /** Schema of one loot table file, `src/content/data/loot-table/<id>.json`. */

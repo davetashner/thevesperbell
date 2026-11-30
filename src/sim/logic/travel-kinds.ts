@@ -32,7 +32,7 @@ const duration = z
     days: z.int().min(1).max(30).optional(),
   })
   .refine((d) => d.minutes !== undefined || d.hours !== undefined || d.days !== undefined, {
-    message: 'give at least one of `minutes`, `hours` and `days`',
+    error: 'give at least one of `minutes`, `hours` and `days`',
   });
 
 /** Game minutes an `advanceTime` node stands for. */

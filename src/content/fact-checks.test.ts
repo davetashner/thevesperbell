@@ -150,6 +150,17 @@ describe('fact checks', () => {
     ]);
   });
 
+  it('finds the facts scenes’ barred doors set (mw-e42.3)', () => {
+    const content = loadGameContent();
+    const usages = content.all('scene').flatMap((s) => FACT_USAGES['scene']?.(s as never) ?? []);
+    expect(usages.map((u) => u.key)).toContain('mechanism-room.bar-lifted');
+    expect(
+      FACT_USAGES['scene']?.({
+        spawns: [{ door: { bar: { face: 'north' } } }, { door: {} }, {}],
+      } as never),
+    ).toEqual([]);
+  });
+
   it('finds fact usages only in fact receivers', () => {
     const content = loadGameContent();
     const usages = content
@@ -177,7 +188,10 @@ describe('fact checks', () => {
       pointer: '/spawns/2/restPoint/fact',
       key: 'world.rest-room.lamp-lit',
     });
-    expect(usages.every((u) => u.key.endsWith('lamp-lit'))).toBe(true);
+    // Scenes name facts in two places: a rest lamp's lit fact and a barred door's (mw-e42.3).
+    const lamps = usages.filter((u) => u.pointer.endsWith('/restPoint/fact'));
+    expect(lamps.every((u) => u.key.endsWith('lamp-lit'))).toBe(true);
+    expect(usages.every((u) => /\/(restPoint|door\/bar)\/fact$/.test(u.pointer))).toBe(true);
   });
 
   it('mw-e42.4: a rest lamp naming an undeclared fact fails, naming the scene and the spawn', () => {

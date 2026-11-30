@@ -3,7 +3,7 @@
 // report keys declared twice across registry files, and every fact a content file names that the
 // registry does not declare (exactly or by an `entity:*` template), naming the file, the JSON pointer
 // and the fact, and former keys (`renamedFrom`) that are still declared or claimed twice. Each content type that names facts registers where it does so in FACT_USAGES:
-// signal graphs and rest lamps' lit facts in scenes; dialogue (mw-e22) and quests (mw-e23) add a line. Facts named inside
+// signal graphs, and rest lamps' lit facts and barred doors in scenes; dialogue (mw-e22) and quests (mw-e23) add a line. Facts named inside
 // conditions are checked, with their operators, by src/content/condition-checks.ts (mw-e27.5).
 
 import type { ContentCheck, ContentIssue, Frozen, LoadedEntry } from './loader.ts';
@@ -26,13 +26,16 @@ export const FACT_USAGES: Readonly<Record<string, (entry: never) => readonly Fac
         ? [{ pointer: `/nodes/${String(i)}/key`, key: node.key }]
         : [],
     ),
-  // A rest lamp's lit fact (mw-e42.4).
-  scene: (scene: SceneDef) =>
-    scene.spawns.flatMap((spawn, i) =>
-      spawn.restPoint?.fact === undefined
+  // A rest lamp's lit fact (mw-e42.4) and the fact a barred door sets when its bar goes (mw-e42.3).
+  scene: (scene: Pick<SceneDef, 'spawns'>) =>
+    scene.spawns.flatMap((spawn, i) => [
+      ...(spawn.restPoint?.fact === undefined
         ? []
-        : [{ pointer: `/spawns/${String(i)}/restPoint/fact`, key: spawn.restPoint.fact }],
-    ),
+        : [{ pointer: `/spawns/${String(i)}/restPoint/fact`, key: spawn.restPoint.fact }]),
+      ...(spawn.door?.bar?.fact === undefined
+        ? []
+        : [{ pointer: `/spawns/${String(i)}/door/bar/fact`, key: spawn.door.bar.fact }]),
+    ]),
 };
 
 /** Every declared fact by key (templates under their `entity:*.<fact>` key). */

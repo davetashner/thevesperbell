@@ -16,7 +16,7 @@ import type { InteractableSpec } from '../interaction/affordance';
 import type { LightEnvironment } from '../light/field';
 import type { BeamKind, OpticKind, ReceiverMode } from '../light/beams';
 import type { LightSourceVariant } from '../light/sources';
-import type { DoorHinge, DoorSwing, SwitchKind } from '../mechanisms/components';
+import type { BarFace, DoorHinge, DoorSwing, SwitchKind } from '../mechanisms/components';
 import type {
   ImpactDamageType,
   ImpactElement,
@@ -102,6 +102,13 @@ export interface SceneDoorSpec {
   readonly hinge?: DoorHinge | undefined;
   readonly swing?: DoorSwing | undefined;
   readonly interlock?: SceneDoorInterlock | undefined;
+  readonly bar?: SceneDoorBar | undefined;
+}
+
+/** A bar across a door (mw-e42.3): the face it is on, and the fact set when it goes. */
+export interface SceneDoorBar {
+  readonly face: BarFace;
+  readonly fact?: string | undefined;
 }
 
 /** A door held shut while a liquid volume stands outside a depth window (mw-e25.14). */
@@ -120,6 +127,7 @@ export interface SceneDoor {
   readonly hinge?: DoorHinge;
   readonly swing?: DoorSwing;
   readonly interlock?: SceneDoorInterlock;
+  readonly bar?: { readonly face: BarFace; readonly fact?: string };
 }
 
 /** A switch spawn (mw-e03.18). */
@@ -964,6 +972,12 @@ function doorOf(spec: SceneDoorSpec): SceneDoor {
     ...(spec.hinge !== undefined && { hinge: spec.hinge }),
     ...(spec.swing !== undefined && { swing: spec.swing }),
     ...(spec.interlock !== undefined && { interlock: Object.freeze({ ...spec.interlock }) }),
+    ...(spec.bar !== undefined && {
+      bar: Object.freeze({
+        face: spec.bar.face,
+        ...(spec.bar.fact !== undefined && { fact: spec.bar.fact }),
+      }),
+    }),
   });
 }
 

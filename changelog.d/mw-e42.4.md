@@ -1,0 +1,1 @@
+- Rest lamps: light one (any flame will do) to make it your rest point, rest by it to recover fully in an hour, and it stays lit across save and load. Try it in the rest room. A campfire lit before a save now stays out after loading, as it should. [mw-e42.4]

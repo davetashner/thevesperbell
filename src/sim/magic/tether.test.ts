@@ -490,7 +490,7 @@ describe('tether: using', () => {
     r.grab(lever);
     expect(r.use()).toBe(true);
     expect(r.interactions).toEqual([
-      { actor: r.caster, target: lever, verb: 'pull', affordance: 0 },
+      { actor: r.caster, target: lever, verb: 'pull', affordance: 0, remote: true },
     ]);
     expect(r.used).toEqual(['pull']);
   });

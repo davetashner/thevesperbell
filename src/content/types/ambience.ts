@@ -40,11 +40,11 @@ export const ambienceOneShotSchema = z
     gainDb,
   })
   .refine(({ minIntervalS, maxIntervalS }) => maxIntervalS >= minIntervalS, {
-    message: 'maxIntervalS must not be below minIntervalS',
+    error: 'maxIntervalS must not be below minIntervalS',
     path: ['maxIntervalS'],
   })
   .refine(({ minRadius, maxRadius }) => maxRadius > minRadius, {
-    message: 'maxRadius must be above minRadius',
+    error: 'maxRadius must be above minRadius',
     path: ['maxRadius'],
   });
 

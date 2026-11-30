@@ -96,7 +96,16 @@ export interface Interaction {
   readonly verb: AffordanceVerb;
   /** Index into the target's affordances (declared, then property-derived). */
   readonly affordance: number;
+  /** Present (true) only when it was performed from afar (`interactRemotely`), not by hand. */
+  readonly remote?: true;
 }
+
+/**
+ * How an actor reaches what it uses: by `hand` (focus, reach and the Interact button), or `remote`,
+ * from afar through `interactRemotely`, where the actor's own position says nothing about which part
+ * of the object is reached (mw-e42.3: a bar on the far face of a door).
+ */
+export type InteractionReach = 'hand' | 'remote';
 
 /** Fired once per completed interaction; the owning system acts on it. */
 export const interacted = defineEvent<Interaction>('interacted');
@@ -172,12 +181,14 @@ const NO_KIT: InteractorKit = Object.freeze({ capabilities: [], items: [] });
  * right now (the reason the prompt shows), or undefined when this rule does not stop it. Gates are
  * checked after the affordance's own requirements, in the order they were added. They are rules, not
  * state (like systems, they are set up again when a world is made), and must only read the world.
+ * `reach` says whether the actor is using it by hand or from afar (see `InteractionReach`).
  */
 export type AffordanceGate = (
   world: World<never>,
   actor: EntityId,
   target: EntityId,
   affordance: Affordance,
+  reach: InteractionReach,
 ) => string | undefined;
 
 const gates = new WeakMap<World<never>, AffordanceGate[]>();
@@ -316,11 +327,12 @@ function reasonFor(
   kit: InteractorKit,
   target: EntityId,
   affordance: Affordance,
+  reach: InteractionReach,
 ): string | undefined {
   const own = unavailableReason(kit, affordance);
   if (own !== undefined) return own;
   for (const gate of gates.get(world) ?? []) {
-    const reason = gate(world, actor, target, affordance);
+    const reason = gate(world, actor, target, affordance, reach);
     if (reason !== undefined) return reason;
   }
   return undefined;
@@ -333,10 +345,11 @@ function primaryIndex(
   kit: InteractorKit,
   target: EntityId | null,
   affordances: readonly Affordance[],
+  reach: InteractionReach,
 ): number {
   if (target === null) return -1;
   return affordances.findIndex(
-    (affordance) => reasonFor(world, actor, kit, target, affordance) === undefined,
+    (affordance) => reasonFor(world, actor, kit, target, affordance, reach) === undefined,
   );
 }
 
@@ -344,7 +357,8 @@ function primaryIndex(
  * Performs `target`'s primary affordance for `actor` without the actor's focus, reach or Interact
  * button (remote use: Mage Hand's tether, mw-e08.10). It is the same door a direct interaction goes
  * through: the first affordance the actor can use (its kit and every affordance gate apply) fires
- * `interacted`, so the owning system cannot tell the difference. A hold affordance fires at once
+ * `interacted`, marked `remote`; an owning system treats it like any other unless where the actor
+ * stands matters to it (gates are told the reach for the same reason). A hold affordance fires at once
  * (the caller is already paying for the use). Returns the interaction, or undefined when the target
  * is hidden or nothing on it is usable (nothing is dispatched).
  */
@@ -355,7 +369,13 @@ export function interactRemotely(
 ): Interaction | undefined {
   const found = remoteAffordance(world, actor, target);
   if (found === undefined) return undefined;
-  const interaction: Interaction = { actor, target, verb: found.verb, affordance: found.index };
+  const interaction: Interaction = {
+    actor,
+    target,
+    verb: found.verb,
+    affordance: found.index,
+    remote: true,
+  };
   world.events.emit(interacted, interaction);
   return interaction;
 }
@@ -369,7 +389,7 @@ export function remoteAffordance(
   if (!isRevealed(world, target)) return undefined;
   const kit = world.get(actor, InteractorComponent) ?? NO_KIT;
   const affordances = affordancesOf(world, target);
-  const index = primaryIndex(world, actor, kit, target, affordances);
+  const index = primaryIndex(world, actor, kit, target, affordances, 'remote');
   const chosen = affordances[index];
   return chosen === undefined ? undefined : { verb: chosen.verb, index };
 }
@@ -512,7 +532,7 @@ export function interactionSystem<TInput>(
         const target = focus?.entity ?? null;
         const button = inputOf(inputs, actor);
         const affordances = target === null ? [] : affordancesOf(world, target);
-        const index = primaryIndex(world, actor, kit, target, affordances);
+        const index = primaryIndex(world, actor, kit, target, affordances, 'hand');
         const chosen = affordances[index];
 
         // A hold carries on only while Interact stays down on the same target and affordance.
@@ -612,7 +632,7 @@ export function interactionPrompt(
   const affordances = affordancesOf(world, target);
   const kit = world.get(actor, InteractorComponent) ?? NO_KIT;
   const option = (affordance: Affordance): PromptOption => {
-    const reason = reasonFor(world, actor, kit, target, affordance);
+    const reason = reasonFor(world, actor, kit, target, affordance, 'hand');
     return {
       verb: affordance.verb,
       label: labelFor(world, actor, target, affordance),
@@ -620,7 +640,7 @@ export function interactionPrompt(
       reason: reason ?? '',
     };
   };
-  const primary = Math.max(0, primaryIndex(world, actor, kit, target, affordances));
+  const primary = Math.max(0, primaryIndex(world, actor, kit, target, affordances, 'hand'));
   const affordance = affordances[primary];
   if (affordance === undefined) return undefined;
   const needed = holdTicks(affordance, world.clock.hz);

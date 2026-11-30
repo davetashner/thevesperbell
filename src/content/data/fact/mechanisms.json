@@ -2,7 +2,7 @@
   "$schema": "../fact.schema.json",
   "id": "mechanisms",
   "name": "Mechanism facts",
-  "notes": "Facts written by signal graph fact receivers (src/content/data/signal-graph), so quests, dialogue and level variants can read what a mechanism did. A fact receiver's key must be declared here.",
+  "notes": "Facts written by signal graph fact receivers (src/content/data/signal-graph), so quests, dialogue and level variants can read what a mechanism did. A fact receiver's key must be declared here. Also the facts barred doors set when their bar goes (a scene spawn's door.bar.fact, mw-e42.3).",
   "facts": [
     {
       "key": "chapel-of-echoes.portcullis-dropped",
@@ -17,6 +17,13 @@
       "default": false,
       "description": "The Kestrel Lock gate is open (both paddles up: signal graph kestrel-lock-gates).",
       "owner": "signals"
+    },
+    {
+      "key": "mechanism-room.bar-lifted",
+      "type": "bool",
+      "default": false,
+      "description": "The bar of the mechanism room's barred door (scene mechanism-room, spawn barred-door) has been lifted from its north side, or the door broken down: the test room's example of a shortcut opened from its far side (mw-e42.3).",
+      "owner": "mechanisms"
     }
   ]
 }

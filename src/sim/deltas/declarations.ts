@@ -14,7 +14,8 @@
 // - `transform`: a physics object's pose, kept only when it moved more than TRANSFORM_EPSILON metres
 //   (or turned more than about 1°) from where the level put it and is at rest: a crate nudged 1 mm or
 //   still tumbling records nothing. It goes back as a teleport: in place, stopped and awake.
-// - `door`, `lock`, `switch`: a door's openness, heading, jam and broken state; a lock's state (on a
+// - `door`, `lock`, `switch`: a door's openness, heading, jam and broken state, and whether it is
+//   still barred (mw-e42.3: a lifted bar stays lifted); a lock's state (on a
 //   door or a chest, whose prompt follows it); a switch's position. A door's collider and light occluder follow on the first tick (the
 //   mechanisms system syncs them); a switch's bound lever nodes follow at once.
 // - `container`: an entity's whole pack (`inventory.pack`): a looted chest stays empty, and what was
@@ -34,7 +35,7 @@ import { InventoryComponent } from '../inventory/inventory';
 import { refreshContainerAffordances } from '../loot/containers';
 import { StashComponent } from '../loot/stash';
 import { hypot } from '../math';
-import { DoorComponent, LockComponent, SwitchComponent } from '../mechanisms/components';
+import { DoorComponent, LockComponent, SwitchComponent, type Door } from '../mechanisms/components';
 import { refreshAffordances, syncSwitchNodes } from '../mechanisms/system';
 import {
   bodyMaterialOf,
@@ -292,12 +293,24 @@ export interface DoorDelta {
   readonly target: 0 | 1;
   readonly jammed: boolean;
   readonly broken: boolean;
+  /** Present (true) only while the door is barred (mw-e42.3): a delta without it lifts the bar. */
+  readonly barred?: true;
 }
 
 export const doorPersistence = componentPersistence('door', DoorComponent, {
-  pick: ({ openness, target, jammed, broken }): DoorDelta => ({ openness, target, jammed, broken }),
+  pick: ({ openness, target, jammed, broken, bar }): DoorDelta => ({
+    openness,
+    target,
+    jammed,
+    broken,
+    ...(bar !== undefined && { barred: true as const }),
+  }),
   restore: (world, entity, door, delta) => {
-    world.set(entity, DoorComponent, { ...door, ...delta, blockedBy: null });
+    const { barred, ...state } = delta;
+    const next: { -readonly [K in keyof Door]: Door[K] } = { ...door, ...state, blockedBy: null };
+    // A bar lifted on an earlier visit stays lifted: the level's data bars the door again on load.
+    if (barred !== true) delete next.bar;
+    world.set(entity, DoorComponent, next);
     refreshAffordances(world, entity);
   },
 });
