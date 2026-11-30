@@ -1,5 +1,5 @@
 {
-  "$comment": "Size budgets enforced per PR by pnpm size:check over the production build (mw-e32.3). Sizes are decimal (1 MB = 1,000,000 bytes), like perf-budgets.json. Initial JS is gzipped at level 9. The 50 MB ceiling is the initial download cap of docs/backlog-contract.md §1 Hardware baseline. A waiver names one file, its own byte ceiling, why, and the bead that removes it; never raise a cap to make a build pass. toolWaivers are the src/tools modules known to leak into the release bundle; each prefix must go (the check warns when one matches nothing).",
+  "$comment": "Size budgets enforced per PR by pnpm size:check over the production build (mw-e32.3). Sizes are decimal (1 MB = 1,000,000 bytes), like perf-budgets.json. Initial JS is gzipped at level 9. The 50 MB ceiling is the initial download cap of docs/backlog-contract.md §1 Hardware baseline. A waiver names one file, its own byte ceiling, why, and the bead that removes it; never raise a cap to make a build pass. toolWaivers are the src/tools modules known to leak into the release bundle; each prefix must go (the check warns when one matches nothing). lazySourceDirs are source prefixes that must stay out of initial JS: per-scene navmeshes load when the scene is entered (mw-e32.29).",
   "initialJsGzipBytes": 1500000,
   "initialPayloadBytes": 50000000,
   "assetCaps": [
@@ -19,6 +19,7 @@
     }
   ],
   "forbiddenSourceDirs": ["src/tools/"],
+  "lazySourceDirs": ["src/content/data/navmesh/"],
   "waivers": [
     {
       "file": "assets/audio/music/music-open-world.m4a",

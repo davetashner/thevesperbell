@@ -230,3 +230,21 @@ test('AC-2: with no saves the title disables Continue with an accessible "No sav
   await walksFromSpawn(page);
   expect(problems).toEqual([]);
 });
+
+test('mw-e32.29 AC-4: the title screen fetches the start scene’s navmesh chunk and no other scene’s', async ({
+  page,
+}) => {
+  const problems = collectProblems(page);
+  // Each scene's navmesh is a lazy chunk, assets/navmesh-<scene>-<8-character hash>.js.
+  const navmeshes: string[] = [];
+  page.on('request', (request) => {
+    const file = new URL(request.url()).pathname.split('/').pop() ?? '';
+    if (file.startsWith('navmesh-'))
+      navmeshes.push(file.slice('navmesh-'.length, -'-hash1234.js'.length));
+  });
+  const state = await openTitle(page);
+  expect(state.scene).toBe('slice');
+  await expect(page.locator('#app')).toHaveAttribute('data-physics', 'ready');
+  expect(navmeshes).toEqual(['slice']);
+  expect(problems).toEqual([]);
+});

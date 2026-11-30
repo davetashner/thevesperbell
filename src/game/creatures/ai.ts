@@ -206,10 +206,13 @@ export class SceneNavigation implements AiNavigation {
     return this.#navmesh;
   }
 
-  /** Travels on the navmesh of `loaded` from now on (a scene load or level change). */
-  load(world: World<never>, content: GameContent, loaded: LoadedScene): void {
+  /**
+   * Travels on `mesh`, the navmesh of `loaded`, from now on (a scene load or level change); without
+   * one, in straight lines. The game fetches it on entering the scene (SceneNavmeshes, mw-e32.29);
+   * with all the content loaded, `sceneNavMesh` reads it.
+   */
+  load(world: World<never>, mesh: NavMesh | undefined, loaded: LoadedScene): void {
     this.unload(world);
-    const mesh = sceneNavMesh(content, loaded.id);
     if (mesh === undefined) return;
     this.#base = mesh;
     this.#doors = worldNavDoors(world, sceneDoors(loaded));

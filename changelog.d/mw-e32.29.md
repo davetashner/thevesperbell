@@ -1,0 +1,1 @@
+- The game's first download is about 280 kB smaller: each area's navigation data now loads when you enter that area. [mw-e32.29]

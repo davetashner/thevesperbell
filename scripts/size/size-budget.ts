@@ -12,6 +12,8 @@
 // - Per-asset caps (perf/size-budgets.json): textures and audio loops (music and ambience, not
 //   stingers). A waiver in the same file raises one named file's ceiling, with its reason and bead.
 // - Dev tools: no module under src/tools/ may be in any chunk (chunk-modules.json, chunk-report.ts).
+// - Lazy content: no module under a lazySourceDirs prefix (the per-scene navmeshes, mw-e32.29) may be
+//   in initial JS; they load when a scene is entered.
 
 import {
   appendFileSync,
@@ -57,6 +59,8 @@ export interface SizeBudgets {
   readonly initialPayloadBytes: number;
   readonly assetCaps: readonly AssetCap[];
   readonly forbiddenSourceDirs: readonly string[];
+  /** Source path prefixes that must stay out of initial JS (loaded on demand). */
+  readonly lazySourceDirs: readonly string[];
   readonly toolWaivers: readonly ToolWaiver[];
   readonly waivers: readonly Waiver[];
 }
@@ -197,6 +201,22 @@ export function forbiddenModules(
   );
 }
 
+/** Every (module, chunk) pair of initial JS that is under a lazySourceDirs prefix. */
+export function eagerLazyModules(
+  current: Pick<SizeReport, 'eagerJs'>,
+  report: ChunkReport,
+  budgets: Pick<SizeBudgets, 'lazySourceDirs'>,
+): { module: string; chunk: string }[] {
+  const eager = new Set(current.eagerJs.map((f) => f.file));
+  return report.chunks
+    .filter((chunk) => eager.has(chunk.file))
+    .flatMap((chunk) =>
+      chunk.modules
+        .filter((m) => budgets.lazySourceDirs.some((d) => m.startsWith(d)))
+        .map((module) => ({ module, chunk: chunk.file })),
+    );
+}
+
 /** One message per broken budget; empty when the build is within every budget. */
 export function violations(
   current: SizeReport,
@@ -231,6 +251,9 @@ export function violations(
   }
   for (const f of forbiddenModules(report, budgets)) {
     out.push(`${f.module} (a dev tool) is bundled in production chunk ${f.chunk}.`);
+  }
+  for (const f of eagerLazyModules(current, report, budgets)) {
+    out.push(`${f.module} must load on demand but is in initial JS chunk ${f.chunk}.`);
   }
   return out;
 }

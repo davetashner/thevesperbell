@@ -27,3 +27,5 @@ export function unsupportedMessage(missing: readonly MissingFeature[]): Unsuppor
 /** Text shown while the physics module downloads and compiles. */
 export const PHYSICS_LOADING_TEXT = 'Loading physics…';
 export const PHYSICS_FAILED_TEXT = 'The physics module failed to load. Please reload the page.';
+/** Text shown when the area's content (its navmesh, fetched on entry) failed to load. */
+export const AREA_FAILED_TEXT = 'This area failed to load. Please reload the page.';
