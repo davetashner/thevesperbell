@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion */
 // Lifts (mw-e42.6): a platform between ordered stops that can always be called, never crushes, skips
 // a stop closed by a fact and carries its rider. The ACs are named in the test titles.
 import type { ControllerTuning, Frozen } from '@content/index';
@@ -103,13 +104,18 @@ function setup(spec: Partial<LiftSpec> = {}, interaction = true) {
   const colliders = new InMemoryColliderSink();
   const off = installMechanisms(world, { colliders });
   const lift = world.spawn();
-  makeLift(world, lift, { x: 0, y: 0, z: 0 }, {
-    parts: PLATFORM,
-    stops: STOPS,
-    speed: SPEED,
-    start: 'a',
-    ...spec,
-  });
+  makeLift(
+    world,
+    lift,
+    { x: 0, y: 0, z: 0 },
+    {
+      parts: PLATFORM,
+      stops: STOPS,
+      speed: SPEED,
+      start: 'a',
+      ...spec,
+    },
+  );
   world.step();
   return { world, colliders, lift, off, log: listen(world) };
 }
@@ -150,8 +156,8 @@ function person(world: World<never>, feet: { x: number; y: number; z: number }) 
 }
 
 describe('makeLift', () => {
-  it('rests at its starting stop (the first by default) with fixed colliders for its solid parts', () => {
-    const { world, lift, colliders } = setup({ start: undefined });
+  it('rests at its starting stop with fixed colliders for its solid parts', () => {
+    const { world, lift, colliders } = setup({ start: 'c' });
     const own = liftOf(world, lift);
     expect(liftStopAt(own)?.id).toBe('c');
     expect(liftResting(own)).toBe(true);
@@ -167,12 +173,17 @@ describe('makeLift', () => {
   it('refuses a lift that could not work', () => {
     const world = baseWorld();
     const make = (spec: Partial<LiftSpec>) => () => {
-      makeLift(world, world.spawn(), { x: 0, y: 0, z: 0 }, {
-        parts: PLATFORM,
-        stops: STOPS,
-        speed: SPEED,
-        ...spec,
-      });
+      makeLift(
+        world,
+        world.spawn(),
+        { x: 0, y: 0, z: 0 },
+        {
+          parts: PLATFORM,
+          stops: STOPS,
+          speed: SPEED,
+          ...spec,
+        },
+      );
     };
     expect(make({ stops: [{ id: 'only', height: 0 }] })).toThrow('at least 2 stops');
     expect(
@@ -300,7 +311,12 @@ describe('travel', () => {
     installMechanisms(world);
     const lift = world.spawn();
     const control = { x: 0.8, y: 1, z: 0 };
-    makeLift(world, lift, { x: 2, y: 1, z: 3 }, { parts: PLATFORM, stops: STOPS, speed: 2, control });
+    makeLift(
+      world,
+      lift,
+      { x: 2, y: 1, z: 3 },
+      { parts: PLATFORM, stops: STOPS, speed: 2, control },
+    );
     world.step();
     expect(world.get(lift, PlacementComponent)).toMatchObject({ x: 2.8, y: 2, z: 3 });
     callLift(world, lift, 'b');
@@ -332,6 +348,8 @@ describe('travel', () => {
     const again = world.spawn();
     makeLift(world, again, { x: 0, y: 0, z: 0 }, { parts: PLATFORM, stops: STOPS, speed: SPEED });
     steps(world, 2);
+    // With no starting stop named, it starts at the first.
+    expect(liftStopAt(liftOf(world, again))?.id).toBe('c');
     for (const handle of liftOf(world, again).colliders) colliders.remove(handle as ColliderHandle);
     world.destroy(again);
     world.step();
@@ -894,12 +912,17 @@ describe('a lift on Rapier', () => {
     );
     installMechanisms(world, { colliders: physics });
     const lift = world.spawn();
-    makeLift(world, lift, { x: 0, y: 0, z: 0 }, {
-      parts: PLATFORM,
-      stops: STOPS,
-      speed,
-      start: 'a',
-    });
+    makeLift(
+      world,
+      lift,
+      { x: 0, y: 0, z: 0 },
+      {
+        parts: PLATFORM,
+        stops: STOPS,
+        speed,
+        start: 'a',
+      },
+    );
     steps(world, 2);
     const rider = spawnCharacter(world, { x: 0.4, y: 10.01, z: -0.3 });
     steps(world, 10);

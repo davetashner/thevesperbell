@@ -100,6 +100,7 @@ Load any scene with `?scene=<id>` (an unknown id lists the available ones):
 | `testbed` (default) | Climbing wall, arrow target, locked closet with its key nearby, a supply chest, a hazard strip and an arena with three training dummies to lock on to. |
 | `combat-sandbox`  | Arena with a training dummy and an attacker dummy for practising block, parry and dodge (see [Combat sandbox](#combat-sandbox)). |
 | `mechanism-room`  | Every mechanism: lever and portcullis, burnable wooden door, locked iron door, timed button door, crank and trapdoor. |
+| `lift-room`       | A cage lift between three landings: work the winch on the cage to ride, call it with each landing's button, and open the middle landing with its latch lever (mw-e42.6). |
 | `weak-wall-room`  | A cracked wall to smash with a heavy attack and a breakable crate. |
 | `chandelier-room` | A chandelier and an anvil hanging from ropes, and a rope bridge rated for 150 kg: shoot or burn a rope, or load the bridge too heavily. |
 | `vertical-hall` | A 5 m rafter platform in a tall hall with a ladder up, a rough stone face for the thief and a hook to tie a climbing rope off (mw-e10.9). |

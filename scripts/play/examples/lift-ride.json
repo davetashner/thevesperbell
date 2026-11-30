@@ -1,0 +1,253 @@
+{
+  "description": "Lift room: the knight steps onto the cage on the upper landing, turns to the winch post and works it, rides down past the closed middle landing, steps off, sends the cage away with the send button (and turns to watch it go), calls it back with the bottom landing's call button, and rides it up again.",
+  "scene": "lift-room",
+  "sampleEveryTicks": 20,
+  "maxTicks": 3000,
+  "probes": {
+    "cage": "mechanisms.lifts.cage.height",
+    "stop": "mechanisms.lifts.cage.stop",
+    "y": "player.position.y",
+    "x": "player.position.x",
+    "z": "player.position.z",
+    "yaw": "player.yaw",
+    "prompt": "dom:[data-testid=\"interact-prompt\"]"
+  },
+  "sheet": {
+    "label": ["cage", "stop", "y"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "snapshot",
+      "label": "upper landing"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": -0.4
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "at the winch"
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "stop",
+        "op": "==",
+        "value": "bottom"
+      },
+      "timeoutTicks": 600
+    },
+    {
+      "do": "snapshot",
+      "label": "rode down"
+    },
+    {
+      "do": "look",
+      "dx": -524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 2.5
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 328
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "at the send button"
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "look",
+      "dx": 720
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "stop",
+        "op": "==",
+        "value": "top"
+      },
+      "timeoutTicks": 600
+    },
+    {
+      "do": "snapshot",
+      "label": "cage sent away"
+    },
+    {
+      "do": "look",
+      "dx": -292
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "at the call button"
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "look",
+      "dx": 292
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "stop",
+        "op": "==",
+        "value": "bottom"
+      },
+      "timeoutTicks": 600
+    },
+    {
+      "do": "snapshot",
+      "label": "cage called back"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": "<=",
+        "value": 0.4
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -524
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "stop",
+        "op": "==",
+        "value": "top"
+      },
+      "timeoutTicks": 600
+    },
+    {
+      "do": "snapshot",
+      "label": "rode up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": "<=",
+        "value": -1.8
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "back on the upper landing"
+    }
+  ]
+}

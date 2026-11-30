@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadGameContent, materialPresets } from '@content/index';
 import {
+  callLift,
   INTERACTION_COMPONENTS,
   InMemoryColliderSink,
   installSignals,
@@ -25,11 +26,13 @@ import {
   doorLeafLooks,
   doorProfiles,
   hasMechanisms,
+  liftLooks,
   lockSpecs,
   MechanismWatch,
   PLAYER_TAG,
   plateOptions,
   readDoorLeaf,
+  readLiftPlatform,
   sceneCheckpoints,
   startMechanisms,
 } from './index';
@@ -137,6 +140,7 @@ describe('mechanisms in the game (mw-e03.18)', () => {
         trapdoor: { status: 'closed', openness: 0 },
       },
       switches: { 'north-lever': 0, 'east-button': 0, 'floor-crank': 0 },
+      lifts: {},
       ropes: {},
     });
     world.step();
@@ -191,6 +195,7 @@ describe('mechanisms in the game (mw-e03.18)', () => {
           switches: [],
           plates: [],
           impactSwitches: [],
+          lifts: [],
           ropes: [],
           lights: [],
           receivers: [],
@@ -210,12 +215,48 @@ describe('mechanisms in the game (mw-e03.18)', () => {
       switches: [spawn('east-button'), odd],
       plates: [],
       impactSwitches: [],
+      lifts: [],
       ropes: [],
       lights: [],
       receivers: [],
       graphs: [],
     });
     expect(watch.readout().switches).toEqual({ [String(spawn('east-button'))]: 0 });
+  });
+});
+
+describe('lifts in the game (mw-e42.6)', () => {
+  it('starts the lift room: the cage looks like its kit piece, follows its height and is read out', () => {
+    const { world, loaded, made, spawn } = room(false, 'lift-room');
+    expect(
+      hasMechanisms({ ...loaded.layout, signals: [], spawns: loaded.layout.spawns.slice(1, 2) }),
+    ).toBe(true);
+    const cage = spawn('cage');
+    expect(made.lifts).toEqual([cage]);
+    const [look] = liftLooks(world, made);
+    expect(look?.entity).toBe(cage);
+    // Every part of the kit's cage, solid or not: the floor first.
+    expect(look?.parts).toHaveLength(content.get('kit', 'cage').parts.length);
+    expect(look?.parts[0]?.size.x).toBeCloseTo(2, 9);
+    expect(look?.parts[0]?.size.y).toBeCloseTo(0.2, 9);
+    expect(look?.parts[0]?.centre.y).toBeCloseTo(-0.1, 9);
+    const view = { get: world.get.bind(world) } as never;
+    expect(readLiftPlatform(view, cage)).toEqual({
+      position: { x: 0, y: 4, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    });
+    const watch = new MechanismWatch(world, made);
+    expect(watch.readout().lifts).toEqual({ cage: { stop: 'top', target: 'top', height: 4 } });
+    world.step();
+    callLift(world, cage, 'bottom');
+    for (let i = 0; i < 61; i++) world.step();
+    expect(watch.readout().lifts).toEqual({ cage: { stop: null, target: 'bottom', height: 2.97 } });
+    expect(readLiftPlatform(view, cage)?.position.y).toBeCloseTo(2.9667, 3);
+    // What is not a lift has no look, pose or reading.
+    const other = spawn('call-top');
+    expect(liftLooks(world, { ...made, lifts: [other] })).toEqual([]);
+    expect(readLiftPlatform(view, other)).toBeUndefined();
+    expect(new MechanismWatch(world, { ...made, lifts: [other] }).readout().lifts).toEqual({});
   });
 });
 

@@ -150,7 +150,11 @@ export interface SceneLift {
   readonly parts: readonly { readonly min: Vec3; readonly max: Vec3; readonly solid: boolean }[];
   readonly speed: number;
   readonly delay: number;
-  readonly stops: readonly { readonly id: string; readonly height: number; readonly fact?: string }[];
+  readonly stops: readonly {
+    readonly id: string;
+    readonly height: number;
+    readonly fact?: string;
+  }[];
   readonly start?: string;
   readonly control?: Vec3;
 }

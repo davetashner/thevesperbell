@@ -185,7 +185,9 @@ export const sceneSwitchSchema = z.strictObject({
  * stops: landings, their gates and the call switches are the scene's.
  */
 export const sceneLiftSchema = z.strictObject({
-  piece: ref('kit').describe('Kit piece it carries (boxes only): its solid parts are the platform.'),
+  piece: ref('kit').describe(
+    'Kit piece it carries (boxes only): its solid parts are the platform.',
+  ),
   speed: z.number().positive().max(MAX_LIFT_SPEED).describe('Travel speed, metres a second.'),
   departAfter: z
     .number()

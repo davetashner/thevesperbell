@@ -2,7 +2,7 @@
   "$schema": "../scene.schema.json",
   "id": "lift-room",
   "name": "Lift room",
-  "description": "Grey-box proof of the cage lift (mw-e42.6). The knight starts on the upper landing, 4 m up, with the cage waiting at its edge: step on and work the winch (Interact) to ride down. The cage passes the middle landing, 2 m up on the east side, until the latch lever on that landing is pulled (climb the stairs from the south); after that it stops there too. Each landing has a call button that brings the cage from wherever it is; the second button on the bottom landing sends a resting cage up. Under the cage the shaft has a shallow pit: stand in it and the descending cage stops and goes back.",
+  "description": "Grey-box proof of the cage lift (mw-e42.6). The knight starts on the upper landing, 4 m up, with the cage waiting at its edge: step on, turn to the winch post on the cage's west side and work it (Interact) to ride down. The cage passes the middle landing, 2 m up on the east side, until the latch lever on that landing is pulled (climb the stairs from the south); after that it stops there too. Each landing has a call button that brings the cage from wherever it is; the second button on the bottom landing sends a resting cage up. Under the cage the shaft has a shallow pit: stand in it and the descending cage stops and goes back.",
   "grid": 1,
   "camera": {
     "position": [-8, 8, 9],
@@ -72,7 +72,7 @@
           { "id": "top", "height": 4 }
         ],
         "start": "top",
-        "control": [0, 1.1, 0.85]
+        "control": [-0.85, 1, 0]
       }
     },
     {
@@ -98,7 +98,7 @@
     },
     {
       "id": "send-up",
-      "at": [-1.5, 0, 2.75],
+      "at": [-1.5, 0, 3.75],
       "switch": { "kind": "button" }
     }
   ],

@@ -59,6 +59,7 @@
     "knight-combat.spec.ts": 58.8,
     "knot-inner.spec.ts": 41.5,
     "knot-outer.spec.ts": 56.9,
+    "lift.spec.ts": 40,
     "lighting.spec.ts": 38.2,
     "lock-on.spec.ts": 62,
     "mage-hand-input.spec.ts": 16.8,

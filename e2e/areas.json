@@ -1321,6 +1321,7 @@
     "scene:kit-gallery": {
       "why": "Data used only by the kit-gallery scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": [
+        "src/content/data/kit/cage.json",
         "src/content/data/kit/doorway.json",
         "src/content/data/kit/platform.json",
         "src/content/data/kit/stairs.json",
@@ -1368,10 +1369,23 @@
       ],
       "specs": ["knot-inner.spec.ts", "knot-outer.spec.ts", "scenes-load-a.spec.ts"]
     },
+    "scene:lift-room": {
+      "why": "Data used only by the lift-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
+      "paths": [
+        "src/content/data/fact/lift-room.json",
+        "src/content/data/kit/cage.json",
+        "src/content/data/kit/platform.json",
+        "src/content/data/kit/stairs.json",
+        "src/content/data/navmesh/lift-room.json",
+        "src/content/data/scene/lift-room.json",
+        "src/content/data/signal-graph/lift-room.json"
+      ],
+      "specs": ["lift.spec.ts", "scenes-load-b.spec.ts"]
+    },
     "scene:lighting-room": {
       "why": "Data used only by the lighting-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": ["src/content/data/kit/doorway.json", "src/content/data/scene/lighting-room.json"],
-      "specs": ["lighting.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": ["lighting.spec.ts", "scenes-load-a.spec.ts"]
     },
     "scene:marsh-store": {
       "why": "Data used only by the marsh-store scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1386,7 +1400,7 @@
         "briar-glen-lane.spec.ts",
         "bridgeward-college.spec.ts",
         "marsh-store.spec.ts",
-        "scenes-load-a.spec.ts",
+        "scenes-load-b.spec.ts",
         "sleeping-ox.spec.ts"
       ]
     },
@@ -1401,7 +1415,7 @@
         "src/content/data/scene/mechanism-room.json",
         "src/content/data/signal-graph/mechanism-room.json"
       ],
-      "specs": ["mage-hand-input.spec.ts", "mechanisms.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": ["mage-hand-input.spec.ts", "mechanisms.spec.ts", "scenes-load-a.spec.ts"]
     },
     "scene:moorings-watch": {
       "why": "Data used only by the moorings-watch scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1420,12 +1434,12 @@
         "src/content/data/signal-graph/supply-tunnel-collapse.json",
         "src/content/data/testprop/tunnel-roof-slab.json"
       ],
-      "specs": ["moorings-watch.spec.ts", "scenes-load-a.spec.ts", "supply-tunnel.spec.ts"]
+      "specs": ["moorings-watch.spec.ts", "scenes-load-b.spec.ts", "supply-tunnel.spec.ts"]
     },
     "scene:perf-baseline": {
       "why": "Data used only by the perf-baseline scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": ["src/content/data/scene/perf-baseline.json"],
-      "specs": ["perf.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": ["perf.spec.ts", "scenes-load-a.spec.ts"]
     },
     "scene:perf-combat": {
       "why": "Data used only by the perf-combat scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1436,7 +1450,7 @@
         "src/content/data/testprop/barrel.json",
         "src/content/data/testprop/stone-block.json"
       ],
-      "specs": ["scenes-load-a.spec.ts"]
+      "specs": ["scenes-load-b.spec.ts"]
     },
     "scene:prefab-gallery": {
       "why": "Data used only by the prefab-gallery scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1467,17 +1481,17 @@
         "src/content/data/testprop/statue.json",
         "src/content/data/testprop/stone-block.json"
       ],
-      "specs": ["scenes-load-b.spec.ts"]
+      "specs": ["scenes-load-a.spec.ts"]
     },
     "scene:recoil-corridor": {
       "why": "Data used only by the recoil-corridor scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": ["src/content/data/scene/recoil-corridor.json"],
-      "specs": ["scenes-load-a.spec.ts", "weapon-recoil.spec.ts"]
+      "specs": ["scenes-load-b.spec.ts", "weapon-recoil.spec.ts"]
     },
     "scene:rest-room": {
       "why": "Data used only by the rest-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": ["src/content/data/scene/rest-room.json"],
-      "specs": ["rest.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": ["rest.spec.ts", "scenes-load-a.spec.ts"]
     },
     "scene:scales-room": {
       "why": "Data used only by the scales-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1492,7 +1506,7 @@
         "src/content/data/testprop/limp-body.json",
         "src/content/data/testprop/stone-block.json"
       ],
-      "specs": ["scenes-load-a.spec.ts"]
+      "specs": ["scenes-load-b.spec.ts"]
     },
     "scene:shop-room": {
       "why": "Data used only by the shop-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1500,7 +1514,7 @@
         "src/content/data/kit/platform.json",
         "src/content/fixtures/dev/scene/shop-room.json"
       ],
-      "specs": ["menu-focus-shop.spec.ts", "scenes-load-b.spec.ts", "shop.spec.ts"]
+      "specs": ["menu-focus-shop.spec.ts", "scenes-load-a.spec.ts", "shop.spec.ts"]
     },
     "scene:skeleton-pen": {
       "why": "Data used only by the skeleton-pen scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1508,7 +1522,7 @@
         "src/content/data/navmesh/skeleton-pen.json",
         "src/content/data/scene/skeleton-pen.json"
       ],
-      "specs": ["creature-dissolve.spec.ts", "scenes-load-a.spec.ts", "skeleton-pen.spec.ts"]
+      "specs": ["creature-dissolve.spec.ts", "scenes-load-b.spec.ts", "skeleton-pen.spec.ts"]
     },
     "scene:sleeping-ox": {
       "why": "Data used only by the sleeping-ox scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1527,7 +1541,7 @@
         "bridgeward-college.spec.ts",
         "hub-dialogue.spec.ts",
         "rest.spec.ts",
-        "scenes-load-b.spec.ts",
+        "scenes-load-a.spec.ts",
         "sleeping-ox.spec.ts"
       ]
     },
@@ -1575,7 +1589,7 @@
         "rebind-controls.spec.ts",
         "save-menus.spec.ts",
         "save-storage.spec.ts",
-        "scenes-load-a.spec.ts",
+        "scenes-load-b.spec.ts",
         "settings.spec.ts",
         "slice-record.spec.ts",
         "slice-restart.spec.ts",
@@ -1608,7 +1622,7 @@
         "src/content/data/testprop/bottle.json",
         "src/content/data/testprop/clay-pot.json"
       ],
-      "specs": ["perception-overlay.spec.ts", "scenes-load-b.spec.ts", "stealth-course.spec.ts"]
+      "specs": ["perception-overlay.spec.ts", "scenes-load-a.spec.ts", "stealth-course.spec.ts"]
     },
     "scene:sunbeam-hall": {
       "why": "Data used only by the sunbeam-hall scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1624,7 +1638,7 @@
         "src/content/data/testprop/barrel.json",
         "src/content/data/testprop/mirror-stand.json"
       ],
-      "specs": ["scenes-load-a.spec.ts"]
+      "specs": ["scenes-load-b.spec.ts"]
     },
     "scene:testbed": {
       "why": "Data used only by the testbed scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1677,7 +1691,7 @@
         "perf.spec.ts",
         "puzzles.spec.ts",
         "save-menus.spec.ts",
-        "scenes-load-b.spec.ts",
+        "scenes-load-a.spec.ts",
         "spell-cast.spec.ts",
         "spell-study.spec.ts",
         "spell-vfx.spec.ts",
@@ -1700,7 +1714,7 @@
         "src/content/data/kit/platform.json",
         "src/content/data/scene/under-the-bridge.json"
       ],
-      "specs": ["briar-glen-river.spec.ts", "bridge-sorcerer.spec.ts", "scenes-load-a.spec.ts"]
+      "specs": ["briar-glen-river.spec.ts", "bridge-sorcerer.spec.ts", "scenes-load-b.spec.ts"]
     },
     "scene:valley-01": {
       "why": "Data used only by the valley-01 scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1714,7 +1728,7 @@
         "src/content/data/testprop/bottle.json",
         "src/content/data/testprop/clay-pot.json"
       ],
-      "specs": ["scenes-load-b.spec.ts", "slice-to-valley.spec.ts"]
+      "specs": ["scenes-load-a.spec.ts", "slice-to-valley.spec.ts"]
     },
     "scene:valley-02": {
       "why": "Data used only by the valley-02 scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1731,7 +1745,7 @@
         "src/content/data/testprop/barrel.json",
         "src/content/data/testprop/bottle.json"
       ],
-      "specs": ["scenes-load-a.spec.ts", "slice-to-valley.spec.ts"]
+      "specs": ["scenes-load-b.spec.ts", "slice-to-valley.spec.ts"]
     },
     "scene:valley-03": {
       "why": "Data used only by the valley-03 scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1746,12 +1760,12 @@
         "src/content/data/testprop/barrel.json",
         "src/content/data/testprop/clay-pot.json"
       ],
-      "specs": ["river.spec.ts", "scenes-load-b.spec.ts", "slice-to-valley.spec.ts"]
+      "specs": ["river.spec.ts", "scenes-load-a.spec.ts", "slice-to-valley.spec.ts"]
     },
     "scene:variant-room": {
       "why": "Data used only by the variant-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": ["src/content/data/scene/variant-room.json"],
-      "specs": ["fact-variants.spec.ts", "scenes-load-a.spec.ts"]
+      "specs": ["fact-variants.spec.ts", "scenes-load-b.spec.ts"]
     },
     "scene:vertical-hall": {
       "why": "Data used only by the vertical-hall scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1760,7 +1774,7 @@
         "src/content/data/kit/platform.json",
         "src/content/data/scene/vertical-hall.json"
       ],
-      "specs": ["scenes-load-b.spec.ts", "vertical-hall.spec.ts"]
+      "specs": ["scenes-load-a.spec.ts", "vertical-hall.spec.ts"]
     },
     "scene:watchers": {
       "why": "Data used only by the watchers scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1772,12 +1786,12 @@
         "src/content/data/signal-graph/watchers.json",
         "src/content/data/testprop/statue.json"
       ],
-      "specs": ["scenes-load-a.spec.ts"]
+      "specs": ["scenes-load-b.spec.ts"]
     },
     "scene:weak-wall-room": {
       "why": "Data used only by the weak-wall-room scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
       "paths": ["src/content/data/scene/weak-wall-room.json"],
-      "specs": ["breakables.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": ["breakables.spec.ts", "scenes-load-a.spec.ts"]
     },
     "scene:wendmouth-harbour": {
       "why": "Data used only by the wendmouth-harbour scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
@@ -1825,7 +1839,7 @@
         "epilogue.spec.ts",
         "kestrel-lock.spec.ts",
         "reader.spec.ts",
-        "scenes-load-a.spec.ts",
+        "scenes-load-b.spec.ts",
         "wendmouth-harbour-loop-hold.spec.ts",
         "wendmouth-harbour-loop-tereza.spec.ts",
         "wendmouth-harbour-loop.spec.ts",

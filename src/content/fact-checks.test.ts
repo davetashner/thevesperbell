@@ -159,6 +159,7 @@ describe('fact checks', () => {
       'briar-glen.arrived',
       'chapel-of-echoes.portcullis-dropped',
       'kestrel-lock.gate-open',
+      'lift-room.mid-landing-open',
       'slice.complete',
       'tern.boarded',
       'well.tunnel.found',
@@ -167,6 +168,46 @@ describe('fact checks', () => {
       'world.millweir.sluice-walk-open',
       'world.stone-stair.lowered',
       'world.supply-tunnel.cleared',
+    ]);
+  });
+
+  it('mw-e42.6: a lift stop opened by an undeclared fact fails, naming the scene and the stop', () => {
+    const scene = (openWhen: string) =>
+      source('data/scene/shaft.json', {
+        id: 'shaft',
+        name: 'Shaft',
+        camera: { position: [0, 5, -5], target: [0, 0, 0] },
+        placements: [{ piece: 'floor', at: [0, 0, 0] }],
+        spawns: [
+          { id: 'marker', at: [2, 0, 0] },
+          {
+            id: 'cage',
+            at: [0, 0, 0],
+            lift: {
+              piece: 'floor',
+              speed: 1,
+              stops: [
+                { id: 'low', height: 0 },
+                { id: 'high', height: 3, openWhen },
+              ],
+            },
+          },
+        ],
+      });
+    const kit = source('data/kit/floor.json', {
+      id: 'floor',
+      name: 'Floor',
+      purpose: 'walkable',
+      parts: [{ size: [2, 0.2, 2] }],
+    });
+    expect(issuesOf([registry, kit, scene('vault.open')])).toEqual([]);
+    expect(issuesOf([registry, kit, scene('vault.opn')])).toEqual([
+      {
+        file: 'data/scene/shaft.json',
+        pointer: '/spawns/1/lift/stops/1/openWhen',
+        message:
+          'scene:shaft names undeclared fact "vault.opn": declare it in src/content/data/fact/',
+      },
     ]);
   });
 

@@ -37,7 +37,12 @@
 import { defineComponent, type EntityId } from '../core/component';
 import { defineEvent } from '../core/events';
 import type { System, World } from '../core/world';
-import { addAffordanceGate, addInteractable, InteractableComponent, interacted } from '../interaction/system';
+import {
+  addAffordanceGate,
+  addInteractable,
+  InteractableComponent,
+  interacted,
+} from '../interaction/system';
 import { noiseEmitted } from '../noise/events';
 import { bodyMaterialOf, PhysicsColliderComponent, rigidBodiesOf } from '../physics/objects';
 import type { ColliderHandle, StaticColliderSink } from '../physics/static-colliders';
@@ -66,7 +71,11 @@ export interface LiftStop {
 export interface LiftSpec {
   readonly parts: readonly LiftPart[];
   /** At least two, lowest first. */
-  readonly stops: readonly { readonly id: string; readonly height: number; readonly fact?: string }[];
+  readonly stops: readonly {
+    readonly id: string;
+    readonly height: number;
+    readonly fact?: string;
+  }[];
   /** Metres a second. */
   readonly speed: number;
   /** Seconds it waits at a stop between being sent and setting off; 0 by default. */
@@ -162,6 +171,9 @@ export const liftRefused = defineEvent<LiftRefused>('liftRefused');
 /** Noise of a lift setting off, dB 1 m away: a winch taking up its chain. */
 export const LIFT_LOUDNESS = 60;
 
+/** Reach of a lift's own control, metres: it is worked from the platform, not from a landing. */
+export const LIFT_CONTROL_REACH = 1.5;
+
 /** How close a body may come to a moving platform before it stops, metres. */
 export const LIFT_CLEARANCE = 0.05;
 
@@ -218,7 +230,12 @@ export function liftBounds(lift: Lift): Bounds {
  *   id, an unknown starting stop, no solid part, or a speed or delay that is not a positive (delay:
  *   non-negative) finite number.
  */
-export function makeLift(world: World<never>, entity: EntityId, origin: Vec3, spec: LiftSpec): void {
+export function makeLift(
+  world: World<never>,
+  entity: EntityId,
+  origin: Vec3,
+  spec: LiftSpec,
+): void {
   const { stops, speed, delay = 0 } = spec;
   if (stops.length < 2) throw new RangeError('a lift needs at least 2 stops');
   stops.forEach((stop, index) => {
@@ -241,7 +258,8 @@ export function makeLift(world: World<never>, entity: EntityId, origin: Vec3, sp
   }
   if (!spec.parts.some((part) => part.solid)) throw new RangeError('a lift needs a solid part');
   const start = spec.start === undefined ? 0 : stops.findIndex((stop) => stop.id === spec.start);
-  if (start < 0) throw new RangeError(`lift starts at "${String(spec.start)}", not one of its stops`);
+  if (start < 0)
+    throw new RangeError(`lift starts at "${String(spec.start)}", not one of its stops`);
   // Registered on first use, so a world with no lifts keeps the state hash it always had.
   if (!world.isRegistered(LiftComponent)) world.register(LiftComponent);
   const lift: Lift = {
@@ -269,7 +287,12 @@ export function makeLift(world: World<never>, entity: EntityId, origin: Vec3, sp
   const at = controlPoint(lift, lift.control);
   if (world.isRegistered(InteractableComponent)) {
     const affordances = [{ verb: 'use' as const, label: 'Work the winch' }];
-    addInteractable(world, entity, { affordances, anchor: [0, 0, 0] }, at);
+    addInteractable(
+      world,
+      entity,
+      { affordances, anchor: [0, 0, 0], range: LIFT_CONTROL_REACH },
+      at,
+    );
   } else placeEntity(world, entity, at);
 }
 
@@ -322,7 +345,12 @@ export function callLift(
 }
 
 /** The nearest open stop from stop `from` going `step` (1 up, −1 down), or undefined. */
-function openStopFrom(world: World<never>, lift: Lift, from: number, step: 1 | -1): number | undefined {
+function openStopFrom(
+  world: World<never>,
+  lift: Lift,
+  from: number,
+  step: 1 | -1,
+): number | undefined {
   for (let index = from + step; index >= 0 && index < lift.stops.length; index += step) {
     if (liftStopOpen(world, known(lift.stops[index]))) return index;
   }
@@ -486,7 +514,7 @@ function stepLift(
     if (height === built.height) height = moved;
     built = { height: moved, velocity: built.velocity };
   }
-  let goal = known(before.stops[target]).height;
+  const goal = known(before.stops[target]).height;
   if (height !== goal && Math.abs(goal - height) <= ARRIVE_EPSILON) height = goal;
   let lift: Lift = { ...before, height, built };
   let blockedBy: EntityId | null = null;
@@ -494,7 +522,12 @@ function stepLift(
     last = target;
     wait = 0;
     const stop = known(lift.stops[target]).id;
-    world.events.emit(liftArrived, { tick: world.tick, entity, stop, position: liftPosition(lift) });
+    world.events.emit(liftArrived, {
+      tick: world.tick,
+      entity,
+      stop,
+      position: liftPosition(lift),
+    });
   }
   let velocity = 0;
   if (height !== goal) {
@@ -529,7 +562,6 @@ function stepLift(
         // It would crush what is in its way: back to where it last rested.
         reason = 'crush';
         target = last;
-        goal = known(lift.stops[last]).height;
       }
     }
     if (blockedBy !== null && blockedBy !== before.blockedBy) {
