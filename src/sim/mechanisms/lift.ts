@@ -12,7 +12,11 @@
 //   on each landing). `sendLift` sends a resting lift to the next open stop up, down, or onwards the
 //   way it last travelled, turning round at the end (`up`, `down`, `next` as receiver keys; Interact
 //   on the lift's own control is `next`). A lift only stops where it is sent: it passes every stop
-//   in between.
+//   in between. The control is a point on the platform that rides with it, in reach only from the
+//   platform (LIFT_CONTROL_REACH), and cannot be worked while the lift moves.
+// - Never stranded: a call is taken from any stop whatever the lift is doing, so the stop's call
+//   always brings it. What can still hold it is a body (see Safety): one left across a doorway keeps
+//   it at that stop, and one in the shaft turns it back each time, until the body is moved.
 // - Closed stops. A stop with a `fact` is closed until that world fact is true: a call to it is
 //   refused (`liftRefused`) and `sendLift` skips it, so the lift neither stops there nor answers a
 //   call from there. Once the fact is set it is a stop like any other.
