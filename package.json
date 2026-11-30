@@ -23,6 +23,7 @@
     "bench": "vitest bench --run",
     "e2e": "playwright test",
     "prechecks": "node scripts/pr-prechecks-cli.ts",
+    "changelog:fold": "node scripts/changelog-fold-cli.ts",
     "e2e:shards": "node scripts/e2e-shards-cli.ts files",
     "e2e:shards:check": "node scripts/e2e-shards-cli.ts check",
     "e2e:shards:regenerate": "node scripts/e2e-shards-cli.ts regenerate",

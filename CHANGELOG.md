@@ -5,9 +5,13 @@ All notable changes that players and site visitors can see are recorded here. Th
 first one ships; until then everything sits under Unreleased.
 
 Engine, tooling, test and infrastructure work with no visible effect is not listed. A PR that touches
-`src/{game,ui,render,audio,sim,content}/`, `src/main.ts`, `index.html` or `site/` adds a one-line note
-under Unreleased, or carries the `no-changelog` label if nothing visible changes (CI's `changelog`
-check enforces this).
+`src/{game,ui,render,audio,sim,content}/`, `src/main.ts`, `index.html` or `site/` adds a one-line note,
+or carries the `no-changelog` label if nothing visible changes (CI's `changelog` check enforces this).
+
+Do not add the note to this file. Put it in a new file, `changelog.d/<bead-id>.md` (see
+[`changelog.d/README.md`](changelog.d/README.md)), so open PRs do not conflict here. `pnpm changelog:fold`
+moves those notes under Unreleased at a release and now and then between releases; until then the
+unreleased notes are the ones below plus the files in `changelog.d/`.
 
 ## [Unreleased]
 - Running out of stamina now shows and sounds like it: the knight gasps, pants on a loop and hunches over, heaving with each breath, until his stamina comes back, then straightens up as the panting fades; pressing an attack or dodge with no stamina left gives a short strained grunt. [mw-e04.25]

@@ -88,7 +88,7 @@ Every story/task/spike implicitly includes this DoD; beads only list **additions
 5. Content/data schema validation green.
 6. PR opened from a worktree branch, body contains one `Closes mw-…` line per completed bead, squash-merged.
 7. Bead closed after merge with `--reason "Completed in PR #N"`; `backlog.html` reflects it.
-8. User-facing changes: short note in `CHANGELOG.md` under `## [Unreleased]`. CI's `changelog` check (`scripts/changelog-check.ts`) requires it when a PR touches `src/{game,ui,render,audio,sim,content}/` (tests excluded), `src/main.ts`, `index.html` or `site/`; changes nothing visible to players get the `no-changelog` label instead.
+8. User-facing changes: a short note as a changelog fragment, a new file `changelog.d/<bead-id>.md` holding one `- ` line (`changelog.d/README.md`), not an edit to `CHANGELOG.md`; the lead folds fragments into `CHANGELOG.md` under `## [Unreleased]` with `pnpm changelog:fold` at a release and now and then between. CI's `changelog` check (`scripts/changelog-check.ts`) requires the note when a PR touches `src/{game,ui,render,audio,sim,content}/` (tests excluded), `src/main.ts`, `index.html` or `site/`; changes nothing visible to players get the `no-changelog` label instead.
 
 ---
 

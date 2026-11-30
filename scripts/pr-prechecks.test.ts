@@ -38,13 +38,26 @@ describe('pr-prechecks', () => {
 
   it('AC-1: a player-facing change without CHANGELOG fails, --no-changelog allows it', () => {
     const files = [{ status: 'M', path: 'src/ui/hud.ts' }];
-    const f = checkChangelogNote(files, CHANGELOG, false);
+    const f = checkChangelogNote(files, CHANGELOG, false, {});
     expect(f).toHaveLength(1);
     expect(f[0]?.fix).toContain('--no-changelog');
-    expect(checkChangelogNote(files, CHANGELOG, true)).toEqual([]);
+    expect(f[0]?.fix).toContain('changelog.d/<bead-id>.md');
+    expect(checkChangelogNote(files, CHANGELOG, true, {})).toEqual([]);
     expect(
-      checkChangelogNote([...files, { status: 'M', path: 'CHANGELOG.md' }], CHANGELOG, false),
+      checkChangelogNote([...files, { status: 'M', path: 'CHANGELOG.md' }], CHANGELOG, false, {}),
     ).toEqual([]);
+  });
+
+  it('mw-e41.41 AC-2: a changelog fragment meets the rule; a malformed one fails', () => {
+    const path = 'changelog.d/mw-e04.25.md';
+    const files = [
+      { status: 'M', path: 'src/ui/hud.ts' },
+      { status: 'A', path },
+    ];
+    expect(
+      checkChangelogNote(files, CHANGELOG, false, { [path]: '- The knight gasps.\n' }),
+    ).toEqual([]);
+    expect(checkChangelogNote(files, CHANGELOG, false, { [path]: 'gasps\n' })).toHaveLength(1);
   });
 
   it('AC-1: content, shard and prettier triggers read the changed files', () => {
@@ -72,7 +85,7 @@ describe('pr-prechecks', () => {
     const files = [{ status: 'M', path: 'scripts/foo.ts' }];
     expect(checkSignoff([{ sha: 'a', body: 'x\n\nSigned-off-by: A <a@b.c>' }])).toEqual([]);
     expect(checkBeadsEdits(files, false)).toEqual([]);
-    expect(checkChangelogNote(files, CHANGELOG, false)).toEqual([]);
+    expect(checkChangelogNote(files, CHANGELOG, false, {})).toEqual([]);
     expect(checkClosesIds('Closes mw-e1.1\n', JSONL)).toEqual([]);
   });
 
@@ -204,6 +217,22 @@ describe('pr-prechecks main', () => {
       'FAIL [prettier] [warn] src/ui/hud.ts\n  fix: pnpm exec prettier --write',
     );
     expect(text).not.toContain('Code style issues');
+  });
+
+  it('mw-e41.41 AC-2: a player-facing change with a fragment passes; a deleted one does not count', () => {
+    world({
+      log: goodLog,
+      diff: 'M\tsrc/ui/hud.ts\nA\tchangelog.d/mw-e04.25.md\n',
+      files: { 'CHANGELOG.md': CHANGELOG, 'changelog.d/mw-e04.25.md': '- The knight gasps.\n' },
+    });
+    expect(main([])).toBe(0);
+    world({
+      log: goodLog,
+      diff: 'M\tsrc/ui/hud.ts\nD\tchangelog.d/mw-e04.25.md\n',
+      files: { 'CHANGELOG.md': CHANGELOG },
+    });
+    expect(main([])).toBe(1);
+    expect(out.join('\n')).toContain('FAIL [changelog]');
   });
 
   it('AC-3: --lead and --no-changelog suppress the beads and changelog failures', () => {

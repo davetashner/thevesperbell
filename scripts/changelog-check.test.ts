@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import {
   hasUnreleased,
   isUserFacing,
   main,
+  readChangedFragments,
   type ChangelogInput,
 } from './changelog-check.ts';
 
@@ -16,6 +17,7 @@ const input = (files: string[], extra: Partial<ChangelogInput> = {}): ChangelogI
   labels: [],
   author: 'davetashner',
   changelog: CHANGELOG,
+  fragments: {},
   ...extra,
 });
 
@@ -76,7 +78,7 @@ describe('checkChangelog', () => {
     const { errors } = checkChangelog(input(['src/sim/foo.ts', 'src/sim/foo.test.ts']));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('(src/sim/foo.ts)');
-    expect(errors[0]).toContain('"## [Unreleased]"');
+    expect(errors[0]).toContain('changelog.d/<bead-id>.md');
     expect(errors[0]).toContain('"no-changelog" label');
   });
 
@@ -90,8 +92,55 @@ describe('checkChangelog', () => {
   it('passes when CHANGELOG.md is part of the change', () => {
     expect(checkChangelog(input(['src/ui/hud.ts', 'CHANGELOG.md']))).toEqual({
       errors: [],
-      notices: ['CHANGELOG.md updated for 1 user-facing path(s).'],
+      notices: [
+        'CHANGELOG.md updated for 1 user-facing path(s). New PRs add changelog.d/<bead-id>.md ' +
+          'instead, which never conflicts.',
+      ],
     });
+  });
+
+  it('mw-e41.41 AC-2: passes with a fragment, fails without a fragment or the label', () => {
+    const fragment = 'changelog.d/mw-e04.25.md';
+    expect(
+      checkChangelog(
+        input(['src/ui/hud.ts', fragment], {
+          fragments: { [fragment]: '- The knight now gasps when out of stamina. [mw-e04.25]\n' },
+        }),
+      ),
+    ).toEqual({ errors: [], notices: ['1 changelog fragment(s) for 1 user-facing path(s).'] });
+    expect(checkChangelog(input(['src/ui/hud.ts'])).errors).toHaveLength(1);
+    // A fragment the PR deletes (a fold) is no note; the directory's README is no fragment.
+    expect(
+      checkChangelog(input(['src/ui/hud.ts', fragment, 'changelog.d/README.md'])).errors,
+    ).toHaveLength(1);
+    expect(checkChangelog(input(['src/ui/hud.ts'], { labels: ['no-changelog'] })).errors).toEqual(
+      [],
+    );
+  });
+
+  it('mw-e41.41: a malformed fragment fails with how to fix it, whatever else changed', () => {
+    const bad = { 'changelog.d/mw-e04.25.md': 'The knight gasps\n' };
+    for (const files of [['docs/a.md'], ['src/ui/hud.ts']]) {
+      const { errors } = checkChangelog(input(files, { fragments: bad }));
+      expect(errors).toEqual([expect.stringContaining('starting with "- "')]);
+    }
+    expect(
+      checkChangelog(input(['src/ui/hud.ts'], { fragments: bad, labels: ['no-changelog'] })).errors,
+    ).toHaveLength(1);
+  });
+
+  it('mw-e41.41: reads only the changed fragments that still exist', () => {
+    const files: Record<string, string> = {
+      'changelog.d/a.md': '- A.\n',
+      'changelog.d/README.md': 'readme',
+      'src/x.ts': 'code',
+    };
+    expect(
+      readChangedFragments(
+        ['changelog.d/a.md', 'changelog.d/gone.md', 'changelog.d/README.md', 'src/x.ts'],
+        (path) => files[path],
+      ),
+    ).toEqual({ 'changelog.d/a.md': '- A.\n' });
   });
 
   it('the no-changelog label allows a user-facing change without a note', () => {
@@ -174,6 +223,23 @@ describe('main', () => {
       expect.stringMatching(/^::error title=Changelog::CHANGELOG\.md has no/),
     );
     expect(main([changed('docs/x.md'), join(d, 'nope.md')], {})).toBe(1);
+  });
+
+  it("mw-e41.41 AC-2: reads the PR's fragment from the repo root", () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const root = dir();
+    mkdirSync(join(root, 'changelog.d'));
+    writeFileSync(join(root, 'changelog.d', 'mw-e04.25.md'), '- The knight gasps. [mw-e04.25]\n');
+    const list = changed('src/sim/foo.ts', 'changelog.d/mw-e04.25.md');
+    expect(main([list, 'CHANGELOG.md', root], { PR_LABELS: '[]' })).toBe(0);
+    expect(log).toHaveBeenCalledWith(
+      '::notice title=Changelog::1 changelog fragment(s) for 1 user-facing path(s).',
+    );
+    writeFileSync(join(root, 'changelog.d', 'mw-e04.25.md'), '\n');
+    expect(main([list, 'CHANGELOG.md', root], { PR_LABELS: '[]' })).toBe(1);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^::error title=Changelog::changelog\.d\/mw-e04\.25\.md is empty/),
+    );
   });
 
   it('fails when the changed-files list is missing or unreadable', () => {

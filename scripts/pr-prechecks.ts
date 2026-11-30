@@ -1,10 +1,16 @@
 // Local pre-push gate (mw-e41.30): the mechanical misses that kept failing CI (no sign-off, stray
-// .beads edits, missing CHANGELOG line, prettier, stale generated content, shard table, unknown
+// .beads edits, missing changelog fragment, prettier, stale generated content, shard table, unknown
 // Closes ids). Pure checks live here; scripts/pr-prechecks-cli.ts is the thin CLI. It complements
 // `pnpm lint:changed` and `pnpm typecheck`; it never runs lint, tests or typecheck.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { checkChangelog, CHANGELOG_PATH, NO_CHANGELOG_LABEL } from './changelog-check.ts';
+import {
+  checkChangelog,
+  CHANGELOG_PATH,
+  NO_CHANGELOG_LABEL,
+  readChangedFragments,
+} from './changelog-check.ts';
+import { fragmentPath } from './changelog-fragments.ts';
 import { knownIds, lintPrBody, NO_BEAD_LABEL } from './pr-body-lint.ts';
 
 export interface Failure {
@@ -54,14 +60,20 @@ export function checkBeadsEdits(files: readonly ChangedFile[], lead: boolean): F
   ];
 }
 
-/** Player-facing paths need a CHANGELOG.md change, reusing changelog-check's rules. */
+/**
+ * Player-facing paths need a changelog fragment (or, for PRs opened before fragments, a
+ * CHANGELOG.md change), reusing changelog-check's rules. `fragments` holds the text of the changed
+ * changelog.d files that still exist.
+ */
 export function checkChangelogNote(
   files: readonly ChangedFile[],
   changelog: string | undefined,
   noChangelog: boolean,
+  fragments: Readonly<Record<string, string>>,
 ): Failure[] {
   const result = checkChangelog({
     files: files.map((f) => f.path),
+    fragments,
     labels: noChangelog ? [NO_CHANGELOG_LABEL] : [],
     author: '',
     changelog,
@@ -69,7 +81,7 @@ export function checkChangelogNote(
   return result.errors.map((message) => ({
     check: 'changelog',
     message,
-    fix: `add a line under "## [Unreleased]" in ${CHANGELOG_PATH}, or pass --no-changelog and label the PR ${NO_CHANGELOG_LABEL}`,
+    fix: `add ${fragmentPath('<bead-id>')} with one "- " line saying what players will notice (see changelog.d/README.md), or pass --no-changelog and label the PR ${NO_CHANGELOG_LABEL}`,
   }));
 }
 
@@ -167,7 +179,13 @@ export function main(argv: readonly string[]): number {
 
   const files = parseNameStatus(sh('git', ['diff', '--name-status', `${mergeBase}..HEAD`]).out);
   failures.push(...checkBeadsEdits(files, opts.lead));
-  failures.push(...checkChangelogNote(files, readOptional(CHANGELOG_PATH), opts.noChangelog));
+  const fragments = readChangedFragments(
+    files.map((f) => f.path),
+    readOptional,
+  );
+  failures.push(
+    ...checkChangelogNote(files, readOptional(CHANGELOG_PATH), opts.noChangelog, fragments),
+  );
 
   const targets = prettierTargets(files);
   if (targets.length > 0) {

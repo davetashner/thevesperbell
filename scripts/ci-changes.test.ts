@@ -20,8 +20,10 @@ function listFile(...paths: string[]): string {
 }
 
 describe('classifyPath', () => {
-  it('AC-1: backlog, plan, site and changelog paths are light', () => {
+  it('AC-1: backlog, plan, site, changelog and changelog-fragment (mw-e41.41) paths are light', () => {
     for (const p of [
+      'changelog.d/mw-e04.25.md',
+      'changelog.d/README.md',
       '.beads/issues.jsonl',
       'plan/core.json',
       'site/index.html',

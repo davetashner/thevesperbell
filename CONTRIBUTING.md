@@ -76,8 +76,9 @@ is still open.
 
   `pr-lint` fails on `Refs` or an informal mention. IDs must exist in `.beads/issues.jsonl`.
 - **Changelog.** A PR that touches `src/{game,ui,render,audio,sim,content}/`, `src/main.ts`,
-  `index.html` or `site/` adds a one-line note under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md)
-  saying what players will notice. If nothing visible changes, apply the `no-changelog` label **when you
+  `index.html` or `site/` adds a changelog fragment: a new file `changelog.d/<bead-id>.md` holding one
+  `- ` line saying what players will notice ([`changelog.d/README.md`](changelog.d/README.md)). Do not
+  edit [`CHANGELOG.md`](CHANGELOG.md): the fragments are folded into it with `pnpm changelog:fold`. If nothing visible changes, apply the `no-changelog` label **when you
   create the PR**: `gh pr create --label no-changelog`. Adding it later starts a second `changelog` and
   `pr-lint` run; the cancelled one can block merging until rerun (bead `mw-0ft`). Docs, scripts, tests
   and infrastructure PRs need neither.
@@ -93,7 +94,7 @@ is still open.
 The canonical list is [contract §3](docs/backlog-contract.md#standard-definition-of-done-dod). In
 short: every acceptance criterion met and covered by a test that names it; coverage thresholds met and
 the ratchet not lowered; the per-PR CI tier green; content schemas valid; a worktree-branch PR with
-`Closes` lines, squash-merged; the bead closed after merge; a CHANGELOG note for visible changes. The PR
+`Closes` lines, squash-merged; the bead closed after merge; a changelog fragment for visible changes. The PR
 template repeats it as a checklist. A change that can move a performance budget also runs the affected
 gate by hand (`pnpm perf`, `pnpm bench`); see the README's [Perf budgets](README.md#perf-budgets).
 
