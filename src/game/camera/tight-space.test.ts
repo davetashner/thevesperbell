@@ -225,6 +225,23 @@ describe('tight spaces: lift and slide (mw-e02.40)', () => {
     expect(nearPlaneClear(collision, pose, LENS)).toBe(true);
   });
 
+  it('drawing a bow keeps the camera over the shoulder: the arrow flies from the player, not the lifted camera', () => {
+    const collision = new FakeCollisionWorld(nook(0.8));
+    const orbit = new OrbitCamera(TUNING, collision);
+    expect(orbit.update(subject(), LENS, 1 / 60).tight).toBe(1);
+    const untight = new OrbitCamera(UNTIGHT, collision).update(subject(), LENS, 1 / 60);
+    // It eases back down over the recovery time, then sits where the plain camera would.
+    const drawn = Array.from({ length: 30 }, () =>
+      orbit.update(subject({ aiming: true }), LENS, 1 / 60),
+    );
+    expect(drawn[0]?.tight).toBeGreaterThan(0);
+    const settled = drawn.at(-1);
+    expect(settled?.tight).toBe(0);
+    expect(settled?.position).toEqual(untight.position);
+    // Lowering the bow lifts it again at once.
+    expect(orbit.update(subject({ aiming: false }), LENS, 1 / 60).tight).toBe(1);
+  });
+
   it('a floor or a low ceiling cutting the boom short does not make the space tight', () => {
     const floor = new FakeCollisionWorld([FLOOR]);
     const up = new OrbitCamera(TUNING, floor).update(subject({ pitch: toRadians(50) }), LENS, 0);

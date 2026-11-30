@@ -18,7 +18,9 @@
 //      the rest, and the boom hangs from there, no longer than the wall let it be from the shoulder
 //      (so it cannot swing out over a low wall's top): the camera looks past the shoulder at what is
 //      ahead.
-//      The view direction never changes (aim and the reticle stay true). Tightness rises at once and
+//      The view direction never changes (the spell reticle, the camera's centre ray, stays true).
+//      While a bow is drawn there is no lift or slide: the arrow flies from the player along the
+//      look, which only the usual over-the-shoulder place lines up with. Tightness rises at once and
 //      eases off over recoveryTime; in open space it is exactly 0 and none of this runs.
 // The sphere is at least as large as the near-plane probe's reach from the camera centre, so a
 // camera clear of geometry has its whole near plane clear (checked independently by
@@ -47,6 +49,12 @@ export interface OrbitSubject {
   readonly pitch: number;
   /** The capsule's current height (lower while crouched), metres. */
   readonly height: number;
+  /**
+   * The player is drawing a bow (mw-e05.21). The arrow flies along the look from the player, not
+   * from the camera, so while aiming the camera keeps its usual place over the shoulder even in a
+   * tight space (mw-e02.40): lifted, its centre would no longer line up with the shot.
+   */
+  readonly aiming?: boolean;
 }
 
 /** The projection the camera draws with. */
@@ -290,7 +298,7 @@ export class OrbitCamera {
     const back = { x: -forward.x, y: -forward.y, z: -forward.z };
     const ideal = this.#zoom + this.#pullBack;
     const { reach: allowed, wall } = sweep(collision, focus, back, ideal, radius);
-    const tight = this.#tightness(wall ? allowed : ideal, dt);
+    const tight = this.#tightness(wall && subject.aiming !== true ? allowed : ideal, dt);
     if (tight === 0) {
       const boom = this.#boom.update(allowed, ideal, dt);
       return { position: along(focus, back, boom), forward, focus, boom, ideal, radius, tight };

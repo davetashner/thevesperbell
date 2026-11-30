@@ -755,7 +755,9 @@ export function setupTestbedPlayer<TObject, TCommand>(
             pitch: Math.max(lowestPitch, framed.pitch + pulled * DEATH_PULL_BACK.pitch),
           };
     zoomLens(dt);
-    const pose = orbit.update({ feet, ...view, height }, camera, dt);
+    // Drawing a bow keeps the camera over the shoulder even in a tight space (mw-e02.40).
+    const aiming = aim !== undefined && isDrawing(world, entity);
+    const pose = orbit.update({ feet, ...view, height, aiming }, camera, dt);
     const jolt = shake?.(dt);
     if (jolt === undefined) applyOrbitPose(camera, pose);
     else {
