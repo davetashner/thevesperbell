@@ -293,6 +293,17 @@ describe('barred doors (mw-e42.3)', () => {
     expect(doorStatus(world, other)).toBe('closed');
   });
 
+  it('AC-4: a bar lifted by nothing in particular still sets its fact, with no source', () => {
+    const { world, log } = setup();
+    const gate = door(world, NORTH_BAR);
+    expect(liftBar(world, gate)).toBe(true);
+    world.step();
+    expect(log.unbarred).toMatchObject([{ entity: gate, source: null, fact: FACT }]);
+    expect(world.facts.get(FACT)).toBe(true);
+    expect(log.facts).toMatchObject([{ key: FACT, new: true, source: null }]);
+    expect(doorStatus(world, gate)).toBe('closed');
+  });
+
   it('AC-4: a door that is not remotely actuatable keeps its bar against a remote use', () => {
     const { world, log, stand } = setup();
     const gate = door(world, NORTH_BAR);
