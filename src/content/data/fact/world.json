@@ -101,6 +101,48 @@
       "default": false,
       "description": "The Net Lofts rooftop route onto the Customs House is climbed (mw-e40.13).",
       "owner": "world"
+    },
+    {
+      "key": "world.deepworks.lamp-lit",
+      "type": "bool",
+      "default": false,
+      "description": "The rest lamp in the winch-house window is lit and claims the mine (docs/design/deepworks.md, ADR-0009): a death in the Deepworks then wakes the player there, carried by Horn. Written by lighting the lamp (mw-e42.8, lamps mw-e42.4); read by the deepworks respawn rule (mw-e42.5).",
+      "owner": "world"
+    },
+    {
+      "key": "world.deepworks.barred-door-open",
+      "type": "bool",
+      "default": false,
+      "description": "The barred door between the winch house and the old galleries is unbarred: lifted from the gallery side, or by Mage Hand from the lamp side (ADR-0009 decision 6). Written by the door (mw-e42.8); read by the world map edge winch-barred-door. Stays open for good.",
+      "owner": "world"
+    },
+    {
+      "key": "world.deepworks.silver-landing-open",
+      "type": "bool",
+      "default": false,
+      "description": "The cage's silver landing gate is unlatched from inside the silver galleries, so the cage joins the lamp and the middle level (mw-e42.10). Read by the world map edge cage-silver-landing. Stays open for good.",
+      "owner": "world"
+    },
+    {
+      "key": "world.deepworks.haulage-landing-open",
+      "type": "bool",
+      "default": false,
+      "description": "Vane's chain on the haulage landing is undone from inside his sealed gallery, so the cage joins the lamp and the breach (mw-e42.12). Read by the world map edge cage-haulage-landing. Stays open for good.",
+      "owner": "world"
+    },
+    {
+      "key": "world.deepworks.grille-hatch-open",
+      "type": "bool",
+      "default": false,
+      "description": "The old-galleries floor grille is unbarred from the ladder below in the silver seams and opens as a hatch (ADR-0009 decision 8, mw-e42.11). Read by the world map edge grille-hatch. Stays open for good.",
+      "owner": "world"
+    },
+    {
+      "key": "world.deepworks.sump-drained",
+      "type": "bool",
+      "default": false,
+      "description": "Solving the Frozen Channel has lowered the flooded gallery of the lower Deepworks, uncovering the sump ladder up to the silver seams (ADR-0009 decision 7, mw-e42.13). The Weeping Adit is unchanged. Read by the world map edge sump-ladder.",
+      "owner": "world"
     }
   ]
 }
