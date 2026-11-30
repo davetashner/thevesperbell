@@ -189,7 +189,9 @@ export function addSceneMechanisms<T>(
       });
       lights.push(entity);
     }
-    if (spawn.restPoint !== undefined) makeRestPoint(sim, entity, spawn.restPoint.kind, spawn.id);
+    if (spawn.restPoint !== undefined) {
+      makeRestPoint(sim, entity, spawn.restPoint.kind, spawn.id, spawn.restPoint.fact);
+    }
     const { beamEmitter: beam, optic, lightReceiver: receiver } = spawn;
     const [px, py, pz] = [spawn.position.x, spawn.position.y, spawn.position.z];
     const at = { x: px, y: py, z: pz };

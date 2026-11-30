@@ -336,7 +336,7 @@ const colourSchema = z
  */
 export const sceneLightSourceSchema = z.strictObject({
   variant: z
-    .enum(['candle', 'torch', 'sconce', 'brazier', 'lantern', 'fireplace', 'campfire'])
+    .enum(['candle', 'torch', 'sconce', 'brazier', 'lantern', 'fireplace', 'campfire', 'lamp'])
     .describe('Prefab: its fuel, light, ignition point and how much wind it takes to blow it out.'),
   unlit: z.boolean().optional().describe('Starts dark; heat lights it (default false).'),
   infiniteFuel: z
@@ -897,6 +897,13 @@ export const sceneSpawnSchema = z.strictObject({
   restPoint: z
     .strictObject({
       kind: ref('rest-point').describe('The kind of rest point: its rules are that content entry.'),
+      fact: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          'A rest lamp (mw-e42.4): the bool fact (`world.<place>.lamp-lit`) set when the spawn first lights. Lighting it or resting at it makes it the player’s current lamp (facts `rest.lamp.scene`, `rest.lamp.spawn`), and once it is set the lamp keeps burning across saves.',
+        ),
     })
     .optional()
     .describe(

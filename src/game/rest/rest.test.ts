@@ -313,6 +313,6 @@ describe('resting in the game (mw-e27.13)', () => {
     expect(outcomeText({ ok: false, reason: 'no-fire', detail: 'The fire is out' })).toBe(
       'The fire is out',
     );
-    expect(restKindSpecs(content).map((k) => k.id)).toEqual(['campfire', 'inn', 'shrine']);
+    expect(restKindSpecs(content).map((k) => k.id)).toEqual(['campfire', 'inn', 'lamp', 'shrine']);
   });
 });

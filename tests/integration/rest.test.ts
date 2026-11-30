@@ -4,10 +4,14 @@
 // ignites it, a night by it passes the clock and heals, and the game's autosave writes exactly one
 // save after `rest.completed`. The rules are src/sim/rest/rules.test.ts, the glue
 // src/game/rest/rest.test.ts, the browser run e2e/rest.spec.ts.
+//
+// mw-e42.4: the rest room's lamp, lit, saved and loaded into a freshly built rest room: still lit and
+// still the current lamp. The rules are src/sim/rest/lamps.test.ts.
 import * as RAPIER from '@dimforge/rapier3d-deterministic';
 import { describe, expect, it } from 'vitest';
 import { loadGameContent } from '@content/index';
 import { markExercised } from '@content/testing';
+import { fireSettleOptions } from '@game/fire';
 import { restKindSpecs } from '@game/rest/rest';
 import { GameAutosave } from '@game/save/autosave/index';
 import { createGameSaveRegistry } from '@game/save/sections';
@@ -17,14 +21,20 @@ import {
   actionButton,
   actionFrame,
   actionVector,
+  currentLamp,
   DEFAULT_REST_POOLS,
   factDayClock,
   HealthComponent,
+  installRestLamps,
   interacted,
+  levelDeltasOf,
   readProperty,
+  registerPersistence,
   restCompleted,
   RestRules,
+  sceneAuthoredEntities,
   SceneSpawnComponent,
+  WorldPersistence,
   type RestCompleted,
   type World,
 } from '@sim/index';
@@ -47,17 +57,35 @@ function camp() {
   });
   const { world, player } = game;
   const sim = world as unknown as World<never>;
-  const fire = world
-    .query(SceneSpawnComponent)
-    .ids()
-    .find((entity) => world.get(entity, SceneSpawnComponent)?.id === 'rest-campfire')!;
+  const spawn = (id: string) =>
+    world
+      .query(SceneSpawnComponent)
+      .ids()
+      .find((entity) => world.get(entity, SceneSpawnComponent)?.id === id)!;
+  const fire = spawn('rest-campfire');
+  const lamp = spawn('rest-lamp');
   const rules = new RestRules(restKindSpecs(content), { pools: DEFAULT_REST_POOLS });
   const rested: RestCompleted[] = [];
   sim.events.on(restCompleted, (e) => rested.push(e));
   const step = (ticks = 1): void => {
     for (let i = 0; i < ticks; i++) world.step([IDLE]);
   };
-  return { game, world, sim, player, fire, rules, rested, step };
+  return { game, world, sim, player, fire, lamp, rules, rested, step };
+}
+
+/** The rest room as src/main.ts enters it: the level deltas and the rest lamps. */
+function enterRestRoom() {
+  const t = camp();
+  registerPersistence(t.sim);
+  levelDeltasOf(t.sim).enter(
+    t.sim,
+    new WorldPersistence({ settle: fireSettleOptions(content) }),
+    'rest-room',
+    sceneAuthoredEntities(t.sim, t.game.scene),
+  );
+  installRestLamps(t.sim, { scene: 'rest-room' });
+  t.step(2);
+  return t;
 }
 
 describe('resting at the rest room campfire, headless (mw-e27.13)', () => {
@@ -127,5 +155,69 @@ describe('resting at the rest room campfire, headless (mw-e27.13)', () => {
     }
     expect(events).toEqual(['saving:rest', 'saved:rest']);
     autosave.stop();
+  });
+});
+
+describe('the rest room lamp across a save (mw-e42.4)', () => {
+  it('AC-3: a lit lamp, saved and loaded into a fresh rest room, is still lit and still the current lamp', ({
+    task,
+  }) => {
+    markExercised(task, 'rest-point', 'lamp');
+    const t = enterRestRoom();
+    expect(readProperty(t.sim, t.lamp, 'burning')).toBe(false);
+    const request = { point: t.lamp, duration: { kind: 'hours', hours: 1 } } as const;
+    expect(t.rules.rest(t.sim, t.player, request)).toMatchObject({ ok: false, reason: 'no-fire' });
+    t.world.events.emit(interacted, {
+      actor: t.player,
+      target: t.lamp,
+      verb: 'light',
+      affordance: 0,
+    });
+    t.step(5);
+    expect(readProperty(t.sim, t.lamp, 'burning')).toBe(true);
+    expect(t.sim.facts.get('world.rest-room.lamp-lit')).toBe(true);
+    expect(currentLamp(t.sim.facts)).toEqual({ scene: 'rest-room', spawn: 'rest-lamp' });
+    // Let its fuel run a while: the save holds a lamp mid-burn, as a player's would.
+    t.step(120);
+
+    const registry = createGameSaveRegistry();
+    const bytes = registry.write(t.sim, {
+      build: { gameVersion: '0.2.0', buildSha: 'abc1234', contentHash: 'c0ffee' },
+      wallClockSavedAt: 1_790_000_000_000,
+    });
+    const back = enterRestRoom();
+    expect(readProperty(back.sim, back.lamp, 'burning')).toBe(false);
+    expect(currentLamp(back.sim.facts)).toBeUndefined();
+    const loaded = registry.read(back.sim, bytes);
+    if (!loaded.ok) throw loaded.error;
+    back.step(5);
+    expect(readProperty(back.sim, back.lamp, 'burning')).toBe(true);
+    expect(back.sim.facts.get('world.rest-room.lamp-lit')).toBe(true);
+    expect(currentLamp(back.sim.facts)).toEqual({ scene: 'rest-room', spawn: 'rest-lamp' });
+    // And it is a rest point to rest at, as before the save.
+    expect(back.rules.rest(back.sim, back.player, request)).toMatchObject({ ok: true, hours: 1 });
+  });
+
+  it('AC-3 (edge): an unclaimed fire does not survive the load: the campfire, lit and saved, has burnt out', () => {
+    const t = enterRestRoom();
+    t.world.events.emit(interacted, {
+      actor: t.player,
+      target: t.fire,
+      verb: 'light',
+      affordance: 0,
+    });
+    t.step(5);
+    expect(readProperty(t.sim, t.fire, 'burning')).toBe(true);
+    const registry = createGameSaveRegistry();
+    const bytes = registry.write(t.sim, {
+      build: { gameVersion: '0.2.0', buildSha: 'abc1234', contentHash: 'c0ffee' },
+      wallClockSavedAt: 1_790_000_000_000,
+    });
+    const back = enterRestRoom();
+    const loaded = registry.read(back.sim, bytes);
+    if (!loaded.ok) throw loaded.error;
+    back.step(2);
+    expect(readProperty(back.sim, back.fire, 'burning')).toBe(false);
+    expect(currentLamp(back.sim.facts)).toBeUndefined();
   });
 });

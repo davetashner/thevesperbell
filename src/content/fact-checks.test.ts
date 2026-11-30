@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { factIndex, FACT_USAGES, lookupFact } from './fact-checks.ts';
+import { checkFacts, factIndex, FACT_USAGES, lookupFact } from './fact-checks.ts';
 import { loadGameContent } from './game-content.ts';
 import { ContentLoadError, loadContent, type ContentSource } from './loader.ts';
 import { contentChecks, contentTypes } from './registry.ts';
@@ -178,6 +178,44 @@ describe('fact checks', () => {
       'world.millweir.sluice-walk-open',
       'world.stone-stair.lowered',
       'world.supply-tunnel.cleared',
+    ]);
+  });
+
+  it('mw-e42.4: finds a rest lamp’s lit fact in its scene spawn, and nothing in other spawns', () => {
+    const content = loadGameContent();
+    const usages = content.all('scene').flatMap((s) => FACT_USAGES['scene']?.(s as never) ?? []);
+    expect(usages).toContainEqual({
+      pointer: '/spawns/2/restPoint/fact',
+      key: 'world.rest-room.lamp-lit',
+    });
+    // Scenes name facts in two places: a rest lamp's lit fact and a barred door's (mw-e42.3).
+    const lamps = usages.filter((u) => u.pointer.endsWith('/restPoint/fact'));
+    expect(lamps.every((u) => u.key.endsWith('lamp-lit'))).toBe(true);
+    expect(usages.every((u) => /\/(restPoint|door\/bar)\/fact$/.test(u.pointer))).toBe(true);
+  });
+
+  it('mw-e42.4: a rest lamp naming an undeclared fact fails, naming the scene and the spawn', () => {
+    const facts = {
+      type: 'fact',
+      file: 'data/fact/test.json',
+      value: { id: 'test', facts: [{ ...fact, key: 'world.lamp-room.lamp-lit', type: 'bool' }] },
+    };
+    const scene = (key: string) => ({
+      type: 'scene',
+      file: 'data/scene/lamp-room.json',
+      value: {
+        id: 'lamp-room',
+        spawns: [{ id: 'start' }, { id: 'lamp', restPoint: { kind: { id: 'lamp' }, fact: key } }],
+      },
+    });
+    expect(checkFacts([facts, scene('world.lamp-room.lamp-lit')])).toEqual([]);
+    expect(checkFacts([facts, scene('world.lamp-room.lamp-lt')])).toEqual([
+      {
+        file: 'data/scene/lamp-room.json',
+        pointer: '/spawns/1/restPoint/fact',
+        message:
+          'scene:lamp-room names undeclared fact "world.lamp-room.lamp-lt": declare it in src/content/data/fact/',
+      },
     ]);
   });
 
