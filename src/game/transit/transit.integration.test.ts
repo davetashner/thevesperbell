@@ -37,6 +37,7 @@ import {
   registerSceneComponents,
   sceneAuthoredEntities,
   installSceneTransitions,
+  interacted,
   SKIN,
   World,
   WorldPersistence,
@@ -754,6 +755,71 @@ describe('waking at the lamp after a death (mw-e42.5)', () => {
     expect(back.world.facts.get(PLAYER_DEATHS_FACT)).toBe(1);
     expect(back.world.facts.get('horn.rescues')).toBe(1);
   });
+
+  // mw-e42.7: the loop room joins the three mechanisms. The lamp is lit, the door beside it is
+  // opened from its far side (or left barred), the player dies out in the corridor and wakes at the
+  // lamp: the door is as it was left either way.
+  it.each([
+    { name: 'opened from the far side', lift: true, status: 'open' },
+    { name: 'still barred', lift: false, status: 'barred' },
+  ])(
+    'mw-e42.7 AC-4: a death in the loop room’s corridor wakes the player at the lamp with the door $name',
+    ({ lift, status }) => {
+      const session = new MemoryStorage();
+      const room = boot(baseContent, session, 'loop-room');
+      const rules = gameRules();
+      installRestLamps(room.world, { scene: 'loop-room' });
+      room.world.events.emit(fireIgnited, { entity: spawned(room, 'loop-lamp') });
+      room.step();
+      expect(currentLamp(room.world.facts)).toEqual({ scene: 'loop-room', spawn: 'loop-lamp' });
+      const stand = (id: string): void => {
+        const spawn = room.loaded.layout.spawns.find((candidate) => candidate.id === id);
+        if (spawn === undefined) throw new Error(`loop-room has no spawn ${id}`);
+        room.world.set(
+          room.player,
+          CharacterController,
+          initialCharacterState({ ...spawn.position, y: spawn.position.y + SKIN }),
+        );
+        room.step();
+      };
+      const door = spawned(room, 'loop-door');
+      const tryDoor = (): void => {
+        room.world.events.emit(interacted, {
+          actor: room.player,
+          target: door,
+          verb: 'open',
+          affordance: 0,
+        });
+        room.step();
+      };
+      // From the lamp's side it holds.
+      stand('loop-lamp-wake');
+      tryDoor();
+      expect(doorStatus(room.world, door)).toBe('barred');
+      if (lift) {
+        stand('door-far-side');
+        tryDoor();
+        for (let i = 0; i < 120; i += 1) room.step();
+        expect(doorStatus(room.world, door)).toBe('open');
+        expect(room.world.facts.get('world.loop-room.door-open')).toBe(true);
+      }
+      // Out in the corridor, on the crossing over the cut.
+      stand('the-crossing');
+      const end = die(room, rules);
+      expect(end).toMatchObject({
+        rule: 'loop-room-lamp',
+        mode: 'wake-at-lamp',
+        destination: { scene: 'loop-room', spawn: 'loop-lamp' },
+      });
+      const back = wake(room, session, rules, end).area;
+      expectAt(back, 'loop-lamp-wake');
+      expect(isPlayerDead(back.world, back.player)).toBe(false);
+      expect(doorStatus(back.world, spawned(back, 'loop-door'))).toBe(status);
+      expect(back.world.facts.get('world.loop-room.door-open') === true).toBe(lift);
+      expect(back.world.facts.get('world.loop-room.lamp-lit')).toBe(true);
+      expect(back.world.facts.get(PLAYER_DEATHS_FACT)).toBe(1);
+    },
+  );
 
   it('a lamp in another scene: the wake crosses to it, and a wake that cannot leave stays put', () => {
     const session = new MemoryStorage();

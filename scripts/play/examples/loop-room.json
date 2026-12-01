@@ -1,0 +1,728 @@
+{
+  "description": "Loop room (mw-e42.7): the Deepworks loop played end to end. The knight lights the rest lamp, tries the door beside it (Barred from the other side; it rattles), and goes the long way round at a run: the east passage, the bend north, the pillared gallery where a Forgotten walks the aisle (skirted by the dark side working, which it notices and then loses), the dog-leg crossing over the cut, the west passage and the long gallery south. In the passage behind the door the lamp shows through the grille; Lift bar opens the door and the lamp is right there. The knight walks through to the lamp and back out, is teleported back to the cut's south bank (to save the walk) and walks off its edge, takes Wake on the death screen, wakes beside the lamp with the door still open, clicks to take the pointer back and walks through it.",
+  "scene": "loop-room",
+  "query": "debug=1",
+  "sampleEveryTicks": 90,
+  "maxTicks": 7200,
+  "probes": {
+    "lamp": "lights.spawns.loop-lamp.rendered",
+    "door": "mechanisms.doors.loop-door.status",
+    "beam": "doorBars.loop-door",
+    "died": "playerDeath.rule",
+    "woke": "respawned.rule",
+    "x": "player.position.x",
+    "z": "player.position.z"
+  },
+  "sheet": {
+    "columns": 3,
+    "rows": 4,
+    "tileWidth": 640,
+    "label": ["door", "x", "z"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "arrive: dark lamp, a door"
+    },
+    {
+      "do": "look",
+      "dx": 128
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 1.9
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -128
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "lamp",
+        "op": ">",
+        "value": 0
+      },
+      "timeoutTicks": 120
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "lamp lit"
+    },
+    {
+      "do": "look",
+      "dx": -308
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": ">=",
+        "value": -0.15
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 308
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "door: barred from other side"
+    },
+    {
+      "do": "press",
+      "code": "KeyE",
+      "holdTicks": 3
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "tried it: still shut"
+    },
+    {
+      "do": "look",
+      "dx": -727
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": ">=",
+        "value": 4.4
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 204
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": ">=",
+        "value": 24.6
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 28.4
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "wait",
+      "ticks": 5
+    },
+    {
+      "do": "snapshot",
+      "label": "gallery: a Forgotten in the aisle"
+    },
+    {
+      "do": "look",
+      "dx": -471
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": ">=",
+        "value": 35
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 471
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 46
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "side working"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": "<=",
+        "value": 31
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -175
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": "<=",
+        "value": 25.1
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -349
+    },
+    {
+      "do": "wait",
+      "ticks": 5
+    },
+    {
+      "do": "snapshot",
+      "label": "the cut"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 55
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "on the crossing"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": "<=",
+        "value": 19.1
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 61
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": "<=",
+        "value": -9
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": "<=",
+        "value": 7.3
+      },
+      "timeoutTicks": 1200
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "wait",
+      "ticks": 15
+    },
+    {
+      "do": "snapshot",
+      "label": "behind the door: lamp glow"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": ">=",
+        "value": -0.1
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -524
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "far side: Lift bar"
+    },
+    {
+      "do": "press",
+      "code": "KeyE",
+      "holdTicks": 3
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "door",
+        "op": "==",
+        "value": "open"
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "snapshot",
+      "label": "open: the lamp is right there"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": "<=",
+        "value": 2.2
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "through, at the lamp"
+    },
+    {
+      "do": "look",
+      "dx": 1047
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 7
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": "<=",
+        "value": -4
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "out again"
+    },
+    {
+      "do": "console",
+      "command": "tp 30 0 49.5"
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "back at the cut"
+    },
+    {
+      "do": "look",
+      "dx": -524
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "died",
+        "op": "==",
+        "value": "loop-room-lamp"
+      },
+      "timeoutTicks": 400
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "fell"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "playerDeath.endedAt",
+        "op": ">",
+        "value": 0
+      },
+      "timeoutTicks": 200
+    },
+    {
+      "do": "repeat",
+      "times": 200,
+      "until": {
+        "probe": "death.wake",
+        "op": "exists"
+      },
+      "steps": [
+        {
+          "do": "look"
+        }
+      ]
+    },
+    {
+      "do": "snapshot",
+      "label": "death screen: Wake"
+    },
+    {
+      "do": "key",
+      "code": "Enter",
+      "action": "down"
+    },
+    {
+      "do": "key",
+      "code": "Enter",
+      "action": "up"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "woke",
+        "op": "==",
+        "value": "loop-room-lamp"
+      },
+      "timeoutTicks": 600
+    },
+    {
+      "do": "wait",
+      "ticks": 40
+    },
+    {
+      "do": "snapshot",
+      "label": "woke at the lamp: door open"
+    },
+    {
+      "do": "click"
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "look",
+      "dx": -215
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 3.6
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 215
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 7
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "snapshot",
+      "label": "through the door again"
+    }
+  ]
+}

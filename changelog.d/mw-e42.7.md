@@ -1,0 +1,1 @@
+- A lamp, a barred door beside it and the long way round between them can be played end to end in a new test scene, the loop room. [mw-e42.7]
