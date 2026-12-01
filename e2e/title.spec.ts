@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { holdKey, playerState, stubPointerLock, takeControl } from './helpers/player';
 import { seriousAxeViolations } from './helpers/ui';
+import { nextFrames } from './helpers/scenes';
 
 // mw-e01.2: the title screen is the game's front door, against the production build (Chromium). A
 // page with no ?scene=, ?newgame, ?class= or ?menu= boots the game's start scene (game.startScene:
@@ -228,5 +229,29 @@ test('AC-2: with no saves the title disables Continue with an accessible "No sav
   await page.keyboard.press('Enter');
   await inPlay(page);
   await walksFromSpawn(page);
+  expect(problems).toEqual([]);
+});
+
+test('mw-e32.29 AC-4: the title screen fetches the slice’s navmesh, then its one world-map neighbour’s, and no other scene’s', async ({
+  page,
+}) => {
+  const problems = collectProblems(page);
+  // Each scene's navmesh is a lazy chunk, assets/navmesh-<scene>-<8-character hash>.js.
+  const navmeshes: string[] = [];
+  page.on('request', (request) => {
+    const file = new URL(request.url()).pathname.split('/').pop() ?? '';
+    if (file.startsWith('navmesh-'))
+      navmeshes.push(file.slice('navmesh-'.length, -'-hash1234.js'.length));
+  });
+  const state = await openTitle(page);
+  expect(state.scene).toBe('slice');
+  expect(navmeshes[0]).toBe('slice');
+  // Once the page is idle it fetches the navmesh of valley-01, the slice's only neighbour, so the
+  // walk out does not wait on the network. Nothing else: the other 18 scenes' stay on the server.
+  await expect
+    .poll(() => [...navmeshes].sort(), { timeout: 30_000 })
+    .toEqual(['slice', 'valley-01']);
+  await nextFrames(page);
+  expect([...navmeshes].sort()).toEqual(['slice', 'valley-01']);
   expect(problems).toEqual([]);
 });

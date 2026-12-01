@@ -117,6 +117,7 @@
     "testbed-audio.spec.ts": 20,
     "testbed-player.spec.ts": 168.9,
     "text-scale.spec.ts": 6,
+    "tight-camera.spec.ts": 30,
     "title.spec.ts": 68,
     "town-dialogue.spec.ts": 69.7,
     "transitions.spec.ts": 53.2,

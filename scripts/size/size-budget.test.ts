@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ChunkReport } from './chunk-report.ts';
 import {
   eagerFiles,
+  eagerLazyModules,
   forbiddenModules,
   formatSummary,
   main,
@@ -155,6 +156,7 @@ describe('size budgets', () => {
       ['audioLoop', 3_000_000],
     ]);
     expect(budgets.forbiddenSourceDirs).toEqual(['src/tools/']);
+    expect(budgets.lazySourceDirs).toEqual(['src/content/data/navmesh/']);
   });
 
   it('rejects malformed budgets', () => {
@@ -308,6 +310,25 @@ describe('size budgets', () => {
       'src/tools/console/start.ts (a dev tool) is bundled in production chunk assets/main.js.',
     ]);
     expect(forbiddenModules(chunkReport, testBudgets)).toEqual([]);
+  });
+
+  it('mw-e32.29 AC-4: a navmesh in initial JS fails, naming module and chunk; in a lazy chunk it passes', () => {
+    const report = measureDist(buildDist(), chunkReport, testBudgets);
+    const navmesh = 'src/content/data/navmesh/briarwood.json';
+    const eager: ChunkReport = { chunks: [mainChunk(['src/main.ts', navmesh])] };
+    expect(eagerLazyModules(report, eager, testBudgets)).toEqual([
+      { module: navmesh, chunk: 'assets/main.js' },
+    ]);
+    expect(violations(report, eager, testBudgets)).toEqual([
+      `${navmesh} must load on demand but is in initial JS chunk assets/main.js.`,
+    ]);
+    const lazy: ChunkReport = {
+      chunks: chunkReport.chunks.map((c) =>
+        c.file === 'assets/lazy.js' ? { ...c, modules: [navmesh] } : c,
+      ),
+    };
+    expect(eagerLazyModules(report, lazy, testBudgets)).toEqual([]);
+    expect(violations(report, lazy, testBudgets)).toEqual([]);
   });
 
   it('a tool waiver lets one prefix through and goes stale when nothing matches it', () => {

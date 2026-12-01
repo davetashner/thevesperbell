@@ -837,6 +837,16 @@ export {
   type GameEntry,
 } from './registry.ts';
 export { GAME_CONTENT_ROOT, gameContentSources, loadGameContent } from './game-content.ts';
+export { bootContentSources, loadBootContent } from './boot-content.ts';
+export {
+  bundledNavmeshText,
+  navmeshPath,
+  neighbourScenes,
+  parseSceneNavmesh,
+  SceneNavmeshes,
+  type NavmeshText,
+  type SceneNavmesh,
+} from './scene-navmesh.ts';
 export {
   AMBIENCE_CROSSFADE_S,
   ambienceOneShotSchema,

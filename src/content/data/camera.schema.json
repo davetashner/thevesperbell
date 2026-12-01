@@ -170,6 +170,43 @@
       "exclusiveMinimum": 0,
       "maximum": 2,
       "description": "Seconds to ease back out to the zoom distance once nothing is in the way. Pulling in is instant."
+    },
+    "tight": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "description": "Boom length, m, below which a wall behind the player starts to lift the camera and slide it over the shoulder."
+        },
+        "full": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 20,
+          "description": "Boom length, m, at or below which the lift and slide are at their fullest; < start."
+        },
+        "raise": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "How far the camera rises above the shoulder pivot at its fullest, m."
+        },
+        "shoulder": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "How much further over the shoulder the camera slides at its fullest, m."
+        }
+      },
+      "required": [
+        "start",
+        "full",
+        "raise",
+        "shoulder"
+      ],
+      "additionalProperties": false,
+      "description": "Tight spaces (mw-e02.40): when a wall behind holds the boom short, the camera rises and slides further over the shoulder (as far as collision allows) so the player does not fill the view. Open space is untouched."
     }
   },
   "required": [
@@ -186,7 +223,8 @@
     "stick",
     "invertY",
     "collisionRadius",
-    "recoveryTime"
+    "recoveryTime",
+    "tight"
   ],
   "additionalProperties": false
 }

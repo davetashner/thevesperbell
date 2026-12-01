@@ -196,7 +196,7 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
     const testbed = { id: 'testbed', spawns: [] } as unknown as Parameters<
       SceneNavigation['load']
     >[2];
-    navigation.load(world, content, testbed);
+    navigation.load(world, sceneNavMesh(content, 'testbed'), testbed);
     expect(navigation.navmesh).toBeDefined();
     // Room to arena: round the doorways, longer than the straight line.
     const arena = { x: 0, y: 0, z: 24 };
@@ -225,7 +225,7 @@ describe('creature AI glue (mw-e11.21, mw-e11.23)', () => {
       ],
     } as unknown as Parameters<SceneNavigation['load']>[2];
     sceneRopeAnchors(world, testbed);
-    navigation.load(world, content, testbed);
+    navigation.load(world, sceneNavMesh(content, 'testbed'), testbed);
     const base = navigation.mesh;
     if (base === undefined) throw new Error('the testbed has a navmesh');
     const walker = world.spawn();

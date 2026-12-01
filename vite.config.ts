@@ -106,6 +106,14 @@ export default defineConfig({
         'testbed-ui': 'testbed/ui.html',
         'testbed-materials': 'testbed/materials.html',
       },
+      output: {
+        // A scene's navmesh is a lazy chunk of its own, fetched on entering the scene (mw-e32.29);
+        // the `navmesh-<scene>` name lets the e2e see which ones a page fetched.
+        chunkFileNames: (chunk) =>
+          /\/src\/content\/data\/navmesh\/[^/]+\.json/.test(chunk.facadeModuleId ?? '')
+            ? 'assets/navmesh-[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
     },
   },
   test: {

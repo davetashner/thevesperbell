@@ -15,7 +15,10 @@ import {
   controllerTuningFor,
   ELEMENT_FEEDBACK_ID,
   GAME_CONFIG_ID,
-  loadGameContent,
+  loadBootContent,
+  neighbourScenes,
+  SceneNavmeshes,
+  type SceneNavmesh,
   compileSurfaceTable,
   materialLoudness,
   SURFACE_TABLE_ID,
@@ -137,6 +140,7 @@ import {
   startMechanisms,
 } from '@game/mechanisms/index';
 import { DoorBarViews } from '@game/mechanisms/door-bars';
+import { attachLiftCues, readLiftSound } from '@game/mechanisms/lift-cues';
 import { hintReadout, PuzzleWatch, sceneHost, startPuzzles } from '@game/puzzles/index';
 import { createCapabilityRegistry, createUnlockBook } from '@game/capabilities';
 import { createStudyRules } from '@game/items/book-study';
@@ -364,6 +368,7 @@ import {
   createPlayerBody,
   loadKnight,
   OcclusionFade,
+  playerScreen,
   projectToNdc,
   readPlayerBlade,
   type KnightAssets,
@@ -472,6 +477,7 @@ import {
   EquipmentRules,
   InventoryRules,
   createSurfaceMap,
+  NavMesh,
   sceneExits,
 } from '@sim/index';
 import { installLatencyProbe } from '@tools/perf/latency-probe';
@@ -522,6 +528,7 @@ import {
 } from '@ui/scene-hud';
 import {
   PHYSICS_FAILED_TEXT,
+  AREA_FAILED_TEXT,
   PHYSICS_LOADING_TEXT,
   unsupportedMessage,
   type MissingFeature,
@@ -571,12 +578,48 @@ const dev = __DEBUG_CONSOLE__ ? await import('@tools/dev-kit') : undefined;
 // Declared before the boot below runs: startRenderer reads it during module evaluation, and a
 // `let` used before its line throws (a dev build is unbundled, so it did; mw-ju8.28 follow-up).
 // Content is parsed once per page: an in-place area swap (mw-ju8.28) boots the next area from it.
+// It is the boot content: a scene's navmesh is fetched when a session enters it (mw-e32.29).
 let contentLoad: Promise<GameContent> | undefined;
 function gameContent(): Promise<GameContent> {
   contentLoad ??= __DEBUG_CONSOLE__
-    ? import('@content/dev-content').then(({ loadDevContent }) => loadDevContent())
-    : Promise.resolve(loadGameContent());
+    ? import('@content/dev-content').then(({ loadDevBootContent }) => loadDevBootContent())
+    : Promise.resolve(loadBootContent());
   return contentLoad;
+}
+
+// The navmeshes of the scenes this page has entered (mw-e32.29), each fetched (a lazy chunk) and
+// validated against its scene once.
+let navmeshes: SceneNavmeshes | undefined;
+/** The scene `search` (a URL query) asks for, or undefined when content has no such scene. */
+function requestedScene(content: GameContent, search: string): string | undefined {
+  const request = resolveSceneRequest(
+    search,
+    content.all('scene').map((scene) => scene.id),
+    content.get('game', GAME_CONFIG_ID).startScene.id,
+  );
+  return request.kind === 'scene' ? request.id : undefined;
+}
+/** The navmesh of the scene `search` asks for; undefined when it has none. */
+function requestedNavmesh(search: string): Promise<SceneNavmesh | undefined> {
+  return gameContent().then((content) => {
+    navmeshes ??= new SceneNavmeshes(content);
+    const scene = requestedScene(content, search);
+    return scene === undefined ? undefined : navmeshes.load(scene);
+  });
+}
+/**
+ * Once the page is idle, fetches the navmeshes of the scenes next to the one `search` asks for on
+ * the world map, so crossing into one does not wait on the network (mw-e32.29).
+ */
+function prefetchNeighbourNavmeshes(content: GameContent, search: string): void {
+  const scene = requestedScene(content, search);
+  if (scene === undefined) return;
+  const fetchAll = (): void => {
+    navmeshes ??= new SceneNavmeshes(content);
+    for (const near of neighbourScenes(content, scene)) navmeshes.prefetch(near);
+  };
+  if ('requestIdleCallback' in globalThis) requestIdleCallback(fetchAll, { timeout: 5000 });
+  else setTimeout(fetchAll, 1000);
 }
 
 // The canvas and renderer of the page, made by the first area session and kept by every one after
@@ -658,18 +701,26 @@ function startRenderer(
   // An area crossing swaps the scene in place (mw-ju8.28): the hand-off is already in session
   // storage, so the next session boots exactly as a reloaded page would, from the URL it names. It
   // runs after the frame that asked, never inside it; if the swap fails the page reloads instead.
+  // The next area's navmesh is fetched first, while this area is still up (mw-e32.29): a fetch that
+  // fails reloads the page into the next area rather than leave it half swapped.
+  let swapping = false;
   const swapArea = (search: string): void => {
-    queueMicrotask(() => {
+    if (swapping) return;
+    swapping = true;
+    const reload = (error: unknown): void => {
+      console.warn(`in-place area swap failed, reloading: ${String(error)}`);
+      location.search = search;
+    };
+    requestedNavmesh(search).then(() => {
       try {
         scope.dispose();
         resetRoot(root);
         history.replaceState(history.state, '', `${location.pathname}?${search}${location.hash}`);
         startRenderer(root, saves, pageSettings);
       } catch (error) {
-        console.warn(`in-place area swap failed, reloading: ${String(error)}`);
-        location.search = search;
+        reload(error);
       }
-    });
+    }, reload);
   };
   const missing = missingFeatures(globalThis);
   if (missing.length > 0) {
@@ -986,6 +1037,7 @@ function startRenderer(
     physics: RapierPhysics,
     content: GameContent,
     knight: KnightAssets | undefined,
+    navmesh: SceneNavmesh | undefined,
   ): void => {
     scope.onDispose(() => {
       physics.dispose();
@@ -1383,6 +1435,7 @@ function startRenderer(
       page: audioPage,
       dev: import.meta.env.DEV,
       entityPosition: soundPositions(world, [
+        readLiftSound, // a lift's sounds ride with its cage (mw-e42.27)
         readPhysicsObjectTransform,
         readDummyTransform, // any placed entity: the dummies and the player
         readSceneTransform,
@@ -2022,7 +2075,7 @@ function startRenderer(
       // Noise propagation through the scene's rooms and doors (mw-e09.22): footsteps, breaks and
       // creatures' noises reach listeners muffled by shut doors and walls.
       startSceneNoise(world, content, loaded);
-      navigation.load(world, content, loaded);
+      navigation.load(world, navmesh === undefined ? undefined : new NavMesh(navmesh), loaded);
       camera.position.set(...scene.camera.position);
       camera.lookAt(...scene.camera.target);
       watchedLights = lightSpawns(loaded);
@@ -2079,6 +2132,13 @@ function startRenderer(
         const body = createPlayerBody(graph.rig, knight);
         root.dataset['playerModel'] = body.model;
         playerFade = new OcclusionFade(body.root);
+        // The tight-camera e2e's probe (mw-e02.40), ?debug=1 pages only: how much of the view the
+        // knight covers, and whether it hides a point.
+        if (publishLiveCamera) {
+          (window as unknown as { mwPlayerScreen: unknown }).mwPlayerScreen = (
+            point?: Parameters<typeof playerScreen>[4],
+          ) => playerScreen(view.renderer, view.scene, camera, body.root, point);
+        }
         let publishedPlayerProbe = '';
         let publishedSword = '';
         player = setupTestbedPlayer({
@@ -2909,6 +2969,24 @@ function startRenderer(
             return { entity, object, thickness };
           },
         );
+        // A lift's travel loop and its caption (mw-e42.27): started and stopped on the lift's events;
+        // the winch taking up and the landing clank are cue sheet rules (cue-sheet/lift.json).
+        const liftCues = attachLiftCues({
+          events: world.events,
+          play: (cue, options) => {
+            if (audio.context?.state !== 'running') return null;
+            playedCues++;
+            recentCues.push(cue);
+            if (recentCues.length > 10) recentCues.shift();
+            return audio.play(cue, options);
+          },
+          caption: (caption) => {
+            soundCaptions?.trigger(caption);
+          },
+          positionOf: (entity) => readLiftSound(world, entity)?.position,
+        });
+        scope.onDispose(liftCues.detach);
+        afterStep.push(liftCues.refresh);
         // A barred door's beam (mw-e42.26) lies across its barred face until the bar is lifted;
         // the e2e reads the beams on screen from #app[data-door-bars].
         const bars = new DoorBarViews(world, leaves, (entity, { size, centre }) => {
@@ -4137,6 +4215,10 @@ function startRenderer(
   // that place them (mw-e12.4); a release build loads only the game's content and never downloads
   // them.
   const content = gameContent();
+  // The scene's navmesh (mw-e32.29) is fetched alongside them too; after a swap it is already in.
+  const navmesh = requestedNavmesh(location.search);
+  // Handled below, once physics is in; until then a failure must not count as unhandled.
+  void navmesh.catch(() => undefined);
   // The knight model loads alongside physics and content (mw-e01.22); see startWorld's wait below.
   const playerModel = knightModel();
   void bootPhysics(
@@ -4157,11 +4239,25 @@ function startRenderer(
     status.remove();
     // The player's model is in before the world starts (mw-e01.22), so the first frame never shows
     // the grey-box stand-in.
-    return Promise.all([content, playerModel]).then(([loaded, knight]) => {
-      // A crossing swapped the area before physics, content and the model were ready: nothing to start.
-      if (scope.disposed) return;
-      startWorld(boot.physics, loaded, knight);
-    });
+    return Promise.all([content, playerModel, navmesh]).then(
+      ([loaded, knight, mesh]) => {
+        // A crossing swapped the area before physics, content and the model were ready: nothing to
+        // start.
+        if (scope.disposed) return;
+        startWorld(boot.physics, loaded, knight, mesh);
+        prefetchNeighbourNavmeshes(loaded, location.search);
+      },
+      (error: unknown) => {
+        // The area's content failed to load or validate (its navmesh fetch, mw-e32.29): say so
+        // instead of starting half a world.
+        if (scope.disposed) return;
+        status.setAttribute('role', 'alert');
+        status.textContent = AREA_FAILED_TEXT;
+        root.dataset['boot'] = 'area-failed';
+        root.append(status);
+        console.error(error);
+      },
+    );
   });
 }
 

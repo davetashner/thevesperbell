@@ -59,6 +59,33 @@ const stickSchema = z
     'Rate-based look for an analog stick (gamepad, mw-e02.9): deflection → curve → degrees/s.',
   );
 
+const tightSchema = z
+  .strictObject({
+    start: metres
+      .max(20)
+      .describe(
+        'Boom length, m, below which a wall behind the player starts to lift the camera and slide it over the shoulder.',
+      ),
+    full: metres
+      .max(20)
+      .describe(
+        'Boom length, m, at or below which the lift and slide are at their fullest; < start.',
+      ),
+    raise: z
+      .number()
+      .min(0)
+      .max(2)
+      .describe('How far the camera rises above the shoulder pivot at its fullest, m.'),
+    shoulder: z
+      .number()
+      .min(0)
+      .max(2)
+      .describe('How much further over the shoulder the camera slides at its fullest, m.'),
+  })
+  .describe(
+    'Tight spaces (mw-e02.40): when a wall behind holds the boom short, the camera rises and slides further over the shoulder (as far as collision allows) so the player does not fill the view. Open space is untouched.',
+  );
+
 /** Every tuning value the camera and look read (a rig without its id, name and notes). */
 const tuningShape = {
   fov: z.number().min(30).max(120).describe('Vertical field of view, degrees.'),
@@ -94,6 +121,7 @@ const tuningShape = {
     .describe(
       'Seconds to ease back out to the zoom distance once nothing is in the way. Pulling in is instant.',
     ),
+  tight: tightSchema,
 };
 
 const whenValid = {
@@ -118,6 +146,9 @@ function checkTuning(t: TuningFields, ctx: z.RefinementCtx): void {
   }
   if (t.collisionRadius < t.near) {
     issue(['collisionRadius'], 'collisionRadius must be at least near');
+  }
+  if (t.tight.full >= t.tight.start) {
+    issue(['tight', 'full'], 'tight.full must be lower than tight.start');
   }
 }
 
