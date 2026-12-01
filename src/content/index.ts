@@ -841,6 +841,7 @@ export { bootContentSources, loadBootContent } from './boot-content.ts';
 export {
   bundledNavmeshText,
   navmeshPath,
+  neighbourScenes,
   parseSceneNavmesh,
   SceneNavmeshes,
   type NavmeshText,

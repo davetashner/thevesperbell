@@ -67,9 +67,35 @@ export function parseSceneNavmesh(
   return navmesh;
 }
 
-/** The navmeshes of the scenes a page enters, fetched and validated once each. */
+/**
+ * The scenes one step from scene `sceneId` on the world map (content `world`): the other end of
+ * every edge that touches it, by its places' scenes or its transition volumes. Sorted, without
+ * `sceneId` itself.
+ */
+export function neighbourScenes(content: GameContent, sceneId: string): string[] {
+  const near = new Set<string>();
+  for (const world of content.all('world')) {
+    const sceneOf = new Map<string, string>();
+    for (const node of world.nodes)
+      if (node.scene !== undefined) sceneOf.set(node.id, node.scene.id);
+    for (const edge of world.edges) {
+      const ends = new Set([edge.from, edge.to].flatMap((node) => sceneOf.get(node) ?? []));
+      for (const volume of edge.transitions) ends.add(volume.slice(0, volume.indexOf('/')));
+      if (ends.has(sceneId)) for (const scene of ends) near.add(scene);
+    }
+  }
+  near.delete(sceneId);
+  return [...near].sort();
+}
+
+/**
+ * The navmeshes of the scenes a page enters, fetched and validated once each. `prefetch` fetches a
+ * scene's file ahead of time (the scenes next to the one in play), so crossing into it waits only
+ * for validation, not the network.
+ */
 export class SceneNavmeshes {
   readonly #loads = new Map<string, Promise<SceneNavmesh | undefined>>();
+  readonly #texts = new Map<string, Promise<string | undefined>>();
 
   constructor(
     private readonly content: GameContent,
@@ -83,7 +109,7 @@ export class SceneNavmeshes {
   load(sceneId: string): Promise<SceneNavmesh | undefined> {
     const known = this.#loads.get(sceneId);
     if (known !== undefined) return known;
-    const load = Promise.resolve(this.text(sceneId)).then((text) =>
+    const load = this.#text(sceneId).then((text) =>
       text === undefined ? undefined : parseSceneNavmesh(this.content, sceneId, text),
     );
     this.#loads.set(sceneId, load);
@@ -91,5 +117,22 @@ export class SceneNavmeshes {
       this.#loads.delete(sceneId);
     });
     return load;
+  }
+
+  /** Fetches scene `sceneId`'s navmesh file now, for a later `load`; a failure is left to that load. */
+  prefetch(sceneId: string): void {
+    this.#text(sceneId).catch(() => undefined);
+  }
+
+  /** The file's text, fetched once; a failed fetch is forgotten so the next asks again. */
+  #text(sceneId: string): Promise<string | undefined> {
+    const known = this.#texts.get(sceneId);
+    if (known !== undefined) return known;
+    const text = Promise.resolve(this.text(sceneId));
+    this.#texts.set(sceneId, text);
+    text.catch(() => {
+      this.#texts.delete(sceneId);
+    });
+    return text;
   }
 }

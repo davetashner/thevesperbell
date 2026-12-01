@@ -16,6 +16,7 @@ import {
   ELEMENT_FEEDBACK_ID,
   GAME_CONFIG_ID,
   loadBootContent,
+  neighbourScenes,
   SceneNavmeshes,
   type SceneNavmesh,
   compileSurfaceTable,
@@ -589,17 +590,36 @@ function gameContent(): Promise<GameContent> {
 // The navmeshes of the scenes this page has entered (mw-e32.29), each fetched (a lazy chunk) and
 // validated against its scene once.
 let navmeshes: SceneNavmeshes | undefined;
-/** The navmesh of the scene `search` (a URL query) asks for; undefined when it has none. */
+/** The scene `search` (a URL query) asks for, or undefined when content has no such scene. */
+function requestedScene(content: GameContent, search: string): string | undefined {
+  const request = resolveSceneRequest(
+    search,
+    content.all('scene').map((scene) => scene.id),
+    content.get('game', GAME_CONFIG_ID).startScene.id,
+  );
+  return request.kind === 'scene' ? request.id : undefined;
+}
+/** The navmesh of the scene `search` asks for; undefined when it has none. */
 function requestedNavmesh(search: string): Promise<SceneNavmesh | undefined> {
   return gameContent().then((content) => {
     navmeshes ??= new SceneNavmeshes(content);
-    const request = resolveSceneRequest(
-      search,
-      content.all('scene').map((scene) => scene.id),
-      content.get('game', GAME_CONFIG_ID).startScene.id,
-    );
-    return request.kind === 'scene' ? navmeshes.load(request.id) : undefined;
+    const scene = requestedScene(content, search);
+    return scene === undefined ? undefined : navmeshes.load(scene);
   });
+}
+/**
+ * Once the page is idle, fetches the navmeshes of the scenes next to the one `search` asks for on
+ * the world map, so crossing into one does not wait on the network (mw-e32.29).
+ */
+function prefetchNeighbourNavmeshes(content: GameContent, search: string): void {
+  const scene = requestedScene(content, search);
+  if (scene === undefined) return;
+  const fetchAll = (): void => {
+    navmeshes ??= new SceneNavmeshes(content);
+    for (const near of neighbourScenes(content, scene)) navmeshes.prefetch(near);
+  };
+  if ('requestIdleCallback' in globalThis) requestIdleCallback(fetchAll, { timeout: 5000 });
+  else setTimeout(fetchAll, 1000);
 }
 
 // The canvas and renderer of the page, made by the first area session and kept by every one after
@@ -4225,6 +4245,7 @@ function startRenderer(
         // start.
         if (scope.disposed) return;
         startWorld(boot.physics, loaded, knight, mesh);
+        prefetchNeighbourNavmeshes(loaded, location.search);
       },
       (error: unknown) => {
         // The area's content failed to load or validate (its navmesh fetch, mw-e32.29): say so

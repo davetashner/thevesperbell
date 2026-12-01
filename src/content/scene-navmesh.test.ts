@@ -7,6 +7,7 @@ import { ContentLoadError } from './loader.ts';
 import {
   bundledNavmeshText,
   navmeshPath,
+  neighbourScenes,
   parseSceneNavmesh,
   SceneNavmeshes,
   type NavmeshText,
@@ -84,5 +85,34 @@ describe('boot content and scene navmeshes (mw-e32.29)', () => {
     for (const { id } of all.all('navmesh')) expect(await bundledNavmeshText(id)).toBe(text(id));
     expect(bundledNavmeshText('creature-pen')).toBeUndefined();
     expect(await new SceneNavmeshes(boot).load('slice')).toEqual(all.get('navmesh', 'slice'));
+  });
+
+  it('prefetches a neighbour’s file once; the later load fetches nothing more, and a failed prefetch is retried by the load', async () => {
+    const asked: string[] = [];
+    const navmeshes = new SceneNavmeshes(boot, fromDisk(asked));
+    navmeshes.prefetch('wendmouth-harbour');
+    navmeshes.prefetch('wendmouth-harbour');
+    expect(asked).toEqual(['wendmouth-harbour']);
+    expect(await navmeshes.load('wendmouth-harbour')).toEqual(
+      all.get('navmesh', 'wendmouth-harbour'),
+    );
+    expect(asked).toEqual(['wendmouth-harbour']);
+
+    let fail = true;
+    const flaky = new SceneNavmeshes(boot, (sceneId) =>
+      fail ? Promise.reject(new Error('offline')) : Promise.resolve(text(sceneId)),
+    );
+    flaky.prefetch('slice');
+    await Promise.resolve();
+    fail = false;
+    expect(await flaky.load('slice')).toEqual(all.get('navmesh', 'slice'));
+  });
+
+  it('finds the scenes one world-map step away: by places and by transition volumes, barge rides included', () => {
+    const river = neighbourScenes(boot, 'briar-glen-river');
+    expect(river).toEqual(expect.arrayContaining(['kestrel-lock', 'wendmouth-harbour']));
+    expect(river).not.toContain('briar-glen-river');
+    expect(neighbourScenes(boot, 'valley-02')).toEqual(['valley-01', 'valley-03']);
+    expect(neighbourScenes(boot, 'no-such-scene')).toEqual([]);
   });
 });
