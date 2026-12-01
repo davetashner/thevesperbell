@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEV_CONTENT_ROOT, devContentSources, loadDevContent } from './dev-content.ts';
+import {
+  DEV_CONTENT_ROOT,
+  devContentSources,
+  loadDevBootContent,
+  loadDevContent,
+} from './dev-content.ts';
 import { readContentSources } from './fs-sources.ts';
 import { loadGameContent } from './game-content.ts';
 import { FIXTURE_CONTENT_ROOT, FIXTURE_CREATURE_IDS } from './test-fixtures.ts';
@@ -44,5 +49,14 @@ describe('debug-build content (mw-e12.4)', () => {
       .all('creature')
       .map((c) => c.id);
     for (const fixture of FIXTURE_CREATURE_IDS) expect(shipped).not.toContain(fixture);
+  });
+
+  it('mw-e32.29: a debug page boots with the same content minus the navmeshes', () => {
+    const full = loadDevContent();
+    const boot = loadDevBootContent();
+    expect(boot.all('navmesh')).toEqual([]);
+    expect(full.all('navmesh').length).toBeGreaterThan(0);
+    expect(boot.all('scene')).toEqual(full.all('scene'));
+    expect(boot.all('creature')).toEqual(full.all('creature'));
   });
 });

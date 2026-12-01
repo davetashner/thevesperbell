@@ -5,6 +5,7 @@
 // console is built in (`__DEBUG_CONSOLE__`), so a release build (VESPER_DEBUG_CONSOLE=off) never
 // includes these files; they are still never part of the game's own content root (./data).
 
+import { bootContentSources } from './boot-content.ts';
 import { gameContentSources } from './game-content.ts';
 import { loadContent, type ContentSource } from './loader.ts';
 import { contentChecks, contentTypes, type GameContent } from './registry.ts';
@@ -40,6 +41,18 @@ export function loadDevContent(): GameContent {
   return loadContent(
     contentTypes,
     [...gameContentSources(), ...devContentSources()],
+    contentChecks,
+  );
+}
+
+/**
+ * What a debug-build page boots with (mw-e32.29): the boot content (no navmeshes; the page fetches
+ * its scene's, see scene-navmesh.ts) plus the debug-build content.
+ */
+export function loadDevBootContent(): GameContent {
+  return loadContent(
+    contentTypes,
+    [...bootContentSources(), ...devContentSources()],
     contentChecks,
   );
 }

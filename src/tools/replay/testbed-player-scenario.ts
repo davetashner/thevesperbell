@@ -33,6 +33,7 @@ import {
 import {
   prepareCreatures,
   SceneNavigation,
+  sceneNavMesh,
   startCreatureDrops,
   startCreatures,
   startSceneNoise,
@@ -340,7 +341,7 @@ export function createGameWorld<TInput>(
   // Noise propagation through the scene's rooms and doors (mw-e09.22).
   const noise = startSceneNoise(world, content, scene);
   const navigation = new SceneNavigation();
-  navigation.load(world, content, scene);
+  navigation.load(world, sceneNavMesh(content, scene.id), scene);
   const collision = collisionWorld;
   const player = setupTestbedPlayer({
     world,
