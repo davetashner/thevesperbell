@@ -37,6 +37,13 @@ export interface StylizedParams {
   readonly shadowHue: number;
   /** How much of the shadow tint a black surface in full shadow shows, scaled by the ambient fill. */
   readonly shadowLift: number;
+  /**
+   * How much (0–1) the shadow lift keeps the surface's own hue instead of the tint's (mw-e37.443). At 0
+   * each channel rises to the tint (a dark albedo turns dusk-blue); at 1 the surface is lifted to the
+   * same brightness in its own colour, so an ambient-lit character in a dark room still reads brown or
+   * green rather than as a navy silhouette. Brightness is the same either way, so dark stays dark.
+   */
+  readonly shadowKeepHue: number;
   /** Rim light colour. */
   readonly rimColour: number;
   /** Rim light strength (0 turns it off). */
@@ -53,6 +60,7 @@ const base: StylizedParams = {
   shadowTint: PALETTE.dusk,
   shadowHue: 0.35,
   shadowLift: 1,
+  shadowKeepHue: 0,
   rimColour: PALETTE.hearth,
   rimStrength: 0.35,
   bandEdges: [0.02, 0.45],
@@ -63,14 +71,30 @@ const base: StylizedParams = {
 /**
  * One parameter set per preset. Rim follows the preset's key colour (§3 table); shadows lean toward
  * dusk everywhere and harder at night and underground, where the rim is weaker so darkness stays dark.
+ * There, where most of what is seen is lit by the fill alone, the lift keeps each surface's own hue
+ * (mw-e37.443): the dusk lean comes from the hue shift, not from flooding dark albedo with the tint.
  */
 export const STYLIZED_PRESETS: Readonly<Record<LightingPreset, StylizedParams>> = {
   dawn: { ...base, rimColour: 0xf6c38b, rimStrength: 0.3 },
   day: { ...base, rimColour: 0xfff1d6, rimStrength: 0.25, shadowHue: 0.3 },
   'golden-hour': { ...base, rimColour: 0xffb870, rimStrength: 0.4 },
   dusk: { ...base, rimColour: 0xe07a5a, rimStrength: 0.35, shadowHue: 0.45 },
-  night: { ...base, rimColour: 0x8fa0d8, rimStrength: 0.2, shadowHue: 0.5, shadowLift: 0.35 },
-  interior: { ...base, rimColour: 0xf08a3c, rimStrength: 0.2, shadowHue: 0.45, shadowLift: 0.35 },
+  night: {
+    ...base,
+    rimColour: 0x8fa0d8,
+    rimStrength: 0.2,
+    shadowHue: 0.5,
+    shadowLift: 0.35,
+    shadowKeepHue: 0.75,
+  },
+  interior: {
+    ...base,
+    rimColour: 0xf08a3c,
+    rimStrength: 0.2,
+    shadowHue: 0.45,
+    shadowLift: 0.35,
+    shadowKeepHue: 1,
+  },
 };
 
 /** How much darker a fully wet surface's albedo is (AC-3: a 20–30 % drop). */
@@ -122,6 +146,57 @@ export function clampAlbedo(linear: readonly [number, number, number]): [number,
     number,
     number,
   ];
+}
+
+/** Relative luminance of a linear colour (the shader's vbLuma). */
+export function luminance(c: readonly [number, number, number]): number {
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+/** The fill irradiance the shadow lift is full at (the shader's daylit reference). */
+export const FULL_LIFT_IRRADIANCE = 0.25;
+
+/**
+ * The CPU mirror of the shader's finish for a surface with no rim and no emission (mw-e37.443): an
+ * albedo (linear, clamped to the palette) lit by a fill of `irradiance` (linear rgb) and by direct
+ * light taking it to `lit` (0 = fill only … 1 = fully lit; `direct` is that light's outgoing colour),
+ * then the shadow hue lean, the soft lift and the highlight clamp, in linear rgb.
+ */
+export function shadeStylized(
+  albedo: readonly [number, number, number],
+  irradiance: readonly [number, number, number],
+  params: StylizedParams,
+  lit = 0,
+  direct: readonly [number, number, number] = [0, 0, 0],
+): [number, number, number] {
+  const a = clampAlbedo(albedo);
+  const indirect = [0, 1, 2].map((i) => ((irradiance[i] ?? 0) * (a[i] ?? 0)) / Math.PI) as [
+    number,
+    number,
+    number,
+  ];
+  const shade = 1 - lit;
+  const ambient = Math.min(
+    1,
+    (Math.PI * luminance(indirect)) / Math.max(luminance(a), 1e-4) / FULL_LIFT_IRRADIANCE,
+  );
+  const tint = hexToLinear(params.shadowTint);
+  const peak = Math.max(...tint, 1e-4);
+  const surface = [0, 1, 2].map(
+    (i) =>
+      ((indirect[i] ?? 0) + (direct[i] ?? 0)) *
+      (1 + shade * ((tint[i] ?? 0) / peak - 1) * params.shadowHue),
+  );
+  const floor = tint.map((t) => t * params.shadowLift * ambient * shade);
+  const tinted = surface.map((s, i) => Math.hypot(s, floor[i] ?? 0));
+  const ls = luminance(surface as [number, number, number]);
+  const lf = luminance(floor as [number, number, number]);
+  const gain = Math.hypot(ls, lf) / Math.max(ls, 1e-5);
+  const hi = hexToLinear(PALETTE.cream);
+  return tinted.map((t, i) => {
+    const kept = (surface[i] ?? 0) * gain;
+    return Math.min(hi[i] ?? 1, t + (kept - t) * params.shadowKeepHue);
+  }) as [number, number, number];
 }
 
 /** Below this key-light level (a sim light level, 0–1) the key is moonlight, not sun. */
