@@ -490,6 +490,9 @@ export interface ScenePlacementSpec {
   readonly ledges?: readonly LedgeOverrideSpec[] | undefined;
   /** Makes the piece breakable (mw-e03.11). */
   readonly breakable?: SceneBreakableSpec | undefined;
+  /** Render only (mw-e37.450): the surface finish, one for every face or per sides and top. */
+  readonly finish?:
+    string | { readonly sides?: string | undefined; readonly top?: string | undefined } | undefined;
 }
 
 export interface SceneSpawnSpec {
@@ -699,6 +702,23 @@ export interface ScenePiecePlacement {
   readonly ledges?: readonly LedgeOverrideSpec[];
   /** The piece's breakable profile and instance data, when it is breakable (mw-e03.11). */
   readonly breakable?: SceneBreakable;
+  /** Render only (mw-e37.450): the finish of its sides and its up-facing tops, when it has one. */
+  readonly finish?: ScenePieceFinish;
+}
+
+/** A placement's surface finish (content SURFACE_FINISHES), split into its sides and its tops. */
+export interface ScenePieceFinish {
+  readonly sides?: string;
+  readonly top?: string;
+}
+
+/** The placement's finish as sides and top: a single finish covers both. */
+export function pieceFinish(finish: NonNullable<ScenePlacementSpec['finish']>): ScenePieceFinish {
+  if (typeof finish === 'string') return Object.freeze({ sides: finish, top: finish });
+  return Object.freeze({
+    ...(finish.sides !== undefined && { sides: finish.sides }),
+    ...(finish.top !== undefined && { top: finish.top }),
+  });
 }
 
 /** The world conditions that decide whether a spawn exists (mw-e27.8; see ./variants.ts). */
@@ -1276,6 +1296,7 @@ export function layoutScene(scene: SceneSpec, kit: KitLookup): SceneLayout {
         ...(placement.properties !== undefined && { properties: placement.properties }),
         ...(placement.ledges !== undefined && { ledges: placement.ledges }),
         ...(placement.breakable !== undefined && { breakable: breakableOf(placement.breakable) }),
+        ...(placement.finish !== undefined && { finish: pieceFinish(placement.finish) }),
       }),
     );
   });

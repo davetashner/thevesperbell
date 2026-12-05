@@ -41,6 +41,32 @@ describe('scene layout (mw-e00.21)', () => {
     }
   });
 
+  it('mw-e37.450: carries a placement finish to its piece as sides and top, render data only', () => {
+    const [first, second] = TEST_SCENE.placements;
+    if (first === undefined || second === undefined) throw new Error('fixture has two placements');
+    const scene: SceneSpec = {
+      ...TEST_SCENE,
+      placements: [
+        { ...first, finish: 'cobble' },
+        { ...second, finish: { sides: 'plaster-timber', top: 'thatch' } },
+        { ...second, finish: { top: 'slate' } },
+        { ...second, finish: { sides: 'planks' } },
+        second,
+      ],
+    };
+    const { pieces, parts } = layoutScene(scene, testKit);
+    expect(pieces.map((piece) => piece.finish)).toEqual([
+      { sides: 'cobble', top: 'cobble' },
+      { sides: 'plaster-timber', top: 'thatch' },
+      { top: 'slate' },
+      { sides: 'planks' },
+      undefined,
+    ]);
+    // Colliders and parts are the same with or without a finish.
+    const plain = layoutScene({ ...TEST_SCENE, placements: [first] }, testKit);
+    expect(parts[0]).toEqual(plain.parts[0]);
+  });
+
   it('places scaled parts on the grid with exact axis-aligned bounds', () => {
     const layout = layoutScene(TEST_SCENE, testKit);
     expect(layout.id).toBe('test-room');

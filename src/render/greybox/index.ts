@@ -4,7 +4,9 @@
 // hemisphere light and one shadow-casting sun fitted to the scene's bounds. Both mirror the sim's
 // light environment (mw-e03.37): the fill follows its ambient level, the sun its brightest
 // directional light (off when it has none), through the same mapping as the torch lights. Materials are colour-coded
-// by purpose and carry a 1 m world-space grid so distances read at a glance.
+// by purpose and carry a 1 m world-space grid so distances read at a glance. A placement's surface
+// finish (mw-e37.450, ./finishes.ts) lays a tileable over its sides and tops in world space through the
+// stylized material's triplanar albedo; every textured surface shares one more program.
 //
 // Breakable pieces (mw-e03.11) are left out of the merged meshes: each is its own mesh (`piece`),
 // which the scene loader binds to the piece's entity so it vanishes when the piece breaks. A piece
@@ -25,6 +27,13 @@ import type {
 import { renderIntensity } from '../light/index.ts';
 import { zoneFill } from '../light/occlusion.ts';
 import { SURFACE_COLOURS, surfacePatches } from './surface-patches';
+import {
+  finishLook,
+  partFinishes,
+  shippedTextures,
+  type PartFinish,
+  type TextureResolver,
+} from './finishes';
 import { hiddenByDressing, paintFor, revealedFrom } from './dressing-hides';
 import { loadDressing } from '../props/dressing';
 import { loadRigging } from '../props/tern-rigging';
@@ -70,7 +79,6 @@ import {
   Vector3,
   type Object3D,
   type Scene,
-  type Texture,
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
 } from 'three';
@@ -80,6 +88,7 @@ import {
   presetForKeyLight,
   setStylizedAmbientZones,
   useStylizedPreset,
+  type StylizedTriplanar,
 } from '../materials/index.ts';
 
 /** Greybox colour code by purpose (sRGB). */
@@ -115,47 +124,22 @@ const BACKGROUND = 0x10131c;
 const DEFAULT_SUN_DIRECTION = new Vector3(0.45, 1, -0.3).normalize();
 const SHADOW_MAP_SIZE = 2048;
 
+/** How strongly the 1 m grid shows: a uniform, so a textured surface without it shares the program. */
+const GRID_ON = { value: 1 };
+const GRID_OFF = { value: 0 };
+
 /**
- * The glenstone painted over a purpose's flat colour (mw-7w0, the owner's quay probe). `floor` lays it on
- * upward-facing surfaces only and keeps the grid (the testbed, as the owner wired it); `all` blends it onto
- * every face, projected along the surface's dominant axis (one fetch, not a blend: the slice is boxes), and
- * drops the grid.
+ * A stylized material with a 1 m world-space grid drawn over it. With `triplanar` (a finish whose
+ * tileable resolved, mw-e37.450) it turns on the material's triplanar albedo once the URL is known;
+ * until then, and for good when there is none, it is the flat purpose colour.
  */
-export interface StoneSurface {
-  readonly faces: 'floor' | 'all';
-  readonly grid: boolean;
-}
-
-/** The runtime stone painting: 1024², one tile is 4 m × 4 m (blocks 80 to 140 cm). */
-export const STONE_URL = '/assets/texture/tex-glenstone-quay-wendmouth-probe-01.webp';
-const STONE_TILE_METRES = 4;
-
-/** Which scenes lay stone on which purposes, until scenes name their own surfaces. */
-export function stoneFor(layoutId: string, purpose: KitPurpose): StoneSurface | undefined {
-  if (layoutId === 'testbed' && purpose === 'walkable') return { faces: 'floor', grid: true };
-  if (layoutId === 'slice' && ['walkable', 'blocking', 'climbable'].includes(purpose)) {
-    return { faces: 'all', grid: false };
-  }
-  return undefined;
-}
-
-/** How much of the stone shows: 0 until the painting has loaded (so there is no black flash), then 1. */
-interface StoneLoad {
-  readonly map: Texture;
-  readonly amount: { value: number };
-}
-
-/** A stylized material with a 1 m world-space grid drawn over it, and optionally the stone painting. */
 function gridMaterial(
   colour: number,
-  stone?: { surface: StoneSurface; load: StoneLoad },
+  finish?: { readonly triplanar: Promise<StylizedTriplanar | undefined>; readonly grid: boolean },
 ): StylizedMaterial {
+  const gridAmount = finish === undefined || finish.grid ? GRID_ON : GRID_OFF;
   const patch = (shader: WebGLProgramParametersWithUniforms): void => {
-    if (stone !== undefined) {
-      shader.uniforms['vbStoneMap'] = { value: stone.load.map };
-      shader.uniforms['vbStoneAmount'] = stone.load.amount;
-      shader.uniforms['vbStoneTile'] = { value: STONE_TILE_METRES };
-    }
+    shader.uniforms['vbGridAmount'] = gridAmount;
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', 'varying vec3 vGridPos;\nvarying vec3 vGridNormal;\nvoid main() {')
       .replace(
@@ -166,50 +150,71 @@ function gridMaterial(
           'vGridNormal = normalize(mat3(modelMatrix) * objectNormal);',
         ].join('\n'),
       );
-    const stoneHeader =
-      stone === undefined
-        ? ''
-        : 'uniform sampler2D vbStoneMap;\nuniform float vbStoneAmount;\nuniform float vbStoneTile;\n';
-    const stoneColour =
-      stone === undefined
-        ? []
-        : stone.surface.faces === 'floor'
-          ? [
-              'float stoneFacing = smoothstep(0.7, 0.9, abs(normalize(vGridNormal).y)) * vbStoneAmount;',
-              'vec3 stoneColour = texture2D(vbStoneMap, vGridPos.xz / vbStoneTile).rgb;',
-              'diffuseColor.rgb = mix(diffuseColor.rgb, stoneColour, stoneFacing);',
-            ]
-          : [
-              'vec3 stoneA = abs(normalize(vGridNormal));',
-              'vec2 stoneUv = stoneA.y >= max(stoneA.x, stoneA.z) ? vGridPos.xz : (stoneA.x >= stoneA.z ? vGridPos.zy : vGridPos.xy);',
-              'vec3 stoneColour = texture2D(vbStoneMap, stoneUv / vbStoneTile).rgb;',
-              'diffuseColor.rgb = mix(diffuseColor.rgb, stoneColour, vbStoneAmount);',
-            ];
-    const gridLines =
-      stone !== undefined && !stone.surface.grid
-        ? []
-        : [
-            'vec3 gridN = abs(normalize(vGridNormal));',
-            'vec3 gridW = max(fwidth(vGridPos) * 1.5, vec3(1e-4));',
-            'vec3 gridL = 1.0 - clamp(abs(fract(vGridPos - 0.5) - 0.5) / gridW, 0.0, 1.0);',
-            'float grid = max(max(gridL.x * (1.0 - gridN.x), gridL.y * (1.0 - gridN.y)), gridL.z * (1.0 - gridN.z));',
-            'diffuseColor.rgb *= 1.0 - 0.3 * grid;',
-          ];
+    const gridLines = [
+      'if (vbGridAmount > 0.0) {',
+      '  vec3 gridN = abs(normalize(vGridNormal));',
+      '  vec3 gridW = max(fwidth(vGridPos) * 1.5, vec3(1e-4));',
+      '  vec3 gridL = 1.0 - clamp(abs(fract(vGridPos - 0.5) - 0.5) / gridW, 0.0, 1.0);',
+      '  float grid = max(max(gridL.x * (1.0 - gridN.x), gridL.y * (1.0 - gridN.y)), gridL.z * (1.0 - gridN.z));',
+      '  diffuseColor.rgb *= 1.0 - 0.3 * grid * vbGridAmount;',
+      '}',
+    ];
     shader.fragmentShader = shader.fragmentShader
       .replace(
         'void main() {',
-        `${stoneHeader}varying vec3 vGridPos;\nvarying vec3 vGridNormal;\nvoid main() {`,
+        'uniform float vbGridAmount;\nvarying vec3 vGridPos;\nvarying vec3 vGridNormal;\nvoid main() {',
       )
-      .replace(
-        '#include <color_fragment>',
-        ['#include <color_fragment>', ...stoneColour, ...gridLines].join('\n'),
-      );
+      .replace('#include <color_fragment>', ['#include <color_fragment>', ...gridLines].join('\n'));
   };
-  const key =
-    stone === undefined
-      ? 'greybox-grid'
-      : `greybox-grid-stone-${stone.surface.faces}-${stone.surface.grid ? 'grid' : 'plain'}`;
-  return new StylizedMaterial({ color: new Color(colour), extension: { key, patch } });
+  const material = new StylizedMaterial({
+    color: new Color(colour),
+    extension: { key: 'greybox-grid', patch },
+  });
+  void finish?.triplanar.then((triplanar) => {
+    if (triplanar !== undefined) material.triplanar = triplanar;
+  });
+  return material;
+}
+
+/**
+ * Splits a part's triangles into its tops (facing up, a roof or a floor) and the rest (its sides), so
+ * each can wear its own finish. Non-indexed position + normal geometry; either may come back empty.
+ */
+function splitTops(geometry: BufferGeometry): { top?: BufferGeometry; sides?: BufferGeometry } {
+  const position = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
+  const top: number[][] = [[], []];
+  const sides: number[][] = [[], []];
+  for (let tri = 0; tri < position.count; tri += 3) {
+    let ny = 0;
+    for (let v = tri; v < tri + 3; v++) ny += normal.getY(v);
+    const into = ny / 3 > 0.7 ? top : sides;
+    for (let v = tri; v < tri + 3; v++) {
+      into[0]?.push(position.getX(v), position.getY(v), position.getZ(v));
+      into[1]?.push(normal.getX(v), normal.getY(v), normal.getZ(v));
+    }
+  }
+  geometry.dispose();
+  const build = ([positions = [], normals = []]: number[][]): BufferGeometry | undefined => {
+    if (positions.length === 0) return undefined;
+    const part = new BufferGeometry();
+    part.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    part.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+    return part;
+  };
+  const result: { top?: BufferGeometry; sides?: BufferGeometry } = {};
+  const t = build(top);
+  const s = build(sides);
+  if (t !== undefined) result.top = t;
+  if (s !== undefined) result.sides = s;
+  return result;
+}
+
+/** The merged-mesh key of a purpose under a finish: `purpose` alone without one. */
+function finishKey(purpose: KitPurpose, finish: PartFinish): string {
+  return finish.finish === undefined
+    ? purpose
+    : `${purpose}:${finish.finish}:${finish.grid ? 'grid' : 'plain'}`;
 }
 
 /** A wedge (ramp) of `size` centred on the origin, rising towards +z; flat-shaded. */
@@ -392,6 +397,11 @@ export interface GreyboxOptions {
    * them; elsewhere the cone is built hidden, so the scene graph is the same either way.
    */
   readonly spawnMarkers?: boolean;
+  /**
+   * Where finish tileables come from (mw-e37.450): the shipped ones by default; the dev texture
+   * preview passes the local candidates.
+   */
+  readonly textures?: TextureResolver;
 }
 
 /** Sets up greybox lighting in `scene` and returns the builders for scene objects. */
@@ -414,30 +424,50 @@ export function createGreyboxView(
   scene.add(sky, sun, sun.target);
   const sunDirection = DEFAULT_SUN_DIRECTION.clone();
   let fitted: readonly ScenePart[] = [];
-  let stoneLoad: StoneLoad | undefined;
+  const resolveTexture = options.textures ?? shippedTextures();
+  /** Each finish's triplanar albedo, loaded on first use and shared by every surface wearing it. */
+  const finishTextures = new Map<string, Promise<StylizedTriplanar | undefined>>();
+  const loadedMaps: { dispose(): void }[] = [];
 
-  /** The stone painting, loaded on the first scene that wants it and shared by every material. */
-  const stone = (): StoneLoad => {
-    if (stoneLoad === undefined) {
-      const amount = { value: 0 };
-      const map = new TextureLoader().load(
-        STONE_URL,
-        () => {
-          amount.value = 1;
-        },
-        undefined,
-        () => {
-          // Keep the flat purpose colours.
-        },
-      );
-      map.name = 'texture:tex-glenstone-quay-wendmouth-probe-01';
-      map.colorSpace = SRGBColorSpace;
-      map.wrapS = RepeatWrapping;
-      map.wrapT = RepeatWrapping;
-      map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      stoneLoad = { map, amount };
+  /**
+   * The triplanar albedo of `finish`, or undefined when its tileable is not shipped (the surfaces keep
+   * their flat colour, and no file is requested). The fade-in waits for the image, so nothing flashes.
+   */
+  const finishTexture = (finish: string): Promise<StylizedTriplanar | undefined> => {
+    let pending = finishTextures.get(finish);
+    if (pending === undefined) {
+      const look = finishLook(finish);
+      pending = (
+        look === undefined ? Promise.resolve(undefined) : resolveTexture(look.texture)
+      ).then((url) => {
+        if (url === undefined || look === undefined) return undefined;
+        const triplanar: StylizedTriplanar = {
+          map: { value: null },
+          tile: { value: look.tile },
+          amount: { value: 0 },
+        };
+        new TextureLoader().load(
+          url,
+          (map) => {
+            map.name = `texture:${look.texture}`;
+            map.colorSpace = SRGBColorSpace;
+            map.wrapS = RepeatWrapping;
+            map.wrapT = RepeatWrapping;
+            map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            loadedMaps.push(map);
+            triplanar.map.value = map;
+            triplanar.amount.value = 1;
+          },
+          undefined,
+          () => {
+            // Keep the flat purpose colour.
+          },
+        );
+        return triplanar;
+      });
+      finishTextures.set(finish, pending);
     }
-    return stoneLoad;
+    return pending;
   };
 
   /** Points the sun at the layout and fits its shadow camera around it. */
@@ -469,7 +499,21 @@ export function createGreyboxView(
     staticGeometry(layout) {
       const group = new Group();
       group.name = `scene:${layout.id}`;
-      const byPurpose = new Map<KitPurpose, BufferGeometry[]>();
+      // Merged by purpose and finish (finishKey): plain purposes keep their one mesh each.
+      const byPurpose = new Map<
+        string,
+        { purpose: KitPurpose; finish: PartFinish; geometries: BufferGeometry[] }
+      >();
+      const addByPurpose = (
+        purpose: KitPurpose,
+        finish: PartFinish,
+        geometry: BufferGeometry,
+      ): void => {
+        const key = finishKey(purpose, finish);
+        const entry = byPurpose.get(key) ?? { purpose, finish, geometries: [] };
+        entry.geometries.push(geometry);
+        byPurpose.set(key, entry);
+      };
       const paintedParts = new Map<PaintedKind, BufferGeometry[]>();
       // Grey-box parts a dressing model replaces (a ship's hull over its blocking mass) are drawn in the
       // dressing's own group, hidden once its model has loaded (they stay if it never does).
@@ -523,9 +567,21 @@ export function createGreyboxView(
           paintedParts.set(kind, painted);
           continue;
         }
-        const list = byPurpose.get(part.purpose) ?? [];
-        list.push(partGeometry(part));
-        byPurpose.set(part.purpose, list);
+        const finishes = partFinishes(
+          layout.id,
+          part.purpose,
+          layout.pieces[part.placement]?.finish,
+        );
+        if (
+          finishes.sides.finish === finishes.top.finish &&
+          finishes.sides.grid === finishes.top.grid
+        ) {
+          addByPurpose(part.purpose, finishes.sides, partGeometry(part));
+        } else {
+          const { top, sides } = splitTops(partGeometry(part));
+          if (top !== undefined) addByPurpose(part.purpose, finishes.top, top);
+          if (sides !== undefined) addByPurpose(part.purpose, finishes.sides, sides);
+        }
       }
       if (crateParts.length > 0) {
         const merged = mergeGeometries(crateParts);
@@ -545,16 +601,18 @@ export function createGreyboxView(
         mesh.receiveShadow = true;
         group.add(mesh);
       }
-      for (const [purpose, geometries] of byPurpose) {
+      for (const [key, { purpose, finish, geometries }] of byPurpose) {
         const merged = mergeGeometries(geometries);
         for (const geometry of geometries) geometry.dispose();
-        const surface = stoneFor(layout.id, purpose);
         const material =
-          surface === undefined
+          finish.finish === undefined
             ? gridMaterial(PURPOSE_COLOURS[purpose])
-            : gridMaterial(PURPOSE_COLOURS[purpose], { surface, load: stone() });
+            : gridMaterial(PURPOSE_COLOURS[purpose], {
+                triplanar: finishTexture(finish.finish),
+                grid: finish.grid,
+              });
         const mesh = new Mesh(merged, material);
-        mesh.name = purpose;
+        mesh.name = key;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         group.add(mesh);
@@ -966,8 +1024,9 @@ export function createGreyboxView(
     },
 
     dispose() {
-      stoneLoad?.map.dispose();
-      stoneLoad = undefined;
+      for (const map of loadedMaps) map.dispose();
+      loadedMaps.length = 0;
+      finishTextures.clear();
       sun.shadow.dispose();
       scene.remove(sky, sun, sun.target);
       setStylizedAmbientZones(1, []);

@@ -540,6 +540,52 @@
               "profile"
             ],
             "additionalProperties": false
+          },
+          "finish": {
+            "description": "Render only (mw-e37.450): the texture tiled in world space over the piece, e.g. \"cobble\", or { \"sides\": \"plaster-timber\", \"top\": \"thatch\" }.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cobble",
+                  "plaster-timber",
+                  "slate",
+                  "thatch",
+                  "planks",
+                  "glenstone"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "sides": {
+                    "description": "Finish of the faces that do not face up.",
+                    "type": "string",
+                    "enum": [
+                      "cobble",
+                      "plaster-timber",
+                      "slate",
+                      "thatch",
+                      "planks",
+                      "glenstone"
+                    ]
+                  },
+                  "top": {
+                    "description": "Finish of the up-facing faces, e.g. a roof.",
+                    "type": "string",
+                    "enum": [
+                      "cobble",
+                      "plaster-timber",
+                      "slate",
+                      "thatch",
+                      "planks",
+                      "glenstone"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
           }
         },
         "required": [

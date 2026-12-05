@@ -1,0 +1,46 @@
+{
+  "description": "Market Green surface finishes (mw-e37.450) with the dev texture preview: cobble underfoot, plaster-and-timber walls, thatch and slate roofs, all tiled in world space. Needs a review build: VESPER_TEX_PREVIEW=on pnpm play --script scripts/play/examples/market-green-finishes.json (VESPER_TEX_PREVIEW_ROOTS to scan other candidate folders than assets/_incoming). Without the preview the same frames show the grey box's flat colours: no Briar Glen tileable is approved yet.",
+  "scene": "briar-glen-green",
+  "query": "debug=1&texpreview=_incoming",
+  "sampleEveryTicks": 600,
+  "maxTicks": 2400,
+  "probes": {
+    "programs": "rendererMemory.programs",
+    "textures": "rendererMemory.textures"
+  },
+  "sheet": {
+    "columns": 2,
+    "rows": 3,
+    "tileWidth": 640,
+    "label": ["programs", "textures"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": { "probe": "player.grounded", "op": "==", "value": true },
+      "timeoutTicks": 300
+    },
+    { "do": "wait", "ticks": 30 },
+    { "do": "look", "dx": 1047 },
+    { "do": "wait", "ticks": 20 },
+    { "do": "snapshot", "label": "the square, north to the Watch House" },
+    { "do": "console", "command": "tp -36 0 64" },
+    { "do": "look", "dx": 524 },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "Lamplit Stacks: plaster and timber" },
+    { "do": "console", "command": "tp -52.5 10.6 70" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "on the Stacks' thatch" },
+    { "do": "console", "command": "tp 0 6.1 103" },
+    { "do": "look", "dx": 1047 },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "on the Watch House slate" },
+    { "do": "console", "command": "tp 40 4.1 108" },
+    { "do": "look", "dx": -300 },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "Vane House rise: cobble stair, tower" },
+    { "do": "console", "command": "tp 46 0 24" },
+    { "do": "wait", "ticks": 30 },
+    { "do": "snapshot", "label": "lychgate cemetery walls" }
+  ]
+}

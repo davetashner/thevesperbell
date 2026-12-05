@@ -1743,7 +1743,8 @@ function startRenderer(
         // The renderer's live GPU resources, every frame on ?debug=1 pages (mw-e32.12).
         if (publishLiveCamera) {
           const { geometries, textures } = view.renderer.info.memory;
-          root.dataset['rendererMemory'] = JSON.stringify({ geometries, textures });
+          const programs = view.renderer.info.programs?.length ?? 0;
+          root.dataset['rendererMemory'] = JSON.stringify({ geometries, textures, programs });
         }
         lastFrameMs = timeMs;
         deathBeat?.frame(frame.alpha);
@@ -1979,8 +1980,20 @@ function startRenderer(
     // The start and arrival cones are a level-building aid: only ?markers pages draw them (mw-e01.22).
     // Not tied to ?debug=1, which the e2e specs and playtest scripts use for the console, so their
     // frames show what a player sees.
+    // ?texpreview=_incoming (mw-e37.450): finishes drawn with the local texture candidates, for the
+    // owner's review. Dev server and VESPER_TEX_PREVIEW=on builds only; any other build drops it.
+    const pageQuery = new URLSearchParams(location.search);
+    const texturePreview =
+      (__TEX_PREVIEW__ || import.meta.env.DEV) && pageQuery.get('texpreview') === '_incoming'
+        ? import('@render/greybox/texture-preview').then((m) =>
+            m.incomingTextures(pageQuery.get('texpick')),
+          )
+        : undefined;
     const greybox = createGreyboxView(view.renderer, view.scene, {
-      spawnMarkers: new URLSearchParams(location.search).has('markers'),
+      spawnMarkers: pageQuery.has('markers'),
+      ...(texturePreview !== undefined && {
+        textures: async (id: string) => (await texturePreview)(id),
+      }),
     });
     const scenes = new SceneLoader({
       world,
@@ -4198,7 +4211,8 @@ function startRenderer(
     // Debug attribute (mw-e32.12): the renderer's live GPU resources, so a test can see repeated
     // in-place area swaps (mw-ju8.28) not growing them. Refreshed every frame by the draw callback.
     const { geometries, textures } = view.renderer.info.memory;
-    root.dataset['rendererMemory'] = JSON.stringify({ geometries, textures });
+    const programs = view.renderer.info.programs?.length ?? 0;
+    root.dataset['rendererMemory'] = JSON.stringify({ geometries, textures, programs });
     // Debug attribute (mw-e03.39): the physics objects the scene spawned.
     root.dataset['physicsObjects'] = String(world.query(PhysicsObjectComponent).ids().length);
     writeCameraData();

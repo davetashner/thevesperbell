@@ -1,13 +1,15 @@
 // pnpm assets:build [--candidate assets/_incoming/<id>/vN.glb] (mw-e37.8). Run directly by Node.
 import { parseArgs } from 'node:util';
 import { buildAll, buildCandidate, MANIFEST_PATH } from './build.ts';
+import { TEXTURE_DIR, TEXTURE_MANIFEST_PATH } from './textures.ts';
 
 export const USAGE = `Usage: pnpm assets:build [--candidate <path>]
 
 Optimises every model under assets/source/<category>/<id>/<id>.glb|.gltf into public/assets/model/<id>.glb
 (High) and public/assets/model/low/<id>.glb (Low, half-size textures): dedup, prune, weld, optional
 simplify (build.json simplifyRatio), LOD0 triangle budget check, WebP textures resized to the tier,
-meshopt compression. Lists them in ${MANIFEST_PATH}. Unchanged models are skipped.
+meshopt compression. Lists them in ${MANIFEST_PATH}. Unchanged models are skipped. Also lists the
+tileables in ${TEXTURE_DIR} in ${TEXTURE_MANIFEST_PATH} (the textures the renderer may load).
 
   --candidate <path>  build one assets/_incoming/<id>/vN.glb beside itself (vN.runtime.glb,
                       vN.runtime-low.glb) for the turntable gate; no manifest`;

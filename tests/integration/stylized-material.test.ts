@@ -140,6 +140,72 @@ describe('stylized material (mw-e37.13)', () => {
     expect(shader.defines).toMatchObject({ USE_VB_MASKMAP: '', USE_UV: '' });
   });
 
+  it('mw-e37.450 AC-3: a triplanar albedo is one more program, whatever the texture, tile or fade', () => {
+    const tri = (tile: number) => ({
+      map: { value: texture() },
+      tile: { value: tile },
+      amount: { value: 0 },
+    });
+    const extension = { key: 'greybox-grid', patch: () => undefined };
+    const plain = new StylizedMaterial({ extension });
+    const cobble = new StylizedMaterial({ color: 0x8c8676, extension, triplanar: tri(2) });
+    const slate = new StylizedMaterial({ color: 0x5d6470, extension, triplanar: tri(4) });
+    expect(cobble.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey());
+    expect(slate.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+    // Swapping one tileable for another keeps the program; turning it on or off does not.
+    const before = plain.version;
+    plain.triplanar = tri(2);
+    expect(plain.version).toBeGreaterThan(before);
+    expect(plain.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+    const on = plain.version;
+    plain.triplanar = tri(3);
+    expect(plain.version).toBe(on);
+    plain.triplanar = null;
+    expect(plain.version).toBeGreaterThan(on);
+    // A clone (an element look) shares the uniforms, so it fades in with the original.
+    const copy = cobble.clone();
+    expect(copy.triplanar).toBe(cobble.triplanar);
+    expect(copy.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+  });
+
+  it('mw-e37.450 AC-1: the triplanar program projects world position along the face axis, gradients from world space', () => {
+    const triplanar = { map: { value: texture() }, tile: { value: 2 }, amount: { value: 1 } };
+    const material = new StylizedMaterial({ triplanar });
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader);
+    expect(shader.defines).toMatchObject({ USE_VB_TRIPLANAR: '' });
+    expect(shader.defines).not.toHaveProperty('USE_UV');
+    expect(shader.uniforms['vbTriMap']).toBe(triplanar.map);
+    expect(shader.uniforms['vbTriTile']).toBe(triplanar.tile);
+    expect(shader.uniforms['vbTriAmount']).toBe(triplanar.amount);
+    expect(shader.vertexShader).toContain(
+      'vbTriPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+    );
+    expect(shader.fragmentShader).toContain('textureGrad( vbTriMap, vbTriUv, vbTriGx, vbTriGy )');
+    // Before the vertex colour and the palette clamp, so the texture is lit and clamped like any albedo.
+    const fs = shader.fragmentShader;
+    expect(fs.indexOf('vbTriColour')).toBeLessThan(fs.indexOf('#include <color_fragment>'));
+    expect(fs.indexOf('vbTriColour')).toBeLessThan(
+      fs.indexOf('clamp( diffuseColor.rgb, vbAlbedoMin'),
+    );
+    // A material without one compiles none of it.
+    const plain = {
+      ...shader,
+      defines: {},
+      uniforms: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    };
+    new StylizedMaterial().onBeforeCompile(plain);
+    expect(plain.defines).not.toHaveProperty('USE_VB_TRIPLANAR');
+    expect(plain.vertexShader).not.toContain('vbTriPos');
+  });
+
   it('AC-4 (mw-e37.443): the hue-keeping lift is a shared uniform set by the preset, never a new program', () => {
     const material = new StylizedMaterial();
     const key = material.customProgramCacheKey();

@@ -717,6 +717,36 @@ export const sceneRoutineSchema = z
     path: ['hours'],
   });
 
+/**
+ * Surface finishes a placement may wear (mw-e37.450, render only): a texture tiled in world space over
+ * the grey box, mapped to a tileable by the renderer's finish registry. A finish whose texture is not
+ * shipped yet draws the grey box's flat purpose colour, so tagging a scene never waits on art.
+ */
+export const SURFACE_FINISHES = [
+  'cobble',
+  'plaster-timber',
+  'slate',
+  'thatch',
+  'planks',
+  'glenstone',
+] as const;
+export type SurfaceFinish = (typeof SURFACE_FINISHES)[number];
+
+const surfaceFinish = z.enum(SURFACE_FINISHES);
+
+/** A placement's finish: one for every face, or one for its sides and one for its tops (a roof). */
+export const sceneFinishSchema = z.union([
+  surfaceFinish,
+  z
+    .strictObject({
+      sides: surfaceFinish.optional().describe('Finish of the faces that do not face up.'),
+      top: surfaceFinish.optional().describe('Finish of the up-facing faces, e.g. a roof.'),
+    })
+    .refine(({ sides, top }) => sides !== undefined || top !== undefined, {
+      error: 'name sides, top or both',
+    }),
+]);
+
 export const scenePlacementSchema = z.strictObject({
   piece: ref('kit').describe('Id of the kit piece.'),
   at: gridPosition,
@@ -738,6 +768,11 @@ export const scenePlacementSchema = z.strictObject({
   breakable: sceneBreakableSchema
     .optional()
     .describe('Makes the piece breakable, e.g. a cracked wall the knight can smash (mw-e03.11).'),
+  finish: sceneFinishSchema
+    .optional()
+    .describe(
+      'Render only (mw-e37.450): the texture tiled in world space over the piece, e.g. "cobble", or { "sides": "plaster-timber", "top": "thatch" }.',
+    ),
 });
 
 /**
