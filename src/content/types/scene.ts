@@ -1439,6 +1439,39 @@ export const sceneAmbienceSchema = z.strictObject({
     .describe('Id of one of the scene’s regions; leave out to cover the whole scene.'),
 });
 
+/** When an ambient effect runs, by the game clock (mw-e29.14). */
+export const AMBIENT_VFX_TIMES = ['always', 'day', 'night'] as const;
+export type AmbientVfxTime = (typeof AMBIENT_VFX_TIMES)[number];
+
+/** Most copies one ambient entry may scatter. */
+export const AMBIENT_VFX_MAX_COUNT = 32;
+
+/**
+ * Places an ambient environment effect in a scene (mw-e29.14): dust motes in a light shaft,
+ * fireflies over a clearing, falling leaves, a ground fog bank, water drips. Render only: the sim
+ * never reads it. `count` copies of the looping `effect` are scattered over the box `spread` metres
+ * either side of `at` (one copy stands at `at` itself). Ambient effects share at most a quarter of
+ * the VFX particle budget, and burning light sources get embers without an entry here.
+ */
+export const sceneAmbientVfxSchema = z.strictObject({
+  effect: ref('vfx-effect').describe('The looping VFX effect, e.g. vfx-ambient-fireflies.'),
+  at: gridPosition,
+  spread: vec3Schema
+    .refine((s) => s.every((n) => n >= 0), { error: 'spread must not be negative' })
+    .default([0, 0, 0])
+    .describe('Half-size of the box the copies scatter over, metres (x, y, z).'),
+  count: z
+    .int()
+    .min(1)
+    .max(AMBIENT_VFX_MAX_COUNT)
+    .default(1)
+    .describe('Copies of the effect scattered over the box.'),
+  when: z
+    .enum(AMBIENT_VFX_TIMES)
+    .default('always')
+    .describe('Runs always, or only by day (05:30-20:00 on the game clock) or by night.'),
+});
+
 /**
  * Places an instance of a puzzle prefab (mw-e15.4): the prefab, where it stands, how it is turned
  * and its parameter values. The loader expands it into spawns named `<id>-<local>` and a signal
@@ -1512,6 +1545,12 @@ export const sceneSchema = z
       .array(sceneAmbienceSchema)
       .default([])
       .describe('Ambience zones placed over regions of the scene or all of it (mw-e28.13).'),
+    ambientVfx: z
+      .array(sceneAmbientVfxSchema)
+      .default([])
+      .describe(
+        'Ambient environment effects (mw-e29.14): dust, fireflies, leaves, fog, drips. Render only.',
+      ),
     prefabs: z
       .array(scenePrefabSchema)
       .optional()

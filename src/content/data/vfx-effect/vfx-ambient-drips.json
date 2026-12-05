@@ -1,0 +1,56 @@
+{
+  "id": "vfx-ambient-drips",
+  "notes": "Ambient (mw-e29.14): water dripping from a ceiling, a beam or a leaking pipe now and then (style bible §7 water #3F7FA0). Placed at the drip point by scene `ambientVfx` entries; the drop falls about 2 m.",
+  "priority": 10,
+  "duration": 1,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "drops",
+      "texture": "vfx-base-soft-circle-01",
+      "blend": "alpha",
+      "rate": 2.5,
+      "lifetime": {
+        "min": 0.6,
+        "max": 0.65
+      },
+      "spawnRadius": 0.15,
+      "gravity": 9.8,
+      "size": [
+        {
+          "t": 0,
+          "v": 0.05
+        },
+        {
+          "t": 1,
+          "v": 0.07
+        }
+      ],
+      "color": [
+        {
+          "t": 0,
+          "color": "#CFEFFF"
+        },
+        {
+          "t": 1,
+          "color": "#4FA3D0"
+        }
+      ],
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0.9
+        },
+        {
+          "t": 0.9,
+          "v": 0.8
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

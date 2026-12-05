@@ -1662,5 +1662,64 @@
       "scene": "briar-glen-river",
       "spawn": "arrive-from-briarwood"
     }
+  ],
+  "ambientVfx": [
+    {
+      "effect": "vfx-ambient-leaves",
+      "at": [0, 6, 20],
+      "spread": [10, 1, 10],
+      "count": 4
+    },
+    {
+      "effect": "vfx-ambient-leaves",
+      "at": [0, 6, 110],
+      "spread": [12, 1, 12],
+      "count": 4
+    },
+    {
+      "effect": "vfx-ambient-leaves",
+      "at": [-82, 6, 124],
+      "spread": [8, 1, 8],
+      "count": 2
+    },
+    {
+      "effect": "vfx-ambient-fog",
+      "at": [0, 2, 30],
+      "spread": [12, 0.5, 12],
+      "count": 3
+    },
+    {
+      "effect": "vfx-ambient-fog",
+      "at": [65, 1.5, 155],
+      "spread": [10, 0, 8],
+      "count": 3
+    },
+    {
+      "effect": "vfx-ambient-fog",
+      "at": [-40, 2, 160],
+      "spread": [8, 0.5, 8],
+      "count": 2
+    },
+    {
+      "effect": "vfx-ambient-fireflies",
+      "at": [0, 1, 25],
+      "spread": [8, 0.5, 8],
+      "count": 3,
+      "when": "night"
+    },
+    {
+      "effect": "vfx-ambient-fireflies",
+      "at": [0, 1, 110],
+      "spread": [10, 0.5, 10],
+      "count": 4,
+      "when": "night"
+    },
+    {
+      "effect": "vfx-ambient-fireflies",
+      "at": [65, 1, 155],
+      "spread": [8, 0.5, 6],
+      "count": 4,
+      "when": "night"
+    }
   ]
 }

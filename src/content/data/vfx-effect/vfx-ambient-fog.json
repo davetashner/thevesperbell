@@ -1,0 +1,63 @@
+{
+  "id": "vfx-ambient-fog",
+  "notes": "Ambient (mw-e29.14): a low fog bank hugging the ground, built from a few very large, very faint, slowly drifting smoke cards (a fog volume without a new shader). Placed by scene `ambientVfx` entries over hollows, water and forest floor; scene-wide distance fog is the environment's. A burst of 4 each 12 s period means the effect is already showing when the player arrives.",
+  "priority": 5,
+  "duration": 12,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "bank",
+      "texture": "vfx-base-smoke-noise-01",
+      "blend": "alpha",
+      "rate": 0.4,
+      "bursts": [
+        {
+          "at": 0,
+          "count": 4
+        }
+      ],
+      "lifetime": {
+        "min": 10,
+        "max": 14
+      },
+      "speed": {
+        "min": 0.05,
+        "max": 0.15
+      },
+      "coneDeg": 180,
+      "spawnRadius": 3,
+      "gravity": 0,
+      "drag": 0.05,
+      "size": [
+        {
+          "t": 0,
+          "v": 6
+        },
+        {
+          "t": 1,
+          "v": 9
+        }
+      ],
+      "color": "#C8D2D0",
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.3,
+          "v": 0.12
+        },
+        {
+          "t": 0.7,
+          "v": 0.12
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

@@ -415,5 +415,19 @@
       "scene": "briar-glen-lane",
       "spawn": "arrive-from-sleeping-ox"
     }
+  ],
+  "ambientVfx": [
+    {
+      "effect": "vfx-ambient-dust-motes",
+      "at": [-2.75, 2.75, -2]
+    },
+    {
+      "effect": "vfx-ambient-dust-motes",
+      "at": [-2.5, 1.75, -1.5]
+    },
+    {
+      "effect": "vfx-ambient-dust-motes",
+      "at": [-2.25, 1, -1]
+    }
   ]
 }
