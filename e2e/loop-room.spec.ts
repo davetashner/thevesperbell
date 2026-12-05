@@ -7,7 +7,7 @@ import {
   turnTo,
   type PlayerState,
 } from './helpers/player';
-import { PAD, tapPad } from './helpers/menu-focus';
+import { PAD } from './helpers/menu-focus';
 import { installVirtualPad } from './helpers/ui';
 
 // mw-e42.7: the loop room (?scene=loop-room), against the production build (Chromium). A rest lamp, a
@@ -287,7 +287,18 @@ test('mw-e42.30 AC-2: after Wake on the pad (A) the stick moves the player, with
     Element.prototype.requestPointerLock = () =>
       Promise.reject(new DOMException('no user gesture', 'NotAllowedError'));
   });
-  await tapPad(page, PAD.a);
+  // A held until the death screen goes: the wake swaps the scene, which ends the old session's
+  // animation frames, so a one-frame tap (tapPad) would never hear its release frame.
+  const setA = (value: number) =>
+    page.evaluate(
+      ([button, v]) => {
+        (window as unknown as { __pad: { buttons: number[] } }).__pad.buttons[button] = v;
+      },
+      [PAD.a, value] as const,
+    );
+  await setA(1);
+  await expect(page.locator('[data-screen="death"]')).toHaveCount(0, { timeout: 60_000 });
+  await setA(0);
   const at = await wokeAtLamp(page);
   expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
   await page.evaluate(() => {
