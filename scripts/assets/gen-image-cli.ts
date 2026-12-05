@@ -12,8 +12,11 @@
 //   --steps N      sampling steps (default per model)
 //   --list PATH    also read prompt file paths from PATH, one per line (batch mode)
 //   --no-tile      skip the texture pass for tileable textures
+//   --no-wrap      draw tileable textures with the plain model and let the texture pass blend the edges
+//                  (default on flux2-klein-4b: drawn seamless, scripts/assets/py/flux2_seamless.py)
 // Weights come from HF_HOME (default ~/llm/imagegen/hf); the mflux executables from MFLUX_BIN_DIR
-// (default ~/.local/bin, where `uv tool install` puts them).
+// (default ~/.local/bin, where `uv tool install` puts them); mflux's venv python from MFLUX_PYTHON
+// (default ~/llm/imagegen/uv-tools/mflux/bin/python).
 import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -23,7 +26,7 @@ import { parsePrompt, readStyleRules } from './gen-image-prompt.ts';
 import { defaultModelFor, generate, MODELS, parseSize, spawnProcess, type Deps } from './gen-image.ts';
 
 const USAGE =
-  'usage: gen-image-cli.ts <prompt file>… [--model ID] [--seed N] [--count N] [--size WxH] [--steps N] [--list PATH] [--no-tile]';
+  'usage: gen-image-cli.ts <prompt file>… [--model ID] [--seed N] [--count N] [--size WxH] [--steps N] [--list PATH] [--no-tile] [--no-wrap]';
 
 /** The real process, texture pass, clock and folders. */
 export function defaultDeps(env: NodeJS.ProcessEnv = process.env): Deps {
@@ -33,6 +36,7 @@ export function defaultDeps(env: NodeJS.ProcessEnv = process.env): Deps {
     now: () => new Date(),
     hfHome: env['HF_HOME'] ?? join(homedir(), 'llm', 'imagegen', 'hf'),
     binDir: env['MFLUX_BIN_DIR'] ?? join(homedir(), '.local', 'bin'),
+    python: env['MFLUX_PYTHON'] ?? join(homedir(), 'llm', 'imagegen', 'uv-tools', 'mflux', 'bin', 'python'),
     log: (line) => {
       console.log(line);
     },
@@ -52,6 +56,7 @@ export async function main(argv: readonly string[], deps: Deps = defaultDeps()):
       steps: { type: 'string' },
       list: { type: 'string' },
       'no-tile': { type: 'boolean', default: false },
+      'no-wrap': { type: 'boolean', default: false },
       bible: { type: 'string', default: 'docs/art/style-bible.md' },
       incoming: { type: 'string', default: 'assets/_incoming' },
     },
@@ -84,6 +89,7 @@ export async function main(argv: readonly string[], deps: Deps = defaultDeps()):
           size,
           steps: values.steps === undefined ? undefined : Number(values.steps),
           tile: !values['no-tile'],
+          wrap: !values['no-wrap'],
         },
         deps,
       );
