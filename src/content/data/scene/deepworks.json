@@ -2,7 +2,7 @@
   "$schema": "../scene.schema.json",
   "id": "deepworks",
   "name": "The Deepworks",
-  "description": "Bead mw-e26.2: the Deepworks, the glenstone and silver mine under Briar Glen, as one connected greybox (about 220 x 335 m, three levels). From Market Green's south gate (road-gate, back to briar-glen-green's mine-road-gate; arrive-from-briar-glen-green) the mine road (mine-road) runs north between cutting walls to the boarded forecourt (mine-gate) and the six-metre gate wall, which has the four ways in from outside: the front gate (front-gate-door, locked, lock mine-gate-padlock), the rotted side boarding (side-boarding, a breakable barricade), the winch cage bay (cage-bay-gate, opened by shooting the winch-pulley, hung on the wall beside the bay) and the inner bar (inner-bar-door, a portcullis raised by the remotely actuable inner-bar-lever). Inside is the winch house (winch-house; winch-lever, and the cage-gate onto the cage lift's shaft, a stair run of six metres down to the silver level), then the old glenstone galleries (old-galleries: pillared halls, half-cut blocks in the walls, mine-cart rails), whose west wall holds the supply tunnel collapse (supply-collapse, a breakable barricade over the arrival of the Mooring's Watch tunnel, supply-tunnel-arrival; mw-e25.9: at the stub's west end supply-tunnel-gate leads up the tunnel to Mooring's Watch, arrive-from-deepworks; arrive-from-moorings-watch arrives facing the cribbing), then the old cutting hall (rootcellar-camp, the goblin camp, with the stone-stair-head and a stub landing for mw-e25.11) and, down a 6 m stair at its north end, the silver galleries one level below (silver-galleries: narrow galleries that run back to the cage landing, so the cage lift is a loop and a shortcut), the stair down to Vane's sealed gallery under the Bell Line (vane-sealed-gallery) and the breach beyond it (breach, breach-threshold: the stub for mw-e26.9's Outer Ring), and east of the silver landing a stair down to the flooded lower gallery (lower-deepworks) whose channel (frozen-channel-near-pad, frozen-channel-far-pad) separates the arrival of the Weeping Adit (adit-arrival) from the rest. The winch lever or the shot pulley latches the cage down: cage-gate and cage-bay-gate open. Puzzles, goblin and Forgotten populations, the breach seal and the Stone Stair quay link are markers only (mw-e26.3, mw-e26.4, mw-e26.15, mw-e25.11). Bead mw-e25.23: the forecourt's west wall opens (z 60 to 64) on the old miners' track, a short lantern-lit stub running up from the river bank; its end is the miners-track-gate transition up the Miners' Stair to briar-glen-lane (arrive-from-deepworks), and arrive-from-briar-glen-lane brings the player in facing east, toward the boarded gate.",
+  "description": "Bead mw-e26.2: the Deepworks, the glenstone and silver mine under Briar Glen, as one connected greybox (about 220 x 335 m, three levels). From Market Green's south gate (road-gate, back to briar-glen-green's mine-road-gate; arrive-from-briar-glen-green) the mine road (mine-road) runs north between cutting walls to the boarded forecourt (mine-gate) and the six-metre gate wall, which has the four ways in from outside: the front gate (front-gate-door, locked, lock mine-gate-padlock), the rotted side boarding (side-boarding, a breakable barricade), the winch cage bay (cage-bay-gate, opened by shooting the winch-pulley, hung on the wall beside the bay) and the inner bar (inner-bar-door, a portcullis raised by the remotely actuable inner-bar-lever). Inside the front gate is the winch house (winch-house; mw-e42.8, docs/design/deepworks.md), the hub of the mine, a room 24 by 14 m in the middle of the gate hall: the rest lamp (winch-lamp, unlit, fact world.deepworks.lamp-lit, wake marker winch-lamp-wake) stands on a plinth in a barred window of the gate wall beside the gate, facing the forecourt and the mine road; in the west wall are the winch-lever and the cage-gate onto the cage lift's shaft, a walled stair run of six metres down to the silver level (cage-landing) and a passage under the hall to the old landing room; in the north wall, on the rails, is winch-barred-door, barred on its far face (fact world.deepworks.barred-door-open), with a grille beside it. Behind it the haulage way, 4 m wide between walls, runs 90 m straight up the rails to the camp door (camp-door) at the far end of the galleries; barred-door-far-side is the spot on the bar's side. Gaps in the room's west and east walls lead to the two wings of the gate hall, where the cage bay, the inner bar and the side boarding come in, and each wing has its own opening (x 48 to 52 and 148 to 152) into its half of the old glenstone galleries (old-galleries: pillared halls, half-cut blocks in the walls, mine-cart rails), which the haulage way divides and which meet again in front of the camp door: 156 m from the lamp with the door barred, 105 m with it open. The galleries' west wall holds the supply tunnel collapse (supply-collapse, a breakable barricade over the arrival of the Mooring's Watch tunnel, supply-tunnel-arrival; mw-e25.9: at the stub's west end supply-tunnel-gate leads up the tunnel to Mooring's Watch, arrive-from-deepworks; arrive-from-moorings-watch arrives facing the cribbing), then the old cutting hall (rootcellar-camp, the goblin camp, with the stone-stair-head and a stub landing for mw-e25.11) and, down a 6 m stair at its north end, the silver galleries one level below (silver-galleries: narrow galleries that run back to the cage landing, so the cage lift is a loop and a shortcut), the stair down to Vane's sealed gallery under the Bell Line (vane-sealed-gallery) and the breach beyond it (breach, breach-threshold: the stub for mw-e26.9's Outer Ring), and east of the silver landing a stair down to the flooded lower gallery (lower-deepworks) whose channel (frozen-channel-near-pad, frozen-channel-far-pad) separates the arrival of the Weeping Adit (adit-arrival) from the rest. The winch lever or the shot pulley latches the cage down: cage-gate and cage-bay-gate open. Puzzles, goblin and Forgotten populations, the breach seal and the Stone Stair quay link are markers only (mw-e26.3, mw-e26.4, mw-e26.15, mw-e25.11). Bead mw-e25.23: the forecourt's west wall opens (z 60 to 64) on the old miners' track, a short lantern-lit stub running up from the river bank; its end is the miners-track-gate transition up the Miners' Stair to briar-glen-lane (arrive-from-deepworks), and arrive-from-briar-glen-lane brings the player in facing east, toward the boarded gate.",
   "grid": 1,
   "camera": {
     "position": [0, 40, -30],
@@ -64,8 +64,43 @@
     },
     {
       "piece": "wall",
-      "at": [82.0, 0, 80],
-      "scale": [17.0, 2, 1]
+      "at": [80.75, 0, 80],
+      "scale": [15.75, 2, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [97.5, 0, 80],
+      "scale": [1, 0.3, 1]
+    },
+    {
+      "piece": "pillar",
+      "at": [96.75, 0, 80],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [97.25, 0, 80],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [97.75, 0, 80],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [98.25, 0, 80],
+      "scale": [0.25, 1, 0.25]
+    },
+    {
+      "piece": "wall",
+      "at": [97.5, 3, 80],
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [98.75, 0, 80],
+      "scale": [0.25, 2, 1]
     },
     {
       "piece": "doorway",
@@ -137,25 +172,29 @@
     },
     {
       "piece": "floor",
-      "at": [100.0, 0, 100.0],
-      "scale": [60.0, 1, 20.0]
+      "at": [56.5, 0, 100],
+      "scale": [16.5, 1, 20]
+    },
+    {
+      "piece": "floor",
+      "at": [79, 0, 83.5],
+      "scale": [6, 1, 3.5]
+    },
+    {
+      "piece": "floor",
+      "at": [79, 0, 104.5],
+      "scale": [6, 1, 15.5]
+    },
+    {
+      "piece": "floor",
+      "at": [122.5, 0, 100],
+      "scale": [37.5, 1, 20]
     },
     {
       "piece": "wall",
-      "at": [40, 0, 95.5],
+      "at": [40, 0, 100],
       "yaw": 90,
-      "scale": [15.5, 1.5, 1]
-    },
-    {
-      "piece": "doorway",
-      "at": [40, 0, 112],
-      "yaw": 90
-    },
-    {
-      "piece": "wall",
-      "at": [40, 0, 116.5],
-      "yaw": 90,
-      "scale": [3.5, 1.5, 1]
+      "scale": [20, 1.5, 1]
     },
     {
       "piece": "wall",
@@ -165,13 +204,23 @@
     },
     {
       "piece": "wall",
-      "at": [69.0, 0, 120],
-      "scale": [29.0, 1.5, 1]
+      "at": [44, 0, 120],
+      "scale": [4, 1.5, 1]
     },
     {
       "piece": "wall",
-      "at": [131.0, 0, 120],
-      "scale": [29.0, 1.5, 1]
+      "at": [75, 0, 120],
+      "scale": [23, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [125, 0, 120],
+      "scale": [23, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [156, 0, 120],
+      "scale": [4, 1.5, 1]
     },
     {
       "piece": "pillar",
@@ -202,57 +251,6 @@
       "piece": "pillar",
       "at": [140, 0, 108],
       "scale": [1, 1.5, 1]
-    },
-    {
-      "piece": "floor",
-      "at": [39.5, 0, 112.0],
-      "scale": [0.5, 1, 1.0]
-    },
-    {
-      "piece": "stairs",
-      "at": [38, -1, 112],
-      "yaw": 90,
-      "scale": [1, 1, 1]
-    },
-    {
-      "piece": "stairs",
-      "at": [36, -2, 112],
-      "yaw": 90,
-      "scale": [1, 1, 1]
-    },
-    {
-      "piece": "stairs",
-      "at": [34, -3, 112],
-      "yaw": 90,
-      "scale": [1, 1, 1]
-    },
-    {
-      "piece": "stairs",
-      "at": [32, -4, 112],
-      "yaw": 90,
-      "scale": [1, 1, 1]
-    },
-    {
-      "piece": "stairs",
-      "at": [30, -5, 112],
-      "yaw": 90,
-      "scale": [1, 1, 1]
-    },
-    {
-      "piece": "stairs",
-      "at": [28, -6, 112],
-      "yaw": 90,
-      "scale": [1, 1, 1]
-    },
-    {
-      "piece": "wall",
-      "at": [33.0, -6, 110.75],
-      "scale": [6.0, 3, 1]
-    },
-    {
-      "piece": "wall",
-      "at": [33.0, -6, 113.25],
-      "scale": [6.0, 3, 1]
     },
     {
       "piece": "floor",
@@ -714,20 +712,19 @@
     },
     {
       "piece": "wall",
-      "at": [20.5, -6, 104],
-      "scale": [6.5, 1.5, 1]
-    },
-    {
-      "piece": "wall",
-      "at": [27, -6, 107.5],
-      "yaw": 90,
+      "at": [17.5, -6, 104],
       "scale": [3.5, 1.5, 1]
     },
     {
       "piece": "wall",
-      "at": [27, -6, 116.5],
+      "at": [26, -6, 104],
+      "scale": [1, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [27, -6, 112],
       "yaw": 90,
-      "scale": [3.5, 1.5, 1]
+      "scale": [8, 1.5, 1]
     },
     {
       "piece": "wall",
@@ -1150,6 +1147,184 @@
       "at": [39.0, 0, 63.25],
       "scale": [0.6, 0.6, 0.6],
       "purpose": "interactive"
+    },
+    {
+      "piece": "wall",
+      "at": [86, 0, 83.5],
+      "yaw": 90,
+      "scale": [3.5, 1.5, 1]
+    },
+    {
+      "piece": "doorway",
+      "at": [86, 0, 88],
+      "yaw": 90
+    },
+    {
+      "piece": "wall",
+      "at": [86, 3, 88],
+      "yaw": 90,
+      "scale": [1, 0.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [86, 0, 89.5],
+      "yaw": 90,
+      "scale": [0.5, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [110, 0, 82.5],
+      "yaw": 90,
+      "scale": [2.5, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [110, 0, 91.5],
+      "yaw": 90,
+      "scale": [2.5, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [92, 0, 94],
+      "scale": [6, 1.5, 1]
+    },
+    {
+      "piece": "pillar",
+      "at": [98.25, 0, 94],
+      "scale": [0.25, 1.5, 0.25]
+    },
+    {
+      "piece": "pillar",
+      "at": [98.75, 0, 94],
+      "scale": [0.25, 1.5, 0.25]
+    },
+    {
+      "piece": "doorway",
+      "at": [100, 0, 94]
+    },
+    {
+      "piece": "wall",
+      "at": [100, 3, 94],
+      "scale": [1, 0.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [105.5, 0, 94],
+      "scale": [4.5, 1.5, 1]
+    },
+    {
+      "piece": "platform",
+      "at": [97.5, 0, 81.25],
+      "scale": [0.3, 1.1, 0.3],
+      "purpose": "blocking"
+    },
+    {
+      "piece": "wall",
+      "at": [98, 0, 139],
+      "yaw": 90,
+      "scale": [45, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [102, 0, 139],
+      "yaw": 90,
+      "scale": [45, 1.5, 1]
+    },
+    {
+      "piece": "stairs",
+      "at": [84, -1, 88],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "stairs",
+      "at": [82, -2, 88],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "stairs",
+      "at": [80, -3, 88],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "stairs",
+      "at": [78, -4, 88],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "stairs",
+      "at": [76, -5, 88],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "stairs",
+      "at": [74, -6, 88],
+      "yaw": 90,
+      "scale": [1, 1, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [79.5, -6, 86.75],
+      "scale": [6.5, 3, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [79.5, -6, 89.25],
+      "scale": [6.5, 3, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [73, 0, 88],
+      "yaw": 90,
+      "scale": [1.25, 1, 1]
+    },
+    {
+      "piece": "floor",
+      "at": [47, -6, 88],
+      "scale": [26, 1, 2]
+    },
+    {
+      "piece": "floor",
+      "at": [23, -6, 97],
+      "scale": [2, 1, 7]
+    },
+    {
+      "piece": "wall",
+      "at": [47, -6, 86],
+      "scale": [26, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [49, -6, 90],
+      "scale": [24, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [73, -6, 86.5],
+      "yaw": 90,
+      "scale": [0.5, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [73, -6, 89.5],
+      "yaw": 90,
+      "scale": [0.5, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [21, -6, 95],
+      "yaw": 90,
+      "scale": [9, 1.5, 1]
+    },
+    {
+      "piece": "wall",
+      "at": [25, -6, 97],
+      "yaw": 90,
+      "scale": [7, 1.5, 1]
     }
   ],
   "spawns": [
@@ -1323,12 +1498,12 @@
     },
     {
       "id": "winch-house",
-      "at": [100, 0, 100],
+      "at": [100, 0, 88],
       "tags": ["node"]
     },
     {
       "id": "winch-lever",
-      "at": [46, 0, 106],
+      "at": [87.25, 0, 85.5],
       "tags": ["winch", "cage-lift"],
       "prop": "lever",
       "switch": {
@@ -1337,7 +1512,7 @@
     },
     {
       "id": "cage-gate",
-      "at": [40, 0, 112],
+      "at": [86, 0, 88],
       "yaw": 90,
       "tags": ["cage-lift"],
       "door": {
@@ -1346,18 +1521,74 @@
     },
     {
       "id": "cage-car-top",
-      "at": [39.5, 0, 112],
+      "at": [85.5, 0, 88],
       "tags": ["cage-lift"]
     },
     {
       "id": "cage-car-bottom",
-      "at": [26, -6, 112],
+      "at": [72, -6, 88],
       "tags": ["cage-lift"]
     },
     {
       "id": "cage-landing",
-      "at": [20, -6, 112],
+      "at": [66, -6, 88],
       "tags": ["cage-lift"]
+    },
+    {
+      "id": "winch-lamp",
+      "at": [97.5, 1.25, 81.25],
+      "tags": ["lamp", "rest"],
+      "lightSource": {
+        "variant": "lamp",
+        "unlit": true,
+        "infiniteFuel": true
+      },
+      "restPoint": {
+        "kind": "lamp",
+        "fact": "world.deepworks.lamp-lit",
+        "wake": "winch-lamp-wake"
+      },
+      "interact": {
+        "affordances": [
+          {
+            "verb": "light",
+            "label": "Light the lamp"
+          },
+          {
+            "verb": "rest",
+            "label": "Rest at the lamp"
+          }
+        ],
+        "range": 2.6,
+        "anchor": [0, 0, 0],
+        "radius": 0.4
+      }
+    },
+    {
+      "id": "winch-lamp-wake",
+      "at": [97.5, 0, 83.5]
+    },
+    {
+      "id": "winch-barred-door",
+      "at": [100, 0, 94],
+      "door": {
+        "profile": "wooden-door",
+        "swing": "back",
+        "hinge": "right",
+        "bar": {
+          "face": "north",
+          "fact": "world.deepworks.barred-door-open"
+        }
+      }
+    },
+    {
+      "id": "barred-door-far-side",
+      "at": [100, 0, 95.5],
+      "yaw": 180
+    },
+    {
+      "id": "camp-door",
+      "at": [100, 0, 188.5]
     },
     {
       "id": "old-galleries",
