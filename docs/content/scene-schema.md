@@ -370,6 +370,7 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `light.timeOfDay.keyframes[].ambient` | number 0–1 | required | Rendered ambient fill level, 0–1. |
 | `light.timeOfDay.keyframes[].directional` | number 0–1 | required | Rendered level of the key light (sun or moon), 0–1. |
 | `light.timeOfDay.keyframes[].sky` | string | — | Sky colour, #RRGGBB. |
+| `light.timeOfDay.keyframes[].fog` | string | — | Distance fog colour, #RRGGBB (mw-e29.21); default: the environment fog colour at every hour. |
 | `signals` | list of object | — | Signal graphs wiring its switches, volumes and doors (mw-e03.18). |
 | `signals[].graph` | ref → signal-graph | required | The graph to place. |
 | `signals[].bindings` | map of id → id | `{}` | Binding name → spawn id, for names that are not themselves spawn ids. |

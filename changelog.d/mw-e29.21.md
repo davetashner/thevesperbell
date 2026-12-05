@@ -1,0 +1,1 @@
+- The Briarwood follows the clock: night brings a dark sky and dark fog instead of an afternoon haze. [mw-e29.21]

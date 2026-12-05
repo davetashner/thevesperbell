@@ -1,0 +1,46 @@
+{
+  "id": "vfx-ambient-drip-ripple",
+  "notes": "Ambient (mw-e29.20): the ring a drip leaves on the floor or a puddle. Placed by scene `ambientVfx` entries on the floor under a `vfx-ambient-drips`; it shares the drip's 0.8 s period and rings out at 0.6 s, as the drop lands. Placed a quarter cell above the floor: a card on the floor would lose its lower half to the depth test. The ripple sprite is an ellipse, so the camera-facing card reads as a ring lying on the ground from the orbit camera's height.",
+  "priority": 10,
+  "duration": 0.8,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "ring",
+      "texture": "vfx-ambient-ripple-01",
+      "blend": "alpha",
+      "bursts": [
+        {
+          "at": 0.6,
+          "count": 1
+        }
+      ],
+      "lifetime": {
+        "min": 0.7,
+        "max": 0.7
+      },
+      "size": [
+        {
+          "t": 0,
+          "v": 0.06
+        },
+        {
+          "t": 1,
+          "v": 0.55
+        }
+      ],
+      "color": "#CFEAF7",
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0.8
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

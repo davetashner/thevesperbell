@@ -1037,11 +1037,16 @@ export const sceneTimeOfDayKeySchema = z.strictObject({
   ambient: lightLevel.describe('Rendered ambient fill level, 0–1.'),
   directional: lightLevel.describe('Rendered level of the key light (sun or moon), 0–1.'),
   sky: hexColour.optional().describe('Sky colour, #RRGGBB.'),
+  fog: hexColour
+    .optional()
+    .describe(
+      'Distance fog colour, #RRGGBB (mw-e29.21); default: the environment fog colour at every hour.',
+    ),
 });
 
 /**
  * A scene's day and night look (mw-ju8.43): keyframes over the game day that the renderer blends
- * between (wrapping past midnight) for its ambient fill, key light and sky. Render-only: the sim's
+ * between (wrapping past midnight) for its ambient fill, key light, sky and fog colour. Render-only: the sim's
  * light field keeps the scene's static `ambient` and `directional` levels, so stealth is the same at
  * noon and at night. Scenes without it keep their fixed look.
  */

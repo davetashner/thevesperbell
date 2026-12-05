@@ -1,5 +1,5 @@
 {
-  "description": "Ambient environment VFX (mw-e29.14) on Market Green. Noon under the tree south of the green: leaves drifting down, embers over street-lantern-4. Then 23:00 by street-lantern-1 looking over the green: fireflies blinking and a low fog. The camera turns slowly between.",
+  "description": "Ambient environment VFX (mw-e29.14, mw-e29.20) on Market Green, by the tree south of the green with the green itself to the north. Noon: leaves tumbling down from the tree, embers over the street lanterns. Then 23:00 at the edge of the green: moonlit leaves still falling, fireflies blinking over the green and a low fog. The camera turns a full circle each time.",
   "scene": "briar-glen-green",
   "query": "debug=1&vfx",
   "sampleEveryTicks": 30,
@@ -10,60 +10,32 @@
     "particles": "vfx.particles"
   },
   "sheet": {
-    "label": ["running", "embers", "ambient", "particles"],
+    "label": ["running", "ambient", "particles"],
     "rows": 4
   },
   "steps": [
-    {
-      "do": "console",
-      "command": "time set 1 12:00"
-    },
-    {
-      "do": "console",
-      "command": "tp 2 0 36"
-    },
-    {
-      "do": "look",
-      "dx": -300,
-      "dy": -60
-    },
-    {
-      "do": "wait",
-      "ticks": 120
-    },
-    {
-      "do": "snapshot",
-      "label": "noon tree"
-    },
-    {
-      "do": "console",
-      "command": "time set 1 23:00"
-    },
-    {
-      "do": "console",
-      "command": "tp -14 0 50"
-    },
-    {
-      "do": "wait",
-      "ticks": 150
-    },
-    {
-      "do": "snapshot",
-      "label": "night green"
-    },
+    { "do": "console", "command": "time set 1 12:00" },
+    { "do": "console", "command": "tp -4 0 37" },
+    { "do": "wait", "ticks": 120 },
+    { "do": "snapshot", "label": "noon tree" },
     {
       "do": "repeat",
       "times": 6,
       "steps": [
-        {
-          "do": "look",
-          "dx": -150,
-          "dy": 0
-        },
-        {
-          "do": "wait",
-          "ticks": 30
-        }
+        { "do": "look", "dx": 350, "dy": 0 },
+        { "do": "wait", "ticks": 30 }
+      ]
+    },
+    { "do": "console", "command": "time set 1 23:00" },
+    { "do": "console", "command": "tp -5 0 45" },
+    { "do": "wait", "ticks": 150 },
+    { "do": "snapshot", "label": "night green" },
+    {
+      "do": "repeat",
+      "times": 6,
+      "steps": [
+        { "do": "look", "dx": 350, "dy": 0 },
+        { "do": "wait", "ticks": 30 }
       ]
     }
   ]
