@@ -7,6 +7,8 @@ import {
   turnTo,
   type PlayerState,
 } from './helpers/player';
+import { PAD, tapPad } from './helpers/menu-focus';
+import { installVirtualPad } from './helpers/ui';
 
 // mw-e42.7: the loop room (?scene=loop-room), against the production build (Chromium). A rest lamp, a
 // door beside it barred from its far side, and a long way round to that far side: the three Deepworks
@@ -201,5 +203,99 @@ test('AC-4: after lighting the lamp and opening the door, a fall into the cut wa
   expect(await data<Record<string, string>>(page, 'door-bars')).toEqual({});
   await expect.poll(async () => (await lamp(page))?.rendered ?? 0).toBeGreaterThan(0);
   expect(await page.evaluate(() => (window as unknown as { wakeMark?: number }).wakeMark)).toBe(1);
+  expect(problems).toEqual([]);
+});
+
+/** Steps off the crossing into the cut and waits for the death screen to focus Wake. */
+async function fallToWake(page: Page) {
+  await runConsole(page, 'tp 30 0.5 55');
+  await expect(page.locator('#app')).toHaveAttribute(
+    'data-player-death',
+    /"rule":"loop-room-lamp","mode":"wake-at-lamp"/,
+    { timeout: 60_000 },
+  );
+  const wake = page.locator('[data-screen="death"] button', { hasText: 'Wake' });
+  await expect(wake).toBeFocused({ timeout: 60_000 });
+  // The death screen frees the pointer.
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+}
+
+/** Waits until the player stands on the lamp's wake marker after the swap, and returns where. */
+async function wokeAtLamp(page: Page): Promise<{ x: number; z: number }> {
+  await expect
+    .poll(() => data<Respawned>(page, 'respawned'), { timeout: 60_000 })
+    .toMatchObject({ mode: 'wake-at-lamp', rule: 'loop-room-lamp' });
+  await expect
+    .poll(
+      async () => {
+        const { position, grounded } = await playerState(page);
+        return grounded ? Math.hypot(position.x - WAKE.x, position.z - WAKE.z) : Infinity;
+      },
+      { timeout: 30_000 },
+    )
+    .toBeLessThan(0.5);
+  const { position } = await playerState(page);
+  return { x: position.x, z: position.z };
+}
+
+/** Polls until the player has moved more than half a metre from `from`. */
+async function movesFrom(page: Page, from: { x: number; z: number }): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const { position } = await playerState(page);
+        return Math.hypot(position.x - from.x, position.z - from.z);
+      },
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0.5);
+}
+
+// mw-e42.30: Wake hands control back. The press asks for the pointer lock (the one gesture that can
+// retake it without a click on the canvas), and the lock outlives the in-place swap, so the keys play
+// at once. The swap itself is asynchronous; the lock is asked for inside the press, before it.
+test('mw-e42.30 AC-1: after Wake (Enter) the player walks on a movement key without a click', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const problems = collectProblems(page);
+  await open(page);
+  await lightLamp(page);
+  await fallToWake(page);
+  await page.keyboard.press('Enter');
+  const at = await wokeAtLamp(page);
+  // No click since the death screen: the lock came back with the Wake press.
+  expect(await page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
+  await page.keyboard.down('KeyW');
+  await movesFrom(page, at);
+  await page.keyboard.up('KeyW');
+  expect(problems).toEqual([]);
+});
+
+// A pad press is no user gesture: the browser refuses the lock then. The spec makes the stub refuse
+// too, from the death screen on, and the stick still moves the player.
+test('mw-e42.30 AC-2: after Wake on the pad (A) the stick moves the player, with no pointer lock', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const problems = collectProblems(page);
+  await installVirtualPad(page);
+  await open(page);
+  await lightLamp(page);
+  await fallToWake(page);
+  await page.evaluate(() => {
+    Element.prototype.requestPointerLock = () =>
+      Promise.reject(new DOMException('no user gesture', 'NotAllowedError'));
+  });
+  await tapPad(page, PAD.a);
+  const at = await wokeAtLamp(page);
+  expect(await page.evaluate(() => document.pointerLockElement)).toBeNull();
+  await page.evaluate(() => {
+    (window as unknown as { __pad: { axes: number[] } }).__pad.axes = [0, -1, 0, 0];
+  });
+  await movesFrom(page, at);
+  await page.evaluate(() => {
+    (window as unknown as { __pad: { axes: number[] } }).__pad.axes = [0, 0, 0, 0];
+  });
   expect(problems).toEqual([]);
 });

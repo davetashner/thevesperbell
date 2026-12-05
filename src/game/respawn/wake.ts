@@ -10,7 +10,8 @@
 // without their grudges (AI state never crosses; repopulation still waits for a night's rest).
 //
 // - `wakeOffer` turns the end of a death beat into what the death screen offers: the rule's wake
-//   line, and `wake`, which departs.
+//   line, and `wake`, which departs and hands control back (`takeControl`: the pointer lock, asked
+//   for inside the Wake press, mw-e42.30) so the player can move as soon as they wake.
 // - `arrivalSpawnOf` is where an arrival at a rest point stands: the marker its spawn names
 //   (`restPoint.wake`), so the player wakes beside the lamp and not inside it.
 // - `completeWake` runs on the arriving session, before its first step: the sim's `wakePlayer` with
@@ -51,6 +52,8 @@ export interface WakeOfferOptions {
   readonly content: Pick<GameContent, 'all'>;
   /** Hands off to a spawn of a scene (`TransitionController.depart`). */
   readonly depart: (scene: string, spawn: string, wake: TransitWake) => boolean;
+  /** Hands input back to play once the wake has left (takes the pointer lock); from the press. */
+  readonly takeControl?: () => void;
   readonly warn?: (message: string) => void;
 }
 
@@ -73,13 +76,17 @@ export function wakeOffer(
   const text = key === undefined ? undefined : wakeLine(options.content, key);
   return {
     text,
-    wake: () =>
-      options.depart(destination.scene, destination.spawn, {
+    wake: () => {
+      const left = options.depart(destination.scene, destination.spawn, {
         rule: end.rule,
         mode,
         ...(rule?.rescuerFact !== undefined && { rescuerFact: rule.rescuerFact }),
         ...(key !== undefined && { text: key }),
-      }),
+      });
+      // A hand-off that did not start leaves the death screen up, with the pointer free for it.
+      if (left) options.takeControl?.();
+      return left;
+    },
   };
 }
 
