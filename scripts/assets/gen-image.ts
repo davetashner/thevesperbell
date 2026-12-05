@@ -248,6 +248,7 @@ export async function generate(options: GenerateOptions, deps: Deps): Promise<Ca
       promptFile: options.promptPath,
       promptSha256: sha256(prompt.text),
       category: prompt.category,
+      preamble: prompt.preamble === 'texture' ? 'style bible §14.2 (texture)' : 'style bible §14',
       droppedLines: prompt.dropped,
       tool: 'mflux (local, MLX)',
       model: model.id,

@@ -1,7 +1,8 @@
 # Template: Tileable texture
 
 > **How to use:** copy to `assets/prompts/texture/<asset-id>.md`, fill every `<…>`, delete lines starting
-> with `>`. Replace the preamble placeholder with the **verbatim** bible text — never paraphrase it.
+> with `>`. Replace the preamble placeholder with the **verbatim** §14.2 texture preamble (style bible v1.1),
+> not the §14 one: its scene lighting and hearth words bake light streaks and fires into tiles. Never paraphrase it.
 > Contract: `docs/backlog-contract.md` §6. Tool: **Claude via `e37-image-gen-runner` (`codex exec` → gpt-image, ChatGPT subscription; fallback OpenAI Images API) — owner approves**.
 >
 > GPT outputs are rarely perfectly seamless; the import pipeline or a manual offset-and-heal pass fixes seams. Record which in the iteration log.
@@ -17,7 +18,7 @@
 | Generate bead | `mw-<…>` — Claude-run (not needs-human) |
 | Approval bead(s) | `mw-<…>` — `needs-human` owner gate(s), see §6 |
 | Integrate bead | `mw-<…>` |
-| Template | `_templates/tileable-texture.md` v1 |
+| Template | `_templates/tileable-texture.md` v2 |
 | Anchor / reference inputs | `<repo paths of previously approved assets, or "none">` — our own assets only, never third-party art |
 
 ## 2. Brief
@@ -28,7 +29,7 @@
 
 ```text
 {{GPT_STYLE_PREAMBLE}}
-# ↑ replace with the verbatim block from docs/art/style-bible.md §14
+# ↑ replace with the verbatim block from docs/art/style-bible.md §14.2 (texture preamble)
 
 Seamless tileable texture, perfectly repeating on all four edges, top-down orthographic, flat even lighting with no directional shadows or highlights, no perspective, low contrast at the edges, no single standout feature, hand-painted stylized surface.
 
@@ -51,10 +52,10 @@ WEAR: <moss in gaps | soot | water stains | none>.
 
 ## 5. Consistency checklist
 
-- [ ] GPT STYLE PREAMBLE pasted verbatim (diff against style bible §14)
+- [ ] §14.2 texture preamble pasted verbatim (diff against style bible §14.2)
 - [ ] Palette: dominant colours within the global + location palette (style bible §2); saturation reserved for magic/fire/POI
 - [ ] No pure black / pure white in painted surfaces
-- [ ] Lighting: warm key upper-left, cool fill, gentle rim (§3)
+- [ ] Lighting: flat and even; the renderer supplies the §3 key, fill and rim, so none is painted in
 - [ ] Shape language matches subject (§4); big–medium–small hierarchy
 - [ ] No text, letters, numbers, logos, watermarks or signatures anywhere in the image
 - [ ] Nothing on the "we never do" list (§11)
