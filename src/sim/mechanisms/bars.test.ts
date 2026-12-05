@@ -585,6 +585,20 @@ describe('shortcut doors swing clear of a body in their way (mw-e42.32)', () => 
     expect(world.get(body, PlacementComponent)).toMatchObject({ x: 0, z: -0.4 });
   });
 
+  it('AC-1: a crate pushed flush against the near face (its bounding sphere across the leaf) does not hold it either', () => {
+    const { world, stand, press } = setup();
+    const gate = door(world, NORTH_BAR);
+    // A 0.7 m crate 0.6 m south of the door: its 0.61 m sphere reaches past the leaf's plane.
+    const flush = world.spawn();
+    placeEntity(world, flush, { x: 0, y: 0.35, z: -0.6 }, 0.61);
+    const lifter = stand({ x: 0, y: 0, z: 1.5 }, SOUTHWARD);
+    world.step();
+    press(lifter);
+    steps(world, 3 * world.clock.hz);
+    expect(doorStatus(world, gate)).toBe('open');
+    expect(doorOf(world, gate).swing).toBe('forward');
+  });
+
   it('AC-1: the opener standing in the other swing does not keep it shut: the leaf stops against them and opens when they step back', () => {
     const { world, stand, press } = setup();
     const gate = door(world, NORTH_BAR);
