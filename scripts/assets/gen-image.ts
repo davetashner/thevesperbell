@@ -22,7 +22,12 @@ export interface ModelSpec {
   /** mflux's `--quantize` bits: 8 keeps quality with half the memory of bf16. */
   readonly quantize: number;
   readonly licence: string;
+  /** Tileable textures on this model are drawn seamless by scripts/assets/py/flux2_seamless.py. */
+  readonly wraps?: boolean;
 }
+
+/** The seamless-tile helper (mw-e37.445): runs in mflux's venv, generates wrapped tiles and measures seams. */
+export const SEAMLESS_SCRIPT = 'scripts/assets/py/flux2_seamless.py';
 
 const Z_IMAGE_TURBO: ModelSpec = {
   id: 'z-image-turbo',
@@ -52,6 +57,7 @@ const FLUX2_KLEIN_4B: ModelSpec = {
   steps: 4,
   quantize: 8,
   licence: 'Apache-2.0',
+  wraps: true,
 };
 
 export const MODELS: Readonly<Record<string, ModelSpec>> = {
@@ -89,6 +95,8 @@ export interface Deps {
   readonly hfHome: string;
   /** Folder holding the mflux executables, or '' to find them on PATH. */
   readonly binDir: string;
+  /** The python of mflux's venv, which runs SEAMLESS_SCRIPT. */
+  readonly python: string;
   readonly log: (line: string) => void;
 }
 
@@ -172,6 +180,40 @@ export function revisionOf(hfHome: string, repo: string): string {
   return only !== undefined && more.length === 0 ? only : 'unknown';
 }
 
+/**
+ * The seam metric per wrap axis: the mean difference across the wrap (last column to first, last row
+ * to first) as a share of the mean difference between neighbouring columns (rows) inside the image.
+ * About 1: the wrap is no harder an edge than any other; a raw untiled picture scores 5–20.
+ */
+export interface Seam {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The last line of a helper's output that parses as a JSON object. */
+export function lastJson(output: string): Record<string, unknown> | null {
+  for (const line of output.trim().split('\n').reverse()) {
+    if (!line.startsWith('{')) continue;
+    try {
+      return JSON.parse(line) as Record<string, unknown>;
+    } catch {
+      // A log line that only looks like JSON; keep looking.
+    }
+  }
+  return null;
+}
+
+/** Measures `image`'s seams with SEAMLESS_SCRIPT. */
+export async function measureSeam(image: string, deps: Pick<Deps, 'spawn' | 'python'>): Promise<Seam> {
+  const result = await deps.spawn(deps.python, [SEAMLESS_SCRIPT, 'measure', image], process.env);
+  const seams = lastJson(result.output)?.['seams'];
+  const seam = Array.isArray(seams) ? (seams[0] as Partial<Seam> | undefined) : undefined;
+  if (result.code !== 0 || typeof seam?.x !== 'number' || typeof seam.y !== 'number') {
+    throw new Error(`seam metric failed for ${image} (exit ${String(result.code)}):\n${result.output}`);
+  }
+  return { x: seam.x, y: seam.y };
+}
+
 const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
 
 /** mflux's arguments for one image. */
@@ -191,6 +233,11 @@ export function mfluxArgs(
   ]; // prettier-ignore
 }
 
+/** SEAMLESS_SCRIPT's arguments for one wrapped tile: mflux's, plus the axes to wrap. */
+export function seamlessArgs(model: ModelSpec, job: Parameters<typeof mfluxArgs>[1], wrap: 'both' | 'x'): string[] {
+  return [SEAMLESS_SCRIPT, 'generate', ...mfluxArgs(model, job), '--wrap', wrap];
+}
+
 export interface GenerateOptions {
   /** The prompt file's repo-relative path, as recorded in the provenance. */
   readonly promptPath: string;
@@ -204,6 +251,11 @@ export interface GenerateOptions {
   readonly steps?: number | undefined;
   /** Run tileable textures through the texture pass (default true). */
   readonly tile: boolean;
+  /**
+   * Draw tileable textures seamless on a model that wraps (default true), so the texture pass only
+   * resizes. False: the plain model, and the texture pass blends the edges (the pre-mw-e37.445 way).
+   */
+  readonly wrap?: boolean | undefined;
 }
 
 /** One finished candidate. */
@@ -216,7 +268,8 @@ export interface Candidate {
 
 /**
  * Generates `count` candidates (seeds seed, seed+1, …), each as the next free vN, never overwriting.
- * A tileable texture also gets vN.tile.webp and a vN.seams.jpg repeat from the texture pass.
+ * A tileable texture also gets vN.tile.webp and a vN.seams.jpg repeat from the texture pass, and its
+ * seam metric in vN.json. On a model that wraps it is drawn seamless, so the texture pass only resizes.
  */
 export async function generate(options: GenerateOptions, deps: Deps): Promise<Candidate[]> {
   const { prompt, model } = options;
@@ -226,7 +279,11 @@ export async function generate(options: GenerateOptions, deps: Deps): Promise<Ca
   const steps = options.steps ?? model.steps;
   const command = deps.binDir === '' ? model.command : join(deps.binDir, model.command);
   const env = { ...process.env, HF_HOME: deps.hfHome, HF_HUB_DISABLE_TELEMETRY: '1' };
-  const tiled = options.tile && prompt.category === 'Tileable texture';
+  const texture = prompt.category === 'Tileable texture';
+  const tiled = options.tile && texture;
+  const mode = textureMode(prompt.assetId);
+  // An alpha cut-out is cropped to whole repeats of its pattern later, so it is not drawn wrapped.
+  const wrapped = tiled && options.wrap !== false && model.wraps === true && mode !== 'alpha';
   const done: Candidate[] = [];
   for (let i = 0; i < options.count; i++) {
     const version = nextVersion(dir);
@@ -237,9 +294,12 @@ export async function generate(options: GenerateOptions, deps: Deps): Promise<Ca
     writeFileSync(promptFile, prompt.text, { flag: 'wx' });
     const started = deps.now();
     deps.log(`${prompt.assetId} v${String(version)}: ${model.id}, seed ${String(seed)}, ${String(width)}×${String(height)}`);
-    const result = await deps.spawn(command, mfluxArgs(model, { promptFile, seed, width, height, steps, output: image }), env);
+    const job = { promptFile, seed, width, height, steps, output: image };
+    const result = wrapped
+      ? await deps.spawn(deps.python, seamlessArgs(model, job, mode === 'x' ? 'x' : 'both'), env)
+      : await deps.spawn(command, mfluxArgs(model, job), env);
     if (result.code !== 0 || !existsSync(image)) {
-      throw new Error(`${model.command} failed (exit ${String(result.code)}):\n${result.output}`);
+      throw new Error(`${wrapped ? SEAMLESS_SCRIPT : model.command} failed (exit ${String(result.code)}):\n${result.output}`);
     }
     const seconds = Math.round((deps.now().getTime() - started.getTime()) / 100) / 10;
     const provenance = {
@@ -263,13 +323,18 @@ export async function generate(options: GenerateOptions, deps: Deps): Promise<Ca
       seconds,
       date: started.toISOString(),
       imageSha256: sha256(readFileSync(image)),
+      ...(texture && {
+        seamless: wrapped ? 'wrap: circular VAE decoder padding + latent roll per step' : tiled ? 'overlap blend' : 'none',
+        seam: await measureSeam(image, deps),
+      }),
     };
     writeFileSync(sidecar, `${JSON.stringify(provenance, null, 2)}\n`, { flag: 'wx' });
     if (tiled) {
-      const mode = textureMode(prompt.assetId);
       const base = join(dir, `v${String(version)}`);
       const args = [image, `${base}.tile.webp`, '--mode', mode, '--preview', `${base}.seams.jpg`];
       if (mode === 'x') args.push('--size', '1024x256');
+      // Already seamless: the narrowest overlap (one pixel, the edge onto itself) instead of a blend.
+      if (wrapped) args.push('--ratio', '0');
       const code = await deps.texture(args);
       if (code !== 0) throw new Error(`texture pass failed for ${image} (exit ${String(code)})`);
     }
