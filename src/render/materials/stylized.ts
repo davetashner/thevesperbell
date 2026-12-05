@@ -367,7 +367,14 @@ const TRIPLANAR = /* glsl */ `
   } else if ( vbTriA.x >= vbTriA.z ) {
     vbTriUv = vbTriP.zy; vbTriGx = vbTriDx.zy; vbTriGy = vbTriDy.zy;
   }
-  vec3 vbTriColour = textureGrad( vbTriMap, vbTriUv, vbTriGx, vbTriGy ).rgb;
+  // The mip level from those gradients, as the hardware would pick it, then one textureLod fetch:
+  // an explicit-gradient fetch picks the same level but costs several times more per pixel in
+  // software GL (CI's SwiftShader e2e frames were a fifth slower with it).
+  vec2 vbTriSize = vec2( textureSize( vbTriMap, 0 ) );
+  vec2 vbTriTx = vbTriGx * vbTriSize;
+  vec2 vbTriTy = vbTriGy * vbTriSize;
+  float vbTriLod = 0.5 * log2( max( max( dot( vbTriTx, vbTriTx ), dot( vbTriTy, vbTriTy ) ), 1e-8 ) );
+  vec3 vbTriColour = textureLod( vbTriMap, vbTriUv, vbTriLod ).rgb;
   diffuseColor.rgb = mix( diffuseColor.rgb, vbTriColour, vbTriAmount );
 }
 #endif

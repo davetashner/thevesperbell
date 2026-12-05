@@ -186,7 +186,11 @@ describe('stylized material (mw-e37.13)', () => {
     expect(shader.vertexShader).toContain(
       'vbTriPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
     );
-    expect(shader.fragmentShader).toContain('textureGrad( vbTriMap, vbTriUv, vbTriGx, vbTriGy )');
+    // One explicit-level fetch, the level taken from the world-space gradients (textureGrad costs
+    // several times more per pixel in software GL: CI's e2e frames slowed by a fifth with it).
+    expect(shader.fragmentShader).toContain('textureLod( vbTriMap, vbTriUv, vbTriLod )');
+    expect(shader.fragmentShader).toContain('dot( vbTriTx, vbTriTx ), dot( vbTriTy, vbTriTy )');
+    expect(shader.fragmentShader).not.toContain('textureGrad(');
     // Before the vertex colour and the palette clamp, so the texture is lit and clamped like any albedo.
     const fs = shader.fragmentShader;
     expect(fs.indexOf('vbTriColour')).toBeLessThan(fs.indexOf('#include <color_fragment>'));
