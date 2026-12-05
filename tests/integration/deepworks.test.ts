@@ -47,12 +47,16 @@ const humanoid = deriveNavAgent(resolveLocomotion(content.get('locomotion', 'hum
 /** The humanoid without its climb mode: it can only walk, so any way it finds is stairs and floors. */
 const walker: NavAgent = { ...humanoid, mask: humanoid.mask & ~NAV_BITS.climb, maxClimbGrade: 0 };
 
-/** The five doors of the scene; `open` names the ones that stand open, every other one is locked. */
+/**
+ * The doors of the scene; `open` names the ones that stand open, every other one is locked. The
+ * winch house's barred door (mw-e42.8) is tests/integration/winch-house.test.ts's.
+ */
 const DOORS = [
   'front-gate-door',
   'inner-bar-door',
   'cage-bay-gate',
   'cage-gate',
+  'winch-barred-door',
 ] as const satisfies readonly string[];
 const doorsWith =
   (...open: readonly string[]): NavDoorLookup =>
