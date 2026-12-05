@@ -235,7 +235,8 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
-  pendingLights,
+  lightReaches,
+  pendingField,
   probeBox,
   probeGrid,
   selectLights,
@@ -367,6 +368,7 @@ import { applyLook, lookAt, type TimeOfDayLook } from '@game/light/time-of-day';
 import { Color, type Object3D } from 'three';
 import { createGreyboxView } from '@render/greybox/index';
 import { createLightRig } from '@render/light/index';
+import { lightOccluded } from '@render/light/occlusion';
 import { AnimationController, compileGraph } from '@render/animation/index';
 import {
   createPlayerBody,
@@ -1563,10 +1565,10 @@ function startRenderer(
     // Each drawn light is masked to where the sim's field lets it reach (mw-e37.444), so a lamp's
     // glow stops at a wall and shows only through an opening, as guards see it.
     const lightRig = createLightRig(view.scene, {
-      reaches: (entity, at) =>
-        light.field
-          .sample(at)
-          .contributions.some((c) => c.source.kind === 'emitter' && c.source.entity === entity),
+      reaches: (entity, at) => lightReaches(light.field, entity, at),
+    });
+    scope.onDispose(() => {
+      lightRig.dispose();
     });
     const sightWorld = new RapierSightWorld(physics);
     const probeLight = new URLSearchParams(location.search).has('lightprobe');
@@ -3554,13 +3556,19 @@ function startRenderer(
       // The scene's ways into other scenes (mw-e01.11); answered by `transitions` below.
       if (player !== undefined) installSceneTransitions(world, loaded.layout, player.entity);
       // Size the light pools for the lights the scene starts with before the first frame compiles
-      // its materials, so they compile once rather than again on the first tick (mw-e32.26).
-      const startLights = selectLights(
-        pendingLights(world, light.field),
-        camera.position,
-        lightRig.caps,
+      // its materials, so they compile once rather than again on the first tick (mw-e32.26). The
+      // same for the light masks: they are compiled in only when a wall cuts into a light
+      // (mw-e37.444), so say now whether one cuts into a light the scene starts with.
+      const startField = pendingField(world, light.field);
+      const startLights = selectLights(startField.lights(), camera.position, lightRig.caps);
+      lightRig.reserve(
+        startLights.points.length,
+        startLights.spots.length,
+        [...startLights.points, ...startLights.spots].some((l) => {
+          const { entity } = l;
+          return entity !== null && lightOccluded(l, (at) => lightReaches(startField, entity, at));
+        }),
       );
-      lightRig.reserve(startLights.points.length, startLights.spots.length);
       label.textContent = sceneLabel(scene, __BUILD_SHA__);
       root.dataset['scene'] = scene.id;
     } else {

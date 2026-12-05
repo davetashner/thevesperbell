@@ -25,7 +25,10 @@
 // Point lights cast no shadows (budget). Instead, given the sim's `reaches` test, the rig keeps a
 // light mask per slot (occlusion.ts, mw-e37.444): where the field says a wall stops the light, the
 // stylized shader draws none. A slot is baked when a new light takes it and refreshed one slot every
-// few frames after (a door opening or shutting), well under a millisecond a frame.
+// few frames after (a door opening or shutting), well under a millisecond a frame. Only a light a
+// wall cuts into is masked, and the stylized material compiles its mask code in only from the first
+// such light on (software GL pays about 2 ms a frame for it): `reserve` can say one is coming, so
+// the first frame compiles the right program.
 //
 // Render-only (needs a GPU context): excluded from unit coverage, verified by e2e/lighting.spec.ts.
 
@@ -47,6 +50,7 @@ import { setStylizedLightMasks } from '../materials/stylized.ts';
 import {
   bakeMask,
   maskKey,
+  maskOccluded,
   maskRect,
   MASK_SIZE,
   MASK_SLOTS,
@@ -160,8 +164,10 @@ export interface LightRig {
    * Grows the pools to hold this many point and spot lights (within the caps), drawing nothing. Call
    * it before the first frame with the lights the scene starts with (mw-e32.26): materials then
    * compile once with the right light count, instead of once with none and again a frame later.
+   * `occluded`: a wall cuts into one of those lights, so the materials compile with the light masks
+   * too (mw-e37.444); otherwise the masks are compiled in when the first such light is drawn.
    */
-  reserve(points: number, spots: number): void;
+  reserve(points: number, spots: number, occluded?: boolean): void;
   dispose(): void;
 }
 
@@ -253,7 +259,10 @@ export function createLightRig(scene: Scene, options: LightRigOptions = {}): Lig
       );
       return drawn;
     },
-    reserve: grow,
+    reserve(wantedPoints, wantedSpots, occluded = false) {
+      grow(wantedPoints, wantedSpots);
+      if (occluded) masks?.expect();
+    },
     dispose() {
       masks?.dispose();
       for (const { light } of points) scene.remove(light);
@@ -275,6 +284,14 @@ function createMasks(reaches: NonNullable<LightRigOptions['reaches']>) {
   texture.needsUpdate = true;
   const keys: (string | null)[] = new Array<string | null>(MASK_SLOTS).fill(null);
   const rects: (MaskRect | null)[] = new Array<MaskRect | null>(MASK_SLOTS).fill(null);
+  /** Per slot, whether a wall cuts into its light: only those are masked in the shader. */
+  const occluded: boolean[] = new Array<boolean>(MASK_SLOTS).fill(false);
+  /**
+   * Whether the stylized material has the mask code: from the first occluded light on, and for the
+   * rig's life after (dropping it again when that light leaves the pool would recompile every lit
+   * material each time the camera turned).
+   */
+  let wanted = false;
   let frame = 0;
   let next = 0;
 
@@ -284,6 +301,7 @@ function createMasks(reaches: NonNullable<LightRigOptions['reaches']>) {
   const bake = (slot: number, light: RigLight, entity: EntityId, key: string): void => {
     const tile = data.subarray(slot * tileCells, (slot + 1) * tileCells);
     if (bakeMask(light, (at) => reaches(entity, at), tile)) texture.needsUpdate = true;
+    occluded[slot] = maskOccluded(light, tile);
     cache.delete(key);
     cache.set(key, tile.slice());
     if (cache.size > MASK_CACHE) cache.delete(cache.keys().next().value ?? key);
@@ -297,7 +315,14 @@ function createMasks(reaches: NonNullable<LightRigOptions['reaches']>) {
       return;
     }
     data.set(kept, slot * tileCells);
+    occluded[slot] = maskOccluded(light, kept);
     texture.needsUpdate = true;
+  };
+
+  const publish = (): void => {
+    const masked = rects.map((rect, slot) => (occluded[slot] === true ? rect : null));
+    wanted ||= masked.some((rect) => rect !== null);
+    setStylizedLightMasks(wanted ? texture : null, masked);
   };
 
   return {
@@ -309,6 +334,7 @@ function createMasks(reaches: NonNullable<LightRigOptions['reaches']>) {
         if (light === undefined || light.entity === null) {
           keys[slot] = null;
           rects[slot] = null;
+          occluded[slot] = false;
           continue;
         }
         const key = maskKey(light);
@@ -331,7 +357,12 @@ function createMasks(reaches: NonNullable<LightRigOptions['reaches']>) {
           }
         }
       }
-      setStylizedLightMasks(texture, rects);
+      publish();
+    },
+    /** A wall will cut into one of the first frame's lights: compile the mask code from the start. */
+    expect(): void {
+      wanted = true;
+      publish();
     },
     dispose(): void {
       setStylizedLightMasks(null, []);

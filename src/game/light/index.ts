@@ -61,9 +61,25 @@ export function installGameLight<T>(world: World<T>, field: LightField): World<T
  * Wendmouth Harbour's load under software GL). Light stimuli are left out; they last one tick.
  */
 export function pendingLights<T>(world: World<T>, field: LightField): readonly LightEmitterView[] {
-  const scratch = new LightField(field.config);
+  return pendingField(world, field).lights();
+}
+
+/**
+ * `field` as it will be once its system first runs: a scratch field over the same static occluders,
+ * gathered from `world` as it stands. Sampling it says where the first frame's lights reach
+ * (mw-e37.444), so the renderer can compile for them; `field` and `world` are left as they are.
+ */
+export function pendingField<T>(world: World<T>, field: LightField): LightField {
+  const scratch = new LightField(field.config, field.statics);
   scratch.update(world);
-  return scratch.lights();
+  return scratch;
+}
+
+/** Whether `field` lets the light of emitter `entity` reach `at` (walls and opaque things between). */
+export function lightReaches(field: LightField, entity: EntityId, at: Vec3): boolean {
+  return field
+    .sample(at)
+    .contributions.some((c) => c.source.kind === 'emitter' && c.source.entity === entity);
 }
 
 /** How many lights of each kind the renderer's pool holds. */

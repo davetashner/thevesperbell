@@ -713,7 +713,7 @@ interface Baked {
 export class LightField {
   readonly config: LightConfig;
   /** The level's static light occluders; a `StaticColliderSink` for the scene loader. */
-  readonly statics = new StaticOccluders();
+  readonly statics: StaticOccluders;
   private zones: readonly AmbientZone[] = [];
   private directional: readonly Directional[] = [];
   private resolved: ResolvedLightEnvironment;
@@ -729,8 +729,13 @@ export class LightField {
   private ambient = 0;
   private zone: string | null = null;
 
-  constructor(config: Partial<LightConfig> = {}) {
+  /**
+   * `statics`: another field's static occluders to read instead of a set of this field's own, for a
+   * scratch field that previews that one (the renderer's first frame, before the first tick).
+   */
+  constructor(config: Partial<LightConfig> = {}, statics = new StaticOccluders()) {
     this.config = resolveLightConfig(config);
+    this.statics = statics;
     this.staticVersion = this.statics.version;
     this.resolved = Object.freeze({
       ambient: this.config.defaultAmbient,

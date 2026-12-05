@@ -4,6 +4,8 @@ import {
   MASK_SIZE,
   MAX_ZONES,
   bakeMask,
+  lightOccluded,
+  maskOccluded,
   maskKey,
   maskRect,
   zoneFill,
@@ -48,6 +50,32 @@ describe('light masks (mw-e37.444)', () => {
     );
     expect([...heights].sort()).toEqual([lamp.position.y - MASK_LOW_OFFSET, lamp.position.y]);
     expect(out.every((v) => v === 255)).toBe(true);
+  });
+});
+
+describe('which lights need a mask (mw-e37.444)', () => {
+  // What the sim answers for a light nothing stands in the way of: lit within its radius.
+  const open = (at: { x: number; z: number }) =>
+    Math.hypot(at.x - lamp.position.x, at.z - lamp.position.z) < lamp.radius;
+
+  it('a light nothing cuts into needs none: its mask is dark only beyond its reach', () => {
+    const out = new Uint8Array(MASK_SIZE * MASK_SIZE);
+    bakeMask(lamp, open, out);
+    expect(out[0]).toBe(0); // a corner of the square, beyond the radius
+    expect(maskOccluded(lamp, out)).toBe(false);
+    expect(lightOccluded(lamp, open)).toBe(false);
+  });
+
+  it('a wall within its reach makes it one', () => {
+    const walled = (at: { x: number; z: number }) => open(at) && at.z < 5;
+    const out = new Uint8Array(MASK_SIZE * MASK_SIZE);
+    bakeMask(lamp, walled, out);
+    expect(maskOccluded(lamp, out)).toBe(true);
+    expect(lightOccluded(lamp, walled)).toBe(true);
+    // Even one dark cell inside the radius counts.
+    bakeMask(lamp, open, out);
+    out[(MASK_SIZE / 2) * MASK_SIZE + MASK_SIZE / 2] = 0;
+    expect(maskOccluded(lamp, out)).toBe(true);
   });
 });
 

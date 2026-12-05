@@ -8,12 +8,22 @@
 // hook complete it.
 //
 // One program per feature set: every preset parameter is a uniform shared by all stylized materials
-// (switching preset never recompiles), and the cache key adds only whether a mask is bound and the
-// optional extension's key. A plain MeshStandardMaterial left beside it doubles every feature set
+// (switching preset never recompiles), and the cache key adds only whether a mask is bound, the
+// optional extension's key, and what the scene's light needs (below). A plain MeshStandardMaterial left beside it doubles every feature set
 // it shares (one stylized program, one plain), and each costs a compile stall when a scene loads (a
 // second one whenever the light pool grows), which software GL pays dearly for; so world materials
 // (greybox, props, doors, items, creatures, NPC models) all use this one. A subclass rather than an onBeforeCompile on an instance, so clone() (the
 // element looks clone materials) keeps the stylized lighting and its own wetness.
+//
+// What a scene does not use is compiled out (mw-e37.444): software GL (CI's SwiftShader e2e) pays for
+// shader code even where a uniform says there is nothing to do; the ambient-zone loop and the light
+// masks cost about 2 ms a 1080p frame each there. So two defines, the same for every stylized
+// material at any moment: VB_ZONES (the scene's ambient-zone count, absent for none: the loop runs
+// exactly that often) and VB_LIGHT_MASKS (present while the light rig has a light a wall cuts into).
+// Both join the program cache key, and changing either marks every live stylized material for a new
+// program. That bounds the variants of one feature set at (MAX_ZONES + 1) × 2 = 18 across the game;
+// a scene uses one (its zone count is fixed), or two when its first walled-in light comes into the
+// light pool after the first frame.
 //
 // Scene swaps: a swap's releaseUploads() disposes these materials and the shared LUT texture on the
 // GPU; three uploads them again on their next draw, and the shared uniform objects stay valid, so
@@ -103,13 +113,15 @@ const shared = {
   /** Ambient zones: min corner and fill scale, max corner; how many; the scale outside them all. */
   vbZoneMin: { value: Array.from({ length: MAX_ZONES }, () => new Vector4()) },
   vbZoneMax: { value: Array.from({ length: MAX_ZONES }, () => new Vector3()) },
-  vbZoneCount: { value: 0 },
   vbZoneOutside: { value: 1 },
 } satisfies Record<string, Uniform<unknown>>;
 
 let currentPreset: LightingPreset = 'day';
 let quality: StylizedQuality = 'high';
 let lutTexture: DataTexture | undefined;
+/** Ambient zones the shader loops over (VB_ZONES), and whether it samples light masks (VB_LIGHT_MASKS). */
+let zoneCount = 0;
+let lightMasks = false;
 
 /** Puts `params` into the shared uniforms; every stylized material shows it on its next draw. */
 function applyParams(params: StylizedParams): void {
@@ -166,14 +178,20 @@ export interface StylizedMaskRect {
 
 /**
  * Masks the rig's lights by `texture` (MASK_SLOTS tiles of MASK_SIZE², stacked along v): slot i is the
- * i-th point light, slot SPOT_SLOT0 + i the i-th spot. A null rect, or a null texture, leaves that
- * light unmasked. No recompile.
+ * i-th point light, slot SPOT_SLOT0 + i the i-th spot. A null rect leaves that light unmasked. A
+ * null texture masks none and compiles the mask code out; going between a texture and none gives
+ * every stylized material a new program, so callers keep to one or the other (the rig passes none
+ * until a wall first cuts into one of its lights, and the texture from then on).
  */
 export function setStylizedLightMasks(
   texture: Texture | null,
   rects: readonly (StylizedMaskRect | null)[],
 ): void {
   shared.vbLightMasks.value = texture;
+  if (lightMasks !== (texture !== null)) {
+    lightMasks = texture !== null;
+    recompileLive();
+  }
   shared.vbMaskRects.value.forEach((slot, i) => {
     const rect = texture === null ? null : (rects[i] ?? null);
     if (rect === null) slot.set(0, 0, 0, 0);
@@ -190,12 +208,17 @@ export interface StylizedZone {
 
 /**
  * Scales the hemisphere fill by `outside`, or by a zone's scale inside it (later zones win; at most
- * MAX_ZONES are kept, the last ones), as the sim's ambient zones do (mw-e37.444). No recompile.
+ * MAX_ZONES are kept, the last ones), as the sim's ambient zones do (mw-e37.444). A different
+ * number of zones gives every stylized material a new program (the loop is compiled for the count);
+ * moving or relighting zones does not.
  */
 export function setStylizedAmbientZones(outside: number, zones: readonly StylizedZone[]): void {
   const kept = zones.slice(-MAX_ZONES);
   shared.vbZoneOutside.value = outside;
-  shared.vbZoneCount.value = kept.length;
+  if (kept.length !== zoneCount) {
+    zoneCount = kept.length;
+    recompileLive();
+  }
   kept.forEach((zone, i) => {
     shared.vbZoneMin.value[i]?.set(zone.min.x, zone.min.y, zone.min.z, zone.scale);
     shared.vbZoneMax.value[i]?.set(zone.max.x, zone.max.y, zone.max.z);
@@ -204,6 +227,15 @@ export function setStylizedAmbientZones(outside: number, zones: readonly Stylize
 
 /** Every live stylized material, so a quality change can recompile them. */
 const live = new Set<WeakRef<StylizedMaterial>>();
+
+/** Has every live stylized material take the program for the current defines on its next draw. */
+function recompileLive(): void {
+  for (const ref of [...live]) {
+    const material = ref.deref();
+    if (material === undefined) live.delete(ref);
+    else material.needsUpdate = true;
+  }
+}
 
 /** Switches quality: Low drops normal maps (they are kept and come back on High). */
 export function setStylizedQuality(next: StylizedQuality): void {
@@ -258,32 +290,37 @@ uniform float vbWetDarken;
 uniform float vbWetSheen;
 uniform sampler2D vbGradeLut;
 uniform float vbGradeAmount;
-uniform sampler2D vbLightMasks;
-uniform vec4 vbMaskRects[ ${String(MASK_SLOTS)} ];
-uniform vec4 vbZoneMin[ ${String(MAX_ZONES)} ];
-uniform vec3 vbZoneMax[ ${String(MAX_ZONES)} ];
-uniform int vbZoneCount;
-uniform float vbZoneOutside;
+#ifdef VB_ZONES
+  uniform vec4 vbZoneMin[ VB_ZONES ];
+  uniform vec3 vbZoneMax[ VB_ZONES ];
+  uniform float vbZoneOutside;
+#endif
 #ifdef USE_VB_MASKMAP
   uniform sampler2D vbMaskMap;
 #endif
 float vbLit = 0.0;
 float vbPunctual = 0.0;
 float vbWet = 0.0;
-// Where this fragment samples the light masks and ambient zones, on the floor plan (world x, z) and
-// in the world: a little in front of the surface, so a wall's faces take the rooms they face.
-vec2 vbPlan = vec2( 0.0 );
-vec3 vbProbe = vec3( 0.0 );
-// The light mask of slot i at this fragment (1 when the slot is not masked). Beyond the mask's
-// square the light has no reach, so 0.
-float vbLightMask( const in int slot ) {
-  vec4 rect = vbMaskRects[ slot ];
-  if ( rect.w < 0.5 ) return 1.0;
-  vec2 uv = ( vbPlan - rect.xy ) * rect.z;
-  if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return 0.0;
-  uv = clamp( uv, ${(0.5 / MASK_SIZE).toFixed(6)}, ${(1 - 0.5 / MASK_SIZE).toFixed(6)} );
-  return texture2D( vbLightMasks, vec2( uv.x, ( float( slot ) + uv.y ) / ${MASK_SLOTS.toFixed(1)} ) ).r;
-}
+#if defined( VB_LIGHT_MASKS ) || defined( VB_ZONES )
+  // Where this fragment samples the light masks and ambient zones, on the floor plan (world x, z)
+  // and in the world: a little in front of the surface, so a wall's faces take the rooms they face.
+  vec2 vbPlan = vec2( 0.0 );
+  vec3 vbProbe = vec3( 0.0 );
+#endif
+#ifdef VB_LIGHT_MASKS
+  uniform sampler2D vbLightMasks;
+  uniform vec4 vbMaskRects[ ${String(MASK_SLOTS)} ];
+  // The light mask of slot i at this fragment (1 when the slot is not masked). Beyond the mask's
+  // square the light has no reach, so 0.
+  float vbLightMask( const in int slot ) {
+    vec4 rect = vbMaskRects[ slot ];
+    if ( rect.w < 0.5 ) return 1.0;
+    vec2 uv = ( vbPlan - rect.xy ) * rect.z;
+    if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return 0.0;
+    uv = clamp( uv, ${(0.5 / MASK_SIZE).toFixed(6)}, ${(1 - 0.5 / MASK_SIZE).toFixed(6)} );
+    return texture2D( vbLightMasks, vec2( uv.x, ( float( slot ) + uv.y ) / ${MASK_SLOTS.toFixed(1)} ) ).r;
+  }
+#endif
 float vbLuma( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
 float vbRamp( float ndl ) {
   float a = smoothstep( vbBandEdges.x - vbBandSoftness, vbBandEdges.x + vbBandSoftness, ndl );
@@ -382,6 +419,7 @@ const FINISH = /* glsl */ `
 
 /** Where the fragment samples masks and zones (mw-e37.444): world space, 0.3 m in front of it. */
 const PROBE = /* glsl */ `
+#if defined( VB_LIGHT_MASKS ) || defined( VB_ZONES )
 {
   // View space to world: the view matrix's rotation transposed (a row-vector product), then the eye.
   vec3 vbWorld = cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz;
@@ -389,15 +427,19 @@ const PROBE = /* glsl */ `
   vbProbe = vbWorld + vbNormal * 0.3;
   vbPlan = vbProbe.xz;
 }
+#endif
 `;
 
-/** The sim's ambient zones on the hemisphere fill (mw-e37.444): later zones win, as in the sim. */
+/**
+ * The sim's ambient zones on the hemisphere fill (mw-e37.444): later zones win, as in the sim. The
+ * loop runs VB_ZONES times, the scene's zone count; a scene with none compiles none of this (its
+ * fill outside zones is the hemisphere's own level).
+ */
 const ZONES = /* glsl */ `
-#if defined( RE_IndirectDiffuse )
+#if defined( RE_IndirectDiffuse ) && defined( VB_ZONES )
 {
   float vbFill = vbZoneOutside;
-  for ( int z = 0; z < ${String(MAX_ZONES)}; z ++ ) {
-    if ( z >= vbZoneCount ) break;
+  for ( int z = 0; z < VB_ZONES; z ++ ) {
     vec4 lo = vbZoneMin[ z ];
     vec3 hi = vbZoneMax[ z ];
     if ( all( greaterThanEqual( vbProbe, lo.xyz ) ) && all( lessThanEqual( vbProbe, hi ) ) ) vbFill = lo.w;
@@ -416,7 +458,8 @@ const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );
  * the only punctual lights in a game scene, and three keeps them in scene order (none casts a
  * shadow), so loop index i is the rig's i-th point light (or spot).
  * The mask is fetched only for a light that reaches the fragment (directLight.visible): in software
- * GL (CI's SwiftShader e2e) a fetch per light per fragment slowed lit scenes by about a sixth.
+ * GL (CI's SwiftShader e2e) a fetch per light per fragment slowed lit scenes by about a sixth. And
+ * only under VB_LIGHT_MASKS, so a scene whose lights no wall cuts into compiles no mask code.
  */
 function lightsBegin(): string {
   const chunk = ShaderChunk.lights_fragment_begin;
@@ -434,11 +477,11 @@ function lightsBegin(): string {
     .replace(point, `${PROBE}\nvbPunctual = 1.0;\n${point}`)
     .replace(
       POINT_INFO,
-      `${POINT_INFO}\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );`,
+      `${POINT_INFO}\n\t\t#ifdef VB_LIGHT_MASKS\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );\n\t\t#endif`,
     )
     .replace(
       SPOT_INFO,
-      `${SPOT_INFO}\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
+      `${SPOT_INFO}\n\t\t#ifdef VB_LIGHT_MASKS\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );\n\t\t#endif`,
     )
     .replace(directional, `vbPunctual = 0.0;\n${directional}`);
 }
@@ -522,13 +565,20 @@ export class StylizedMaterial extends MeshStandardMaterial {
     if (this.maskMap !== null) {
       shader.defines = { ...shader.defines, USE_VB_MASKMAP: '', USE_UV: '' };
     }
+    if (zoneCount > 0) shader.defines = { ...shader.defines, VB_ZONES: zoneCount };
+    if (lightMasks) shader.defines = { ...shader.defines, VB_LIGHT_MASKS: '' };
     patchStylizedShader(shader);
   }
 
+  /** Everything onBeforeCompile's output depends on, so no two different sources share a program. */
   override customProgramCacheKey(): string {
-    return ['vb-stylized', this.maskMap === null ? '' : 'mask', this.extension?.key ?? ''].join(
-      '|',
-    );
+    return [
+      'vb-stylized',
+      this.maskMap === null ? '' : 'mask',
+      this.extension?.key ?? '',
+      zoneCount > 0 ? `zones${String(zoneCount)}` : '',
+      lightMasks ? 'lightmasks' : '',
+    ].join('|');
   }
 
   override copy(source: MeshStandardMaterial): this {
