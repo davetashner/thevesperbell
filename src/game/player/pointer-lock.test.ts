@@ -87,7 +87,8 @@ describe('attachPlayerInput (mw-e02.23)', () => {
 
   it('mw-e42.30 AC-1: takeLock locks even while a screen holds the pointer, so keys play at once; not while disabled', () => {
     const window = new EventTarget();
-    const document = Object.assign(new EventTarget(), { pointerLockElement: null });
+    const unlocked: unknown = null;
+    const document = Object.assign(new EventTarget(), { pointerLockElement: unlocked });
     const element = Object.assign(new EventTarget(), {
       requestPointerLock: vi.fn(() => {
         document.pointerLockElement = element;
