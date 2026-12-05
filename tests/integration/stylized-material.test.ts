@@ -209,7 +209,11 @@ describe('stylized material (mw-e37.13)', () => {
     } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
     material.onBeforeCompile(shader);
     const fs = shader.fragmentShader;
-    expect(fs).toContain('directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );');
+    // Only for a light that reaches the fragment at all: most fragments are out of most lights'
+    // range, and skipping the mask fetch there keeps software GL (CI's e2e) at main's frame time.
+    expect(fs).toContain(
+      'if ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );',
+    );
     expect(fs).toContain(
       `directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
     );
