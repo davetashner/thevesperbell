@@ -3,6 +3,14 @@
 // mouse feed the ActionSampler. A gamepad needs no click: it feeds the sampler whenever the page has
 // focus. The debug fly camera (F2) shares WASD, so disabling player input releases the lock, idles
 // the pad (every held action lets go) and stops clicks from taking the lock until re-enabled.
+//
+// A screen that takes the pointer (a menu, a conversation, the death screen) releases the lock, and
+// closing it does not take it back: the next click on the canvas does. The one exception is a choice
+// that leaves the screen for play at once, Wake on the death screen (mw-e42.30): `takeLock` asks for
+// the lock inside that press, the only moment the browser grants it without a click on the canvas.
+// The lock outlives the in-place area swap the wake makes (the canvas survives), so the next
+// session's keys work at once. A gamepad press is no user gesture, so the browser refuses the lock
+// then; the pad needs none.
 
 import {
   attachDomInput,
@@ -30,6 +38,12 @@ export interface PlayerInput {
   readonly locked: boolean;
   /** Whether a click captures input. Setting it false releases the lock and held actions. */
   enabled: boolean;
+  /**
+   * Asks for the lock now (while enabled), even though a screen still holds the pointer: call it from
+   * the press of a choice that closes that screen for play (Wake). The browser refuses it outside a
+   * user gesture (a pad press), which is harmless: the next click locks as usual.
+   */
+  takeLock(): void;
   detach(): void;
 }
 
@@ -55,6 +69,9 @@ export function attachPlayerInput(sampler: ActionSampler, host: PlayerInputHost)
       if (value) return;
       if (dom.locked) host.document.exitPointerLock?.();
       sampler.releaseAll();
+    },
+    takeLock() {
+      if (enabled) dom.requestPointerLock();
     },
     detach() {
       host.element.removeEventListener('click', onClick);

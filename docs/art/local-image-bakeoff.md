@@ -80,3 +80,30 @@ averaged 13.1 s per image, FLUX.2-klein-4b 3.7 s.
 - Follow-up for the style bible (filed as a bead): the §14 preamble's lighting sentence conflicts with the §14.1
   tileable add-on ("flat even lighting"). A texture variant of the preamble, or moving the lighting sentence into
   the non-texture add-ons, would fix the baked-light failures on every model, gpt-image included.
+
+## Follow-up: the texture preamble (style bible v1.1)
+
+2026-12-05, bead mw-e37.439. The style bible now has a §14.2 **texture preamble** that replaces §14 for tileable
+texture and trim prompts. It keeps the brushwork, bevels, palette hexes and the closing "no" list, and drops the
+key/fill/rim light sentence, the "golden hearth light" mood line, the word "hearth" from the amber swatch, "fire"
+from the saturation rule and the silhouette sentence. It asks instead for the surface only, edge to edge, under
+even shadowless light. §14 is unchanged for every other category. `pnpm asset:gen-image` sends §14.2 for a
+tileable texture even when its prompt file still opens with §14.
+
+AC-1 check: the Briar Glen cobble brief (`tex-stone-cobble-briar-01`, the draft above with the §14.2 preamble and
+without its "golden hour" palette line) on `flux2-klein-4b`, seeds 1000–1007, 1024×1024, checked by eye.
+
+![](bakeoff/briar-cobble-texture-preamble--flux2-klein-4b.webp)
+
+- **Baked light streak: 0 of 8** (the §14 run above had one on every klein texture). Lighting is flat; the
+  painted occlusion stays in the gaps.
+- **Fires, lanterns or other objects: 0 of 8.** All eight are the surface edge to edge, no perspective.
+- Palette sits on the brief: weathered stone, warm honey tops, bark-brown gaps, thin moss.
+- The other seven Briar Glen drafts on the same preamble (seeds 2000–2007, 56 images): no baked light streak
+  and no fire or lantern in any. Brief-following problems remain, but they are not lighting: the timber trim
+  grows round windows and a stone band, some slates come out as wall blocks, and the bookshelf trim is two bands
+  instead of three.
+- Still to watch: the raw images do not tile, so `asset:texture` blends the edges, and on irregular cobbles that
+  blend shows as doubled stones along the middle cross of an offset-by-half check. That is the seam pass, not
+  the preamble; regular courses (rows of slates, boards, setts) hide it best.
+

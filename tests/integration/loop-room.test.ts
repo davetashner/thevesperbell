@@ -27,8 +27,11 @@ import {
   interacted,
   lightComponents,
   loadScene,
+  CreatureNavComponent,
   NavMesh,
   NavMeshQuery,
+  navmeshNavigation,
+  PlacementComponent,
   placeEntity,
   registerSceneComponents,
   registerWorldProperties,
@@ -66,10 +69,6 @@ function spawnAt(id: string): { x: number; y: number; z: number } {
 const LAMP = spawnAt('loop-lamp-wake');
 const END = spawnAt('corridor-end');
 
-// A barred door is `closed` to the navmesh's own lookup (src/sim/nav/doors.ts), which door-opening
-// creatures path through; nobody on the lamp's side can open this one, so the walk is measured with
-// it locked.
-const SHUT: NavDoorLookup = () => 'locked';
 const OPEN: NavDoorLookup = () => 'open';
 
 function metres(result: NavPathResult): number {
@@ -128,6 +127,10 @@ function visit() {
   };
 }
 
+// The door as it stands in a fresh visit, barred: navigation reads a barred door as locked
+// (src/sim/nav/doors.ts, mw-e42.31), so the walks below are measured against the live door.
+const SHUT: NavDoorLookup = visit().doors;
+
 describe('the loop room (mw-e42.7)', () => {
   it('AC-3: with the door open the walk from the lamp to the corridor’s end is at most a quarter of the way round', ({
     task,
@@ -136,6 +139,7 @@ describe('the loop room (mw-e42.7)', () => {
     markExercised(task, 'navmesh', SCENE);
     markExercised(task, 'fact', SCENE);
     expect(mesh.doors).toEqual(['loop-door']);
+    expect(SHUT('loop-door')).toBe('locked');
     const round = walk(LAMP, END, SHUT);
     const through = walk(LAMP, END, OPEN);
     const shut = metres(round);
@@ -264,5 +268,54 @@ describe('the loop room (mw-e42.7)', () => {
     expect(lamp?.restPoint).toMatchObject({ fact: LAMP_FACT, wake: 'loop-lamp-wake' });
     const at = spawnAt('loop-lamp');
     expect(Math.hypot(LAMP.x - at.x, LAMP.z - at.z)).toBeLessThan(3);
+  });
+});
+
+describe('a pursuer at the barred door (mw-e42.31)', () => {
+  it('AC-3: a Forgotten chasing the player to the door from the lamp’s side does not stand pushing at it for more than 2 s', () => {
+    const room = visit();
+    const { world, door } = room;
+    if (!world.isRegistered(CreatureNavComponent)) world.register(CreatureNavComponent);
+    const forgotten = resolveLocomotion(content.get('locomotion', 'forgotten'), content);
+    const agent = deriveNavAgent(forgotten);
+    expect(agent.mask & NAV_BITS['open-doors']).toBe(NAV_BITS['open-doors']); // it opens doors
+    const nav = navmeshNavigation({ mesh, doors: room.doors });
+    // Just south of the door, on the lamp's side; the player stands in the passage behind it.
+    const doorAt = spawnAt('loop-door');
+    const pursuer = world.spawn();
+    placeEntity(world, pursuer, { x: doorAt.x, y: 0, z: doorAt.z - 1.5 }, 0.35);
+    world.add(pursuer, CreatureNavComponent, agent);
+    const player = spawnAt('door-far-side');
+    const speed = forgotten.modes.walk?.speeds.run ?? 2.6;
+    const hz = world.clock.hz;
+    let pushing = 0;
+    let longest = 0;
+    for (let tick = 0; tick < 10 * hz; tick++) {
+      nav.approach(world, pursuer, { goal: player, within: 1, speed, dt: 1 / hz });
+      // The leaf is solid: nothing walks through the shut door (this test has no character physics).
+      const at = world.get(pursuer, PlacementComponent);
+      if (at === undefined) throw new Error('the pursuer has no placement');
+      const inDoorway = Math.abs(at.x - doorAt.x) < 0.6;
+      if (inDoorway && at.z > doorAt.z - at.radius - 0.05) {
+        placeEntity(
+          world,
+          pursuer,
+          { x: at.x, y: at.y, z: doorAt.z - at.radius - 0.05 },
+          at.radius,
+        );
+      }
+      world.step();
+      const now = world.get(pursuer, PlacementComponent);
+      const against = now !== undefined && inDoorway && doorAt.z - now.z < 0.6;
+      pushing = against ? pushing + 1 : 0;
+      longest = Math.max(longest, pushing);
+    }
+    expect(doorStatus(world, door)).toBe('barred');
+    expect(longest / hz).toBeLessThanOrEqual(2);
+    // It went the long way instead: away from the door, out of the lamp room.
+    const end = world.get(pursuer, PlacementComponent);
+    expect(end === undefined ? 0 : Math.hypot(end.x - doorAt.x, end.z - doorAt.z)).toBeGreaterThan(
+      5,
+    );
   });
 });

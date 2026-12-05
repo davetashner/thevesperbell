@@ -3886,6 +3886,10 @@ function startRenderer(
             rules: respawnRules,
             content,
             depart: (scene, spawn, wake) => transitions?.depart(scene, spawn, wake) ?? false,
+            // Inside the Wake press, the one gesture that can retake the lock (mw-e42.30).
+            takeControl: () => {
+              playerInput.takeLock();
+            },
             warn: (message) => {
               console.warn(message);
             },
