@@ -85,6 +85,30 @@ describe('attachPlayerInput (mw-e02.23)', () => {
     expect(page.sampler.sample().move.y).toBe(0);
   });
 
+  it('mw-e42.30 AC-1: takeLock locks even while a screen holds the pointer, so keys play at once; not while disabled', () => {
+    const window = new EventTarget();
+    const unlocked: unknown = null;
+    const document = Object.assign(new EventTarget(), { pointerLockElement: unlocked });
+    const element = Object.assign(new EventTarget(), {
+      requestPointerLock: vi.fn(() => {
+        document.pointerLockElement = element;
+        document.dispatchEvent(new Event('pointerlockchange'));
+      }),
+    });
+    const sampler = new ActionSampler();
+    const input = attachPlayerInput(sampler, { window, document, element, held: () => true });
+    input.enabled = false;
+    input.takeLock();
+    expect(element.requestPointerLock).not.toHaveBeenCalled();
+    input.enabled = true;
+    input.takeLock();
+    expect(input.locked).toBe(true);
+    window.dispatchEvent(
+      Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyW' }),
+    );
+    expect(sampler.sample().move.y).toBe(1);
+  });
+
   it('detach removes the click handler and the DOM listeners', () => {
     const page = fakePage();
     page.input.detach();
