@@ -29,6 +29,8 @@ import {
   MeshStandardMaterial,
   RGBAFormat,
   ShaderChunk,
+  Vector3,
+  Vector4,
   type Material,
   type MeshStandardMaterialParameters,
   type Texture,
@@ -43,6 +45,7 @@ import {
   type StylizedParams,
   type StylizedQuality,
 } from './presets.ts';
+import { MASK_SIZE, MASK_SLOTS, MAX_ZONES, SPOT_SLOT0 } from '../light/occlusion.ts';
 
 /** A uniform as three reads it. */
 interface Uniform<T> {
@@ -93,6 +96,15 @@ const shared = {
   vbWetSheen: { value: WET_SHEEN },
   vbGradeLut: { value: null as Texture | null },
   vbGradeAmount: { value: 0 },
+  /** Light masks (mw-e37.444): one MASK_SIZE² tile per slot, stacked along v. */
+  vbLightMasks: { value: null as Texture | null },
+  /** Per slot: the mask's low corner (x, z), 1 / its side, and 1 when the slot is masked. */
+  vbMaskRects: { value: Array.from({ length: MASK_SLOTS }, () => new Vector4()) },
+  /** Ambient zones: min corner and fill scale, max corner; how many; the scale outside them all. */
+  vbZoneMin: { value: Array.from({ length: MAX_ZONES }, () => new Vector4()) },
+  vbZoneMax: { value: Array.from({ length: MAX_ZONES }, () => new Vector3()) },
+  vbZoneCount: { value: 0 },
+  vbZoneOutside: { value: 1 },
 } satisfies Record<string, Uniform<unknown>>;
 
 let currentPreset: LightingPreset = 'day';
@@ -143,6 +155,51 @@ export function stylizedPreset(): LightingPreset {
 export function setStylizedGrade(lut: Texture | null, amount = 1): void {
   shared.vbGradeLut.value = lut;
   shared.vbGradeAmount.value = lut === null ? 0 : Math.min(1, Math.max(0, amount));
+}
+
+/** A light slot's mask rectangle (mw-e37.444), or null when that slot is not masked. */
+export interface StylizedMaskRect {
+  readonly x0: number;
+  readonly z0: number;
+  readonly size: number;
+}
+
+/**
+ * Masks the rig's lights by `texture` (MASK_SLOTS tiles of MASK_SIZE², stacked along v): slot i is the
+ * i-th point light, slot SPOT_SLOT0 + i the i-th spot. A null rect, or a null texture, leaves that
+ * light unmasked. No recompile.
+ */
+export function setStylizedLightMasks(
+  texture: Texture | null,
+  rects: readonly (StylizedMaskRect | null)[],
+): void {
+  shared.vbLightMasks.value = texture;
+  shared.vbMaskRects.value.forEach((slot, i) => {
+    const rect = texture === null ? null : (rects[i] ?? null);
+    if (rect === null) slot.set(0, 0, 0, 0);
+    else slot.set(rect.x0, rect.z0, 1 / rect.size, 1);
+  });
+}
+
+/** One ambient zone as the shader draws it: a box and its fill scale. */
+export interface StylizedZone {
+  readonly min: { readonly x: number; readonly y: number; readonly z: number };
+  readonly max: { readonly x: number; readonly y: number; readonly z: number };
+  readonly scale: number;
+}
+
+/**
+ * Scales the hemisphere fill by `outside`, or by a zone's scale inside it (later zones win; at most
+ * MAX_ZONES are kept, the last ones), as the sim's ambient zones do (mw-e37.444). No recompile.
+ */
+export function setStylizedAmbientZones(outside: number, zones: readonly StylizedZone[]): void {
+  const kept = zones.slice(-MAX_ZONES);
+  shared.vbZoneOutside.value = outside;
+  shared.vbZoneCount.value = kept.length;
+  kept.forEach((zone, i) => {
+    shared.vbZoneMin.value[i]?.set(zone.min.x, zone.min.y, zone.min.z, zone.scale);
+    shared.vbZoneMax.value[i]?.set(zone.max.x, zone.max.y, zone.max.z);
+  });
 }
 
 /** Every live stylized material, so a quality change can recompile them. */
@@ -201,12 +258,32 @@ uniform float vbWetDarken;
 uniform float vbWetSheen;
 uniform sampler2D vbGradeLut;
 uniform float vbGradeAmount;
+uniform sampler2D vbLightMasks;
+uniform vec4 vbMaskRects[ ${String(MASK_SLOTS)} ];
+uniform vec4 vbZoneMin[ ${String(MAX_ZONES)} ];
+uniform vec3 vbZoneMax[ ${String(MAX_ZONES)} ];
+uniform int vbZoneCount;
+uniform float vbZoneOutside;
 #ifdef USE_VB_MASKMAP
   uniform sampler2D vbMaskMap;
 #endif
 float vbLit = 0.0;
 float vbPunctual = 0.0;
 float vbWet = 0.0;
+// Where this fragment samples the light masks and ambient zones, on the floor plan (world x, z) and
+// in the world: a little in front of the surface, so a wall's faces take the rooms they face.
+vec2 vbPlan = vec2( 0.0 );
+vec3 vbProbe = vec3( 0.0 );
+// The light mask of slot i at this fragment (1 when the slot is not masked). Beyond the mask's
+// square the light has no reach, so 0.
+float vbLightMask( const in int slot ) {
+  vec4 rect = vbMaskRects[ slot ];
+  if ( rect.w < 0.5 ) return 1.0;
+  vec2 uv = ( vbPlan - rect.xy ) * rect.z;
+  if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return 0.0;
+  uv = clamp( uv, ${(0.5 / MASK_SIZE).toFixed(6)}, ${(1 - 0.5 / MASK_SIZE).toFixed(6)} );
+  return texture2D( vbLightMasks, vec2( uv.x, ( float( slot ) + uv.y ) / ${MASK_SLOTS.toFixed(1)} ) ).r;
+}
 float vbLuma( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
 float vbRamp( float ndl ) {
   float a = smoothstep( vbBandEdges.x - vbBandSoftness, vbBandEdges.x + vbBandSoftness, ndl );
@@ -303,16 +380,64 @@ const FINISH = /* glsl */ `
 }
 `;
 
-/** Three's light loops, marking the point and spot lights so the ramp leaves them Lambertian. */
+/** Where the fragment samples masks and zones (mw-e37.444): world space, 0.3 m in front of it. */
+const PROBE = /* glsl */ `
+{
+  // View space to world: the view matrix's rotation transposed (a row-vector product), then the eye.
+  vec3 vbWorld = cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz;
+  vec3 vbNormal = ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz;
+  vbProbe = vbWorld + vbNormal * 0.3;
+  vbPlan = vbProbe.xz;
+}
+`;
+
+/** The sim's ambient zones on the hemisphere fill (mw-e37.444): later zones win, as in the sim. */
+const ZONES = /* glsl */ `
+#if defined( RE_IndirectDiffuse )
+{
+  float vbFill = vbZoneOutside;
+  for ( int z = 0; z < ${String(MAX_ZONES)}; z ++ ) {
+    if ( z >= vbZoneCount ) break;
+    vec4 lo = vbZoneMin[ z ];
+    vec3 hi = vbZoneMax[ z ];
+    if ( all( greaterThanEqual( vbProbe, lo.xyz ) ) && all( lessThanEqual( vbProbe, hi ) ) ) vbFill = lo.w;
+  }
+  irradiance *= vbFill;
+}
+#endif
+`;
+
+const POINT_INFO = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+
+/**
+ * Three's light loops, marking the point and spot lights so the ramp leaves them Lambertian, and
+ * masking each of them by the walls between it and the fragment (mw-e37.444). The rig's lights are
+ * the only punctual lights in a game scene, and three keeps them in scene order (none casts a
+ * shadow), so loop index i is the rig's i-th point light (or spot).
+ */
 function lightsBegin(): string {
   const chunk = ShaderChunk.lights_fragment_begin;
   const point = '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )';
   const directional = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
-  if (!chunk.includes(point) || !chunk.includes(directional)) {
+  if (
+    !chunk.includes(point) ||
+    !chunk.includes(directional) ||
+    !chunk.includes(POINT_INFO) ||
+    !chunk.includes(SPOT_INFO)
+  ) {
     throw new Error('stylized material: the light loops have changed shape');
   }
   return chunk
-    .replace(point, `vbPunctual = 1.0;\n${point}`)
+    .replace(point, `${PROBE}\nvbPunctual = 1.0;\n${point}`)
+    .replace(
+      POINT_INFO,
+      `${POINT_INFO}\n\t\tdirectLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );`,
+    )
+    .replace(
+      SPOT_INFO,
+      `${SPOT_INFO}\n\t\tdirectLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
+    )
     .replace(directional, `vbPunctual = 0.0;\n${directional}`);
 }
 
@@ -331,6 +456,7 @@ export function patchStylizedShader(shader: { fragmentShader: string }): void {
   fs = inject(fs, 'emissivemap_fragment', EMISSIVE);
   fs = inject(fs, 'aomap_fragment', OCCLUSION);
   fs = inject(fs, 'opaque_fragment', FINISH, true);
+  fs = inject(fs, 'lights_fragment_maps', ZONES, true);
   fs = fs.replace('#include <lights_fragment_begin>', lightsBegin());
   shader.fragmentShader = fs;
 }

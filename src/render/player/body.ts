@@ -10,6 +10,7 @@
 // (e2e/first-frame.spec.ts).
 
 import { createGreyboxRig, type GreyboxRig, type Rig } from '../animation/index';
+import { stylizeMaterial } from '../materials/index.ts';
 import { createKnightRig, KNIGHT_WRIST, knightHandShare, type KnightAssets } from './knight-model';
 
 /** The player body's tint (the old capsule's parchment). */
@@ -31,10 +32,14 @@ export function createPlayerBody(rig: Rig, model?: KnightAssets): PlayerBody {
   if (model === undefined) return { ...boxes, model: 'greybox' };
   // The model is kept for the whole page (one load, every area session), but its materials are this
   // body's own: the occlusion fade writes opacity into them, and a knight that crossed while faded
-  // must not arrive faded. Textures stay shared.
+  // must not arrive faded. Textures stay shared. They are stylized like every other surface, so the
+  // knight darkens in a dark ambient zone with the walls around him (mw-e37.444).
   const own: KnightAssets = {
-    body: { ...model.body, material: model.body.material.clone() },
-    props: model.props.map((prop) => ({ ...prop, material: prop.material.clone() })),
+    body: { ...model.body, material: stylizeMaterial(model.body.material.clone()) },
+    props: model.props.map((prop) => ({
+      ...prop,
+      material: stylizeMaterial(prop.material.clone()),
+    })),
   };
   const knight = createKnightRig(rig, own, {
     wrist: { pivot: KNIGHT_WRIST, hand: knightHandShare },

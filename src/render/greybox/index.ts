@@ -23,6 +23,7 @@ import type {
   Vec3,
 } from '@sim/index';
 import { renderIntensity } from '../light/index.ts';
+import { zoneFill } from '../light/occlusion.ts';
 import { SURFACE_COLOURS, surfacePatches } from './surface-patches';
 import { hiddenByDressing, paintFor, revealedFrom } from './dressing-hides';
 import { loadDressing } from '../props/dressing';
@@ -74,7 +75,12 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { StylizedMaterial, presetForKeyLight, useStylizedPreset } from '../materials/index.ts';
+import {
+  StylizedMaterial,
+  presetForKeyLight,
+  setStylizedAmbientZones,
+  useStylizedPreset,
+} from '../materials/index.ts';
 
 /** Greybox colour code by purpose (sRGB). */
 export const PURPOSE_COLOURS: Readonly<Record<KitPurpose, number>> = {
@@ -369,8 +375,9 @@ export interface GreyboxView {
   /** A breakable piece (mw-e03.11): its parts in world space, with crack lines when `crack`. */
   piece(piece: ScenePiecePlacement, parts: readonly ScenePart[], crack: boolean): Object3D;
   /**
-   * Mirrors the sim's light environment (mw-e03.37): hemisphere fill from its ambient level, the
-   * shadow-casting sun from its brightest directional light (none: the sun is off).
+   * Mirrors the sim's light environment (mw-e03.37): hemisphere fill from its ambient level (and
+   * its ambient zones on stylized surfaces, mw-e37.444), the shadow-casting sun from its brightest
+   * directional light (none: the sun is off).
    */
   setEnvironment(environment: ResolvedLightEnvironment): void;
   /** Removes the lights. Scene objects are disposed through their render bindings. */
@@ -935,7 +942,9 @@ export function createGreyboxView(
     },
 
     setEnvironment(environment) {
-      sky.intensity = renderIntensity(environment.ambient, sky.color);
+      const fill = zoneFill(environment.ambient, environment.ambientZones);
+      sky.intensity = renderIntensity(fill.reference, sky.color);
+      setStylizedAmbientZones(fill.outside, fill.zones);
       const key = environment.directional.reduce<(typeof environment.directional)[number] | null>(
         (best, light) => (best === null || light.level > best.level ? light : best),
         null,
@@ -961,6 +970,7 @@ export function createGreyboxView(
       stoneLoad = undefined;
       sun.shadow.dispose();
       scene.remove(sky, sun, sun.target);
+      setStylizedAmbientZones(1, []);
     },
   };
 }

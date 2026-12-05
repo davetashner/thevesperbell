@@ -11,12 +11,15 @@ import {
   WET_DARKEN,
   isStylized,
   patchStylizedShader,
+  setStylizedAmbientZones,
+  setStylizedLightMasks,
   setStylizedQuality,
   stylizeMaterial,
   stylizedPreset,
   useStylizedPreset,
   wetAlbedoFactor,
 } from '@render/materials/index';
+import { SPOT_SLOT0, zoneFill } from '@render/light/occlusion';
 
 function wetLook(): CombinedLook {
   const table = loadGameContent().get('element-feedback', 'element-feedback');
@@ -160,6 +163,68 @@ describe('stylized material (mw-e37.13)', () => {
     expect(keep?.value).toBe(0);
     expect(compile().fragmentShader).toBe(dark.fragmentShader);
     expect(material.customProgramCacheKey()).toBe(key);
+  });
+
+  it('AC-4 (mw-e37.444): a sim ambient zone darker than its scene scales the drawn fill down inside it', () => {
+    const material = new StylizedMaterial();
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader);
+    // The loop room: scene ambient 0.26, the side working behind the gallery's east wall 0.05.
+    const fill = zoneFill(0.26, [
+      { id: 'side-working', min: { x: 33, y: 0, z: 28 }, max: { x: 37, y: 3, z: 48 }, level: 0.05 },
+    ]);
+    setStylizedAmbientZones(fill.outside, fill.zones);
+    const uniforms = shader.uniforms as Record<string, { value: unknown }>;
+    expect(uniforms['vbZoneCount']?.value).toBe(1);
+    expect(uniforms['vbZoneOutside']?.value).toBe(1);
+    const zone = (uniforms['vbZoneMin']?.value as { w: number; x: number }[])[0];
+    expect(zone?.x).toBe(33);
+    expect(zone?.w).toBeCloseTo(0.05 / 0.26);
+    expect(zone?.w).toBeLessThan(1);
+    // The fill is scaled where three has summed it, before light maps, and only there.
+    const fs = shader.fragmentShader;
+    expect(fs.indexOf('irradiance *= vbFill;')).toBeGreaterThan(
+      fs.indexOf('getHemisphereLightIrradiance'),
+    );
+    expect(fs.indexOf('irradiance *= vbFill;')).toBeLessThan(
+      fs.indexOf('#include <lights_fragment_maps>'),
+    );
+    setStylizedAmbientZones(1, []);
+    expect(uniforms['vbZoneCount']?.value).toBe(0);
+  });
+
+  it('AC-1 (mw-e37.444): every point and spot light is multiplied by its slot’s mask, with no new program', () => {
+    const material = new StylizedMaterial();
+    const key = material.customProgramCacheKey();
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader);
+    const fs = shader.fragmentShader;
+    expect(fs).toContain('directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );');
+    expect(fs).toContain(
+      `directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
+    );
+    expect(shader.defines).toEqual({});
+    expect(material.customProgramCacheKey()).toBe(key);
+    const rects = (
+      shader.uniforms as Record<string, { value: { x: number; z: number; w: number }[] }>
+    )['vbMaskRects']?.value;
+    const tex = texture();
+    setStylizedLightMasks(tex, [{ x0: -12, z0: -5.5, size: 18 }, null]);
+    expect(rects?.[0]).toMatchObject({ x: -12, y: -5.5, z: 1 / 18, w: 1 });
+    expect(rects?.[1]?.w).toBe(0);
+    // No texture: nothing is masked.
+    setStylizedLightMasks(null, [{ x0: 0, z0: 0, size: 1 }]);
+    expect(rects?.[0]?.w).toBe(0);
   });
 
   it('AC-4: Low hides normal maps from the shader and High brings them back', () => {

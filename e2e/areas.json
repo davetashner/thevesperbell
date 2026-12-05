@@ -916,6 +916,7 @@
         "animation.spec.ts",
         "class-select.spec.ts",
         "creature-dissolve.spec.ts",
+        "light-occlusion.spec.ts",
         "lighting.spec.ts",
         "magic-materials.spec.ts",
         "scenes-load-a.spec.ts",
@@ -1394,7 +1395,7 @@
         "src/content/data/navmesh/loop-room.json",
         "src/content/data/scene/loop-room.json"
       ],
-      "specs": ["loop-room.spec.ts", "scenes-load-b.spec.ts"]
+      "specs": ["light-occlusion.spec.ts", "loop-room.spec.ts", "scenes-load-b.spec.ts"]
     },
     "scene:marsh-store": {
       "why": "Data used only by the marsh-store scene (scene file, its navmesh, and content files referenced only from scenes that include it): the specs that open or travel through it, plus the scene-load half that loads it.",
