@@ -10,7 +10,7 @@
       "id": "flies",
       "texture": "vfx-base-soft-circle-01",
       "blend": "additive",
-      "rate": 2.5,
+      "rate": 3,
       "lifetime": {
         "min": 4,
         "max": 6
@@ -26,15 +26,15 @@
       "size": [
         {
           "t": 0,
-          "v": 0.12
+          "v": 0.22
         },
         {
           "t": 0.5,
-          "v": 0.16
+          "v": 0.3
         },
         {
           "t": 1,
-          "v": 0.1
+          "v": 0.2
         }
       ],
       "color": "#D9F27A",

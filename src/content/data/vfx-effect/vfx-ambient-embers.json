@@ -10,7 +10,7 @@
       "id": "embers",
       "texture": "vfx-base-soft-circle-01",
       "blend": "additive",
-      "rate": 5,
+      "rate": 6,
       "lifetime": {
         "min": 1.2,
         "max": 2.2
@@ -26,11 +26,11 @@
       "size": [
         {
           "t": 0,
-          "v": 0.07
+          "v": 0.14
         },
         {
           "t": 1,
-          "v": 0.03
+          "v": 0.06
         }
       ],
       "color": [

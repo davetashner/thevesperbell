@@ -29,7 +29,7 @@
       "spawnRadius": 3,
       "gravity": 0.6,
       "drag": 1.2,
-      "size": 0.14,
+      "size": 0.2,
       "color": [
         {
           "t": 0,

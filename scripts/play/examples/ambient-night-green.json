@@ -1,5 +1,5 @@
 {
-  "description": "Ambient environment VFX (mw-e29.14) on Market Green: noon first (leaves under the trees, embers over the street lanterns), then 23:00 brings fireflies and a low fog over the green. The camera turns slowly so the lanterns and the green both pass through the frame.",
+  "description": "Ambient environment VFX (mw-e29.14) on Market Green. Noon under the tree south of the green: leaves drifting down, embers over street-lantern-4. Then 23:00 by street-lantern-1 looking over the green: fireflies blinking and a low fog. The camera turns slowly between.",
   "scene": "briar-glen-green",
   "query": "debug=1&vfx",
   "sampleEveryTicks": 30,
@@ -9,20 +9,61 @@
     "ambient": "vfx.ambient",
     "particles": "vfx.particles"
   },
-  "sheet": { "label": ["running", "embers", "ambient", "particles"], "rows": 4 },
+  "sheet": {
+    "label": ["running", "embers", "ambient", "particles"],
+    "rows": 4
+  },
   "steps": [
-    { "do": "console", "command": "time set 1 12:00" },
-    { "do": "wait", "ticks": 90 },
-    { "do": "snapshot", "label": "noon" },
-    { "do": "console", "command": "time set 1 23:00" },
-    { "do": "wait", "ticks": 120 },
-    { "do": "snapshot", "label": "night" },
+    {
+      "do": "console",
+      "command": "time set 1 12:00"
+    },
+    {
+      "do": "console",
+      "command": "tp 2 0 36"
+    },
+    {
+      "do": "look",
+      "dx": -300,
+      "dy": -60
+    },
+    {
+      "do": "wait",
+      "ticks": 120
+    },
+    {
+      "do": "snapshot",
+      "label": "noon tree"
+    },
+    {
+      "do": "console",
+      "command": "time set 1 23:00"
+    },
+    {
+      "do": "console",
+      "command": "tp -14 0 50"
+    },
+    {
+      "do": "wait",
+      "ticks": 150
+    },
+    {
+      "do": "snapshot",
+      "label": "night green"
+    },
     {
       "do": "repeat",
       "times": 6,
       "steps": [
-        { "do": "look", "dx": -120, "dy": 0 },
-        { "do": "wait", "ticks": 30 }
+        {
+          "do": "look",
+          "dx": -150,
+          "dy": 0
+        },
+        {
+          "do": "wait",
+          "ticks": 30
+        }
       ]
     }
   ]

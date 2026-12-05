@@ -23,7 +23,7 @@
       "spawnRadius": 1.4,
       "gravity": 0.004,
       "drag": 0.1,
-      "size": 0.05,
+      "size": 0.07,
       "color": "#FFE7B0",
       "alpha": [
         {
