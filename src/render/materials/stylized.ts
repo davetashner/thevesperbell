@@ -486,6 +486,8 @@ const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );
  * masking each of them by the walls between it and the fragment (mw-e37.444). The rig's lights are
  * the only punctual lights in a game scene, and three keeps them in scene order (none casts a
  * shadow), so loop index i is the rig's i-th point light (or spot).
+ * The mask is fetched only for a light that reaches the fragment (directLight.visible): in software
+ * GL (CI's SwiftShader e2e) a fetch per light per fragment slowed lit scenes by about a sixth.
  */
 function lightsBegin(): string {
   const chunk = ShaderChunk.lights_fragment_begin;
@@ -503,11 +505,11 @@ function lightsBegin(): string {
     .replace(point, `${PROBE}\nvbPunctual = 1.0;\n${point}`)
     .replace(
       POINT_INFO,
-      `${POINT_INFO}\n\t\tdirectLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );`,
+      `${POINT_INFO}\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );`,
     )
     .replace(
       SPOT_INFO,
-      `${SPOT_INFO}\n\t\tdirectLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
+      `${SPOT_INFO}\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
     )
     .replace(directional, `vbPunctual = 0.0;\n${directional}`);
 }
