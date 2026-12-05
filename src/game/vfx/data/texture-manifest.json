@@ -1,5 +1,37 @@
 [
   {
+    "id": "vfx-ambient-drop-01",
+    "width": 32,
+    "height": 32,
+    "cols": 1,
+    "rows": 1,
+    "placeholder": true
+  },
+  {
+    "id": "vfx-ambient-glow-01",
+    "width": 64,
+    "height": 64,
+    "cols": 1,
+    "rows": 1,
+    "placeholder": true
+  },
+  {
+    "id": "vfx-ambient-leaf-4x2-01",
+    "width": 128,
+    "height": 64,
+    "cols": 4,
+    "rows": 2,
+    "placeholder": true
+  },
+  {
+    "id": "vfx-ambient-ripple-01",
+    "width": 64,
+    "height": 64,
+    "cols": 1,
+    "rows": 1,
+    "placeholder": true
+  },
+  {
     "id": "vfx-base-flame-8x8-01",
     "width": 256,
     "height": 256,

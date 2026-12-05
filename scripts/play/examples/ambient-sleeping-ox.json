@@ -1,5 +1,5 @@
 {
-  "description": "Ambient environment VFX (mw-e29.14) in the Sleeping Ox: dust motes hanging in the window light by the west table, embers rising from the hearth and the lanterns (derived from their burning property, nothing authored).",
+  "description": "Ambient environment VFX (mw-e29.14, mw-e29.20) in the Sleeping Ox: dust motes hanging in a faint shaft of window light over the west table, embers rising from the hearth and the lanterns (derived from their burning property, nothing authored). The camera turns left to the west table, then on round the room.",
   "scene": "sleeping-ox",
   "query": "debug=1&vfx",
   "sampleEveryTicks": 30,
@@ -10,12 +10,12 @@
   },
   "sheet": { "label": ["running", "embers", "ambient"], "rows": 3 },
   "steps": [
-    { "do": "wait", "ticks": 120 },
+    { "do": "wait", "ticks": 90 },
     {
       "do": "repeat",
-      "times": 6,
+      "times": 8,
       "steps": [
-        { "do": "look", "dx": 150, "dy": 0 },
+        { "do": "look", "dx": -130, "dy": 0 },
         { "do": "wait", "ticks": 30 }
       ]
     }

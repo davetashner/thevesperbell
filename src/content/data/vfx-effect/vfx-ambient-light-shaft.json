@@ -1,0 +1,49 @@
+{
+  "id": "vfx-ambient-light-shaft",
+  "notes": "Ambient (mw-e29.20): a faint warm column of light from a window or a gap in a roof, the shaft dust motes hang in. Two overlapping long-lived cards cross-fade so the column breathes a little and never pops. Additive and very faint: light in the air, not a beam weapon. Placed by scene `ambientVfx` entries, once per shaft.",
+  "priority": 5,
+  "duration": 8,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "shaft",
+      "texture": "vfx-template-beam-01",
+      "blend": "additive",
+      "bursts": [
+        {
+          "at": 0,
+          "count": 1
+        },
+        {
+          "at": 4,
+          "count": 1
+        }
+      ],
+      "lifetime": {
+        "min": 8,
+        "max": 8
+      },
+      "size": 3.2,
+      "color": "#FFE2A8",
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.25,
+          "v": 0.32
+        },
+        {
+          "t": 0.75,
+          "v": 0.32
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

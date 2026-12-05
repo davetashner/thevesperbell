@@ -1,5 +1,5 @@
 // A scene's day and night look (mw-ju8.43). The scene's `light.timeOfDay` keyframes give the rendered
-// ambient fill, key light level and sky colour at minutes of the day; `lookAt` blends between the two
+// ambient fill, key light level, sky colour and (mw-e29.21) fog colour at minutes of the day; `lookAt` blends between the two
 // keyframes around a minute, wrapping past midnight, so dusk and dawn fade rather than snap.
 //
 // Render-only. The sim's light field keeps the scene's static levels (stealth reads those, so a
@@ -16,6 +16,7 @@ export interface TimeOfDayKey {
   readonly ambient: number;
   readonly directional: number;
   readonly sky?: string | undefined;
+  readonly fog?: string | undefined;
 }
 
 /** A scene's keyframes, ascending by minute (at least two). */
@@ -29,6 +30,8 @@ export interface LookAt {
   readonly directional: number;
   /** #RRGGBB, or undefined when the keyframes around it give no sky. */
   readonly sky: string | undefined;
+  /** #RRGGBB, or undefined when the keyframes around it give no fog colour. */
+  readonly fog: string | undefined;
 }
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -65,11 +68,14 @@ export function lookAt(look: TimeOfDayLook, minute: number): LookAt {
   return {
     ambient: lerp(from.ambient, to.ambient, t),
     directional: lerp(from.directional, to.directional, t),
-    sky:
-      from.sky !== undefined && to.sky !== undefined
-        ? mixHex(from.sky, to.sky, t)
-        : (from.sky ?? to.sky),
+    sky: mixOptional(from.sky, to.sky, t),
+    fog: mixOptional(from.fog, to.fog, t),
   };
+}
+
+/** Two optional colours blended; when only one is given, that one. */
+function mixOptional(a: string | undefined, b: string | undefined, t: number): string | undefined {
+  return a !== undefined && b !== undefined ? mixHex(a, b, t) : (a ?? b);
 }
 
 /**

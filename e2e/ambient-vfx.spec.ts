@@ -4,7 +4,7 @@ import { attachFrame, captureFrame, distinct } from './helpers/canvas';
 // mw-e29.14 AC-3: ambient environment effects against the production build (Chromium).
 // `?vfx=ambient` puts every ambient effect (dust, embers, fireflies, leaves, fog, drips) on a ring in
 // the greybox testbed, spawned as ambient; the Sleeping Ox shows the scene-placed kind (dust in the
-// window light) and the derived kind (embers over its burning hearth and lanterns). The page
+// window light, and since mw-e29.20 a faint light shaft over the west table) and the derived kind (embers over its burning hearth and lanterns). The page
 // publishes the VFX stats on #app[data-vfx] and the scene's ambient counters on #app[data-ambient-vfx]
 // (with `?vfx`). Long sim processes are the integration test's (tests/integration/ambient-vfx.test.ts).
 
@@ -71,7 +71,7 @@ test('the Sleeping Ox runs its dust and the embers of its fires with no console 
     .poll(async () => await json<{ running: number }>(page, 'data-ambient-vfx'), {
       timeout: 30_000,
     })
-    .toEqual({ placements: 7, running: 7, embers: 4 });
+    .toEqual({ placements: 8, running: 8, embers: 4 });
   await expect
     .poll(async () => (await json<VfxStats>(page, 'data-vfx'))?.ambient ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(0);

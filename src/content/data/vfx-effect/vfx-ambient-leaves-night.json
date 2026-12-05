@@ -1,0 +1,72 @@
+{
+  "id": "vfx-ambient-leaves-night",
+  "notes": "Ambient (mw-e29.20): the night copy of `vfx-ambient-leaves`. VFX sprites are unlit, so the day colours would glow under a night sky; these are the same leaves in moonlit greys (style bible §3 Night: cool key, dusk shadows), still visible against the dark. Placed by scene `ambientVfx` entries with `when: night` beside the day ones.",
+  "priority": 10,
+  "duration": 9,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "leaves",
+      "texture": "vfx-ambient-leaf-4x2-01",
+      "flipbook": {
+        "cols": 4,
+        "rows": 2,
+        "fps": 5
+      },
+      "blend": "alpha",
+      "rate": 1,
+      "bursts": [
+        {
+          "at": 0,
+          "count": 4
+        }
+      ],
+      "lifetime": {
+        "min": 6,
+        "max": 9
+      },
+      "speed": {
+        "min": 0.3,
+        "max": 0.9
+      },
+      "coneDeg": 180,
+      "spawnRadius": 3,
+      "gravity": 0.6,
+      "drag": 1.2,
+      "size": 0.36,
+      "color": [
+        {
+          "t": 0,
+          "color": "#5E6A55"
+        },
+        {
+          "t": 0.5,
+          "color": "#6E6252"
+        },
+        {
+          "t": 1,
+          "color": "#5A4C40"
+        }
+      ],
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.1,
+          "v": 0.95
+        },
+        {
+          "t": 0.85,
+          "v": 0.9
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

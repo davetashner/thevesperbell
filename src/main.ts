@@ -1597,6 +1597,8 @@ function startRenderer(
           if (look.sky !== undefined) view.scene.background = new Color(look.sky);
           // The procedural sky dome (mw sky pipeline) follows the same clock and blended sky colour.
           environmentView?.setSky(look.sky, minute);
+          // Its fog colour too (mw-e29.21), so a forest's pale day haze turns to night murk.
+          environmentView?.setFog(look.fog);
         }
       }
       const chosen = selectLights(field.lights(), camera.position, lightRig.caps);

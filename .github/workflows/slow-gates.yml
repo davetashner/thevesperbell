@@ -115,7 +115,9 @@ jobs:
   perf-budget:
     if: inputs.perf
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The suite takes 15 to 18 minutes on a normal runner; at 20 a slow one cancelled it three times
+    # in a week (mw-e41.45). 30 is headroom until the suite itself is shortened.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
