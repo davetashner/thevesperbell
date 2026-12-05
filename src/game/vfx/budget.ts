@@ -21,6 +21,17 @@ export const VFX_PARTICLE_CAPS: Readonly<Record<VfxQualityTier, number>> = Objec
   low: 800,
 });
 
+/**
+ * Share of the particle cap that ambient environment effects (dust, embers, fireflies, leaves, fog,
+ * drips; mw-e29.14) may reserve together, so atmosphere never crowds out gameplay effects.
+ */
+export const AMBIENT_BUDGET_SHARE = 0.25;
+
+/** Particles ambient effects may reserve under `cap`: `share` of it, rounded down. */
+export function ambientCap(cap: number, share: number = AMBIENT_BUDGET_SHARE): number {
+  return Math.floor(cap * share);
+}
+
 /** A distance band: effects spawned within `within` metres of the camera emit at `scale`. */
 export interface VfxLodTier {
   readonly within: number;

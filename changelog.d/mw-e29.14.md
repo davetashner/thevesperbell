@@ -1,0 +1,1 @@
+- Places feel alive: embers drift up from every torch, lantern and hearth, dust hangs in the Sleeping Ox's window light, leaves fall in the Briarwood and Market Green, and fog and fireflies come out after dark. [mw-e29.14]

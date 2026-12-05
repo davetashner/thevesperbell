@@ -4,18 +4,33 @@
 //   ?vfx          stats overlay only
 //   ?vfx=demo     20 test effects on a ring around the scene centre (AC-6 smoke); one-shots repeat
 //   ?vfx=stress   50 looping effects that together fill the High particle cap (AC-7 perf)
+//   ?vfx=ambient  every ambient environment effect on a ring, as ambient (mw-e29.14 AC-3)
 
 import { at, type VfxStats, type VfxSystem } from '@game/vfx/index';
 import type { Vec3 } from '@sim/index';
 
-export type VfxDemoMode = 'stats' | 'demo' | 'stress';
+export type VfxDemoMode = 'stats' | 'demo' | 'stress' | 'ambient';
 
-/** `?vfx` → 'stats', `?vfx=demo` / `?vfx=stress` → that mode, otherwise undefined (off). */
+/** A mode that spawns effects. */
+export type VfxSpawningMode = Exclude<VfxDemoMode, 'stats'>;
+
+/** `?vfx` → 'stats', `?vfx=demo|stress|ambient` → that mode, otherwise undefined (off). */
 export function parseVfxParam(search: string): VfxDemoMode | undefined {
   const value = new URLSearchParams(search).get('vfx');
   if (value === null) return undefined;
-  return value === 'demo' || value === 'stress' ? value : 'stats';
+  return value === 'demo' || value === 'stress' || value === 'ambient' ? value : 'stats';
 }
+
+/** The ambient environment effects (mw-e29.14), each with the height it is shown at. */
+export const AMBIENT_DEMO_EFFECTS: readonly { readonly effect: string; readonly height: number }[] =
+  [
+    { effect: 'vfx-ambient-dust-motes', height: 1.5 },
+    { effect: 'vfx-ambient-embers', height: 1 },
+    { effect: 'vfx-ambient-fireflies', height: 1 },
+    { effect: 'vfx-ambient-leaves', height: 4 },
+    { effect: 'vfx-ambient-fog', height: 1.5 },
+    { effect: 'vfx-ambient-drips', height: 2.5 },
+  ];
 
 /** Effects the demo cycles through (content/data/vfx-effect). */
 export const DEMO_EFFECTS: readonly string[] = [
@@ -33,6 +48,7 @@ export const STRESS_COUNT = 50;
 export const DEMO_REPEAT_SECONDS = 1;
 
 const DEMO_RADIUS = 3;
+const AMBIENT_RADIUS = 4;
 const STRESS_COLUMNS = 10;
 const STRESS_SPACING = 1.2;
 const HEIGHT = 1;
@@ -43,7 +59,20 @@ interface Placed {
 }
 
 /** Where each effect of a mode goes, around `centre`. */
-export function demoPlacements(mode: 'demo' | 'stress', centre: Vec3): Placed[] {
+export function demoPlacements(mode: VfxSpawningMode, centre: Vec3): Placed[] {
+  if (mode === 'ambient') {
+    return AMBIENT_DEMO_EFFECTS.map(({ effect, height }, i) => {
+      const angle = (i / AMBIENT_DEMO_EFFECTS.length) * Math.PI * 2;
+      return {
+        effect,
+        position: {
+          x: centre.x + Math.cos(angle) * AMBIENT_RADIUS,
+          y: centre.y + height,
+          z: centre.z + Math.sin(angle) * AMBIENT_RADIUS,
+        },
+      };
+    });
+  }
   if (mode === 'demo') {
     return Array.from({ length: DEMO_COUNT }, (_, i) => {
       const angle = (i / DEMO_COUNT) * Math.PI * 2;
@@ -73,12 +102,18 @@ export class VfxDemo {
   readonly #vfx: VfxSystem;
   readonly #placed: Placed[];
   readonly #handles: (number | null)[];
+  readonly #ambient: boolean;
   #sinceRepeat = 0;
 
-  constructor(vfx: VfxSystem, mode: 'demo' | 'stress', centre: Vec3) {
+  constructor(vfx: VfxSystem, mode: VfxSpawningMode, centre: Vec3) {
     this.#vfx = vfx;
+    this.#ambient = mode === 'ambient';
     this.#placed = demoPlacements(mode, centre);
-    this.#handles = this.#placed.map((p) => vfx.spawn(p.effect, { position: p.position }));
+    this.#handles = this.#placed.map((p) => this.#spawn(p));
+  }
+
+  #spawn(p: Placed): number | null {
+    return this.#vfx.spawn(p.effect, { position: p.position, ambient: this.#ambient });
   }
 
   /** Spawned (non-null) handles right now. */
@@ -94,7 +129,7 @@ export class VfxDemo {
     this.#placed.forEach((p, i) => {
       const handle = this.#handles[i] ?? null;
       if (handle === null || !this.#vfx.alive(handle)) {
-        this.#handles[i] = this.#vfx.spawn(p.effect, { position: p.position });
+        this.#handles[i] = this.#spawn(p);
       }
     });
   }
@@ -103,7 +138,7 @@ export class VfxDemo {
 /** The debug overlay's text, one line per group. */
 export function formatVfxStats(s: VfxStats): string {
   return [
-    `VFX ${s.tier} · particles ${String(s.particles)} / reserved ${String(s.reserved)} / cap ${String(s.cap)}`,
+    `VFX ${s.tier} · particles ${String(s.particles)} / reserved ${String(s.reserved)} / cap ${String(s.cap)} · ambient ${String(s.ambient)}`,
     `effects ${String(s.effects)} · dormant ${String(s.dormant)} · pooled ${String(s.idle)} · allocated ${String(s.allocations)}`,
     `culled ${String(s.culled)} · refused ${String(s.refused)} · evicted ${String(s.evicted)} · missing ${String(s.missing)}`,
   ].join('\n');

@@ -224,6 +224,57 @@ describe('VfxSystem budget', () => {
   });
 });
 
+describe('VfxSystem ambient share (mw-e29.14)', () => {
+  const CAPS = { high: 1000, low: 400 };
+  /** Eight ambient loops of 50 particles each (rate 49 for 1 s, plus one): 40% of the cap. */
+  const ambientLoops = (vfx: VfxSystem) =>
+    Array.from({ length: 8 }, () => vfx.spawn('air', { position: ORIGIN, ambient: true }));
+
+  it('AC-1: ambient effects requesting 40% of the particle cap are throttled to 25%', () => {
+    const { vfx } = system([loop('air', 49, 10), loop('spell', 749, 50)], { caps: CAPS });
+    const handles = ambientLoops(vfx);
+    expect(handles.every((h) => h !== null)).toBe(true); // loops wait dormant, they are not refused
+    run(vfx, 0.5);
+    const stats = vfx.stats();
+    expect(stats.ambient).toBe(250);
+    expect(stats.reserved).toBe(250);
+    expect(stats).toMatchObject({ effects: 5, dormant: 3, refused: 3 });
+    // The other three quarters stay free for gameplay effects.
+    expect(vfx.spawn('spell', { position: ORIGIN })).not.toBeNull();
+    expect(vfx.stats()).toMatchObject({ reserved: 1000, ambient: 250, evicted: 0 });
+  });
+
+  it('a dormant ambient effect starts when another frees its share', () => {
+    const { vfx } = system([loop('air', 49, 10)], { caps: CAPS });
+    const handles = ambientLoops(vfx);
+    vfx.kill(known(handles[0]));
+    vfx.stop(known(handles[7])); // a dormant one just ends
+    run(vfx, DT);
+    expect(vfx.stats()).toMatchObject({ ambient: 250, effects: 5, dormant: 1 });
+  });
+
+  it('a lower tier evicts ambient effects over the new share, lowest priority first', () => {
+    const { vfx } = system([loop('air', 49, 10), loop('mist', 49, 5)], { caps: CAPS });
+    const air = [1, 2, 3].map(() => vfx.spawn('air', { position: ORIGIN, ambient: true }));
+    const mist = vfx.spawn('mist', { position: ORIGIN, ambient: true });
+    expect(vfx.stats().ambient).toBe(200);
+    vfx.setTier('low'); // share 100: the mist goes, then the oldest air
+    expect(vfx.stats()).toMatchObject({ ambient: 100, evicted: 2, effects: 2, dormant: 2 });
+    expect(vfx.alive(known(mist))).toBe(true); // dormant, not killed
+    expect(air.every((h) => h !== null && vfx.alive(h))).toBe(true);
+    run(vfx, DT); // at Low's rates (26 each) neither fits the share again
+    expect(vfx.stats()).toMatchObject({ ambient: 100, dormant: 2 });
+  });
+
+  it('a custom share applies, and effects that are not ambient ignore it', () => {
+    const { vfx } = system([loop('air', 49, 10)], { caps: CAPS, ambientShare: 0.1 });
+    vfx.spawn('air', { position: ORIGIN, ambient: true });
+    vfx.spawn('air', { position: ORIGIN, ambient: true });
+    vfx.spawn('air', { position: ORIGIN });
+    expect(vfx.stats()).toMatchObject({ ambient: 100, reserved: 150 });
+  });
+});
+
 describe('VfxSystem unknown effects', () => {
   it('AC-5: an unknown effect id returns a null handle, shows a magenta marker in dev builds and does not throw', () => {
     const { vfx, warn } = system([]);
@@ -562,7 +613,8 @@ describe('vfx-effect content', () => {
       expect(vfx.stats().particles, effect.id).toBeGreaterThan(0);
       expect(vfx.stats().particles).toBeLessThanOrEqual(vfx.stats().reserved);
       vfx.stop(known(handle));
-      run(vfx, 5);
+      // The last particles live out their lifetimes (ambient fog and dust drift for 8-14 s).
+      run(vfx, Math.max(5, ...effect.emitters.map((e) => e.lifetime.max + 0.1)));
       expect(vfx.alive(known(handle)), effect.id).toBe(false);
     }
     expect(warn).not.toHaveBeenCalled();
