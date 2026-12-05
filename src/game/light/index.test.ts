@@ -168,7 +168,7 @@ describe('game light wiring (mw-e03.37)', () => {
     expect(lightReaches(pending, entity, { ...position, x: position.x + 0.5 })).toBe(true);
     expect(before).toContain(false);
     // Nothing reaches from an entity that is no emitter, nor from the empty field.
-    expect(lightReaches(pending, 99999 as typeof entity, position)).toBe(false);
+    expect(lightReaches(pending, 99999, position)).toBe(false);
     expect(lightReaches(field, entity, position)).toBe(false);
     world.step();
     expect(ring.map((at) => lightReaches(field, entity, at))).toEqual(before);
