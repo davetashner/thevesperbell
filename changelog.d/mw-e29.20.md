@@ -1,0 +1,1 @@
+- Ambient effects read at play distance: fireflies, motes and embers glow, leaves tumble as they fall (and dim by moonlight), drops streak down and ring out on the ground, and a faint shaft of window light hangs over the Sleeping Ox's west table. [mw-e29.20]

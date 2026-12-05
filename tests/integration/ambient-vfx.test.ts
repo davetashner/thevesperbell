@@ -74,19 +74,19 @@ describe('ambient environment VFX (mw-e29.14)', () => {
     expect(ambient.stats().embers).toBe(burning.length);
   });
 
-  it('night brings the fireflies and fog of Market Green, day sends them away', () => {
+  it('night brings the fireflies, fog and moonlit leaves of Market Green, day its daylight leaves', () => {
     const night = ambientScene('briar-glen-green', 23 * 60);
     const day = ambientScene('briar-glen-green', 12 * 60);
     const centre = { x: 0, y: 2, z: 50 };
     night.frame(centre, 0.5);
     day.frame(centre, 0.5);
     const placed = night.ambient.stats().placements - night.ambient.stats().embers;
-    expect(night.ambient.stats().running - night.ambient.stats().embers).toBe(placed);
-    const timed = night.scene.ambientVfx
-      .filter((e) => e.when === 'night')
-      .reduce((n, e) => n + e.count, 0);
-    expect(timed).toBeGreaterThan(0);
-    expect(day.ambient.stats().running - day.ambient.stats().embers).toBe(placed - timed);
+    const only = (when: 'day' | 'night') =>
+      night.scene.ambientVfx.filter((e) => e.when === when).reduce((n, e) => n + e.count, 0);
+    expect(only('night')).toBeGreaterThan(0);
+    expect(only('day')).toBeGreaterThan(0); // the daylight leaves (mw-e29.20)
+    expect(night.ambient.stats().running - night.ambient.stats().embers).toBe(placed - only('day'));
+    expect(day.ambient.stats().running - day.ambient.stats().embers).toBe(placed - only('night'));
   });
 
   it('AC-1: a night in the Briarwood keeps ambient effects within a quarter of the particle cap', () => {
@@ -102,8 +102,9 @@ describe('ambient environment VFX (mw-e29.14)', () => {
   it('the Sleeping Ox has dust in its window light and embers over the hearth', () => {
     const { vfx, ambient, frame } = ambientScene('sleeping-ox', 12 * 60);
     frame({ x: 0, y: 2, z: -3 }, 1);
-    // Three dust motes placed by hand; embers over the hearth and the three lanterns, derived.
-    expect(ambient.stats()).toEqual({ placements: 7, running: 7, embers: 4 });
+    // A light shaft and three dust motes placed by hand (mw-e29.20); embers over the hearth and the
+    // three lanterns, derived.
+    expect(ambient.stats()).toEqual({ placements: 8, running: 8, embers: 4 });
     expect(vfx.stats().particles).toBeGreaterThan(0);
   });
 
