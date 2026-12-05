@@ -335,7 +335,7 @@ describe('the winch house (mw-e42.8)', () => {
     });
     // Quiet ground: no encounter marker within 20 m of the lamp.
     for (const spawn of scene.spawns) {
-      if (!(spawn.tags ?? []).includes('encounter-stub')) continue;
+      if (!spawn.tags.includes('encounter-stub')) continue;
       const [x, , z] = spawn.at;
       expect(Math.hypot(x - LAMP.x, z - LAMP.z), spawn.id).toBeGreaterThan(20);
     }
