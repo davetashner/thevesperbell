@@ -457,9 +457,10 @@ const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );
  * masking each of them by the walls between it and the fragment (mw-e37.444). The rig's lights are
  * the only punctual lights in a game scene, and three keeps them in scene order (none casts a
  * shadow), so loop index i is the rig's i-th point light (or spot).
- * The mask is fetched only for a light that reaches the fragment (directLight.visible): in software
- * GL (CI's SwiftShader e2e) a fetch per light per fragment slowed lit scenes by about a sixth. And
- * only under VB_LIGHT_MASKS, so a scene whose lights no wall cuts into compiles no mask code.
+ * Only under VB_LIGHT_MASKS, so a scene whose lights no wall cuts into compiles no mask code. The
+ * mask is not guarded by directLight.visible: measured under SwiftShader (CI's e2e renderer) that
+ * extra branch made frames slower, not faster (the loop room 24.6 ms against 21.3 at 1080p, Briar
+ * Glen lane at 2x density 92.7 against 84.3); vbLightMask's own early returns do the skipping.
  */
 function lightsBegin(): string {
   const chunk = ShaderChunk.lights_fragment_begin;
@@ -477,11 +478,11 @@ function lightsBegin(): string {
     .replace(point, `${PROBE}\nvbPunctual = 1.0;\n${point}`)
     .replace(
       POINT_INFO,
-      `${POINT_INFO}\n\t\t#ifdef VB_LIGHT_MASKS\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );\n\t\t#endif`,
+      `${POINT_INFO}\n\t\t#ifdef VB_LIGHT_MASKS\n\t\tdirectLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );\n\t\t#endif`,
     )
     .replace(
       SPOT_INFO,
-      `${SPOT_INFO}\n\t\t#ifdef VB_LIGHT_MASKS\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );\n\t\t#endif`,
+      `${SPOT_INFO}\n\t\t#ifdef VB_LIGHT_MASKS\n\t\tdirectLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );\n\t\t#endif`,
     )
     .replace(directional, `vbPunctual = 0.0;\n${directional}`);
 }

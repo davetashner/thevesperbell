@@ -209,18 +209,16 @@ describe('stylized material (mw-e37.13)', () => {
     );
   });
 
-  it('AC-1 (mw-e37.444): every point and spot light is multiplied by its slot’s mask, where it reaches', () => {
+  it('AC-1 (mw-e37.444): every point and spot light is multiplied by its slot’s mask', () => {
     const tex = texture();
     setStylizedLightMasks(tex, [{ x0: -12, z0: -5.5, size: 18 }, null]);
     const { fs, defines, uniforms } = compiled();
     expect(defines).toEqual({ VB_LIGHT_MASKS: '' });
-    // Only for a light that reaches the fragment at all: most fragments are out of most lights'
-    // range, and skipping the mask fetch there spares software GL (CI's e2e) most of its cost.
     expect(fs).toContain(
-      '#ifdef VB_LIGHT_MASKS\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );\n\t\t#endif',
+      '#ifdef VB_LIGHT_MASKS\n\t\tdirectLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );\n\t\t#endif',
     );
     expect(fs).toContain(
-      `#ifdef VB_LIGHT_MASKS\n\t\tif ( directLight.visible ) directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );\n\t\t#endif`,
+      `#ifdef VB_LIGHT_MASKS\n\t\tdirectLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );\n\t\t#endif`,
     );
     const rects = uniforms['vbMaskRects']?.value as { x: number; z: number; w: number }[];
     expect(uniforms['vbLightMasks']?.value).toBe(tex);
