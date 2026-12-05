@@ -194,6 +194,16 @@ export function probeGrid(min: Vec3, max: Vec3, height: number): Vec3[] {
   return points;
 }
 
+/** A floor-plan box from `?lightprobe=minX,minZ,maxX,maxZ` (mw-e37.444), or undefined for anything else. */
+export function probeBox(
+  value: string | null,
+): { minX: number; minZ: number; maxX: number; maxZ: number } | undefined {
+  const parts = (value ?? '').split(',').map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return undefined;
+  const [minX = 0, minZ = 0, maxX = 0, maxZ = 0] = parts;
+  return maxX > minX && maxZ > minZ ? { minX, minZ, maxX, maxZ } : undefined;
+}
+
 /** One probe point: where it is, the sim's level there and where it lands on screen. */
 export interface LightProbeSample {
   readonly at: Vec3;
