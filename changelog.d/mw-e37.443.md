@@ -1,0 +1,1 @@
+- Guards and other characters in dark rooms keep their colours again instead of turning into navy silhouettes; dark rooms are no brighter than before.
