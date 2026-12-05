@@ -1,0 +1,1 @@
+- Creatures no longer try to path through a barred door; a pursuer goes the long way round instead of pushing at it. [mw-e42.31]

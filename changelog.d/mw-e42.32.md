@@ -1,0 +1,1 @@
+- A shortcut door whose bar you lift no longer stays shut against a crate or body resting on its far side: it swings open the other way. [mw-e42.32]

@@ -58,6 +58,8 @@ function deps(over: Partial<Deps> = {}): Deps & { lines: string[] } {
 const prompt = (assetId: string, category: string | null): ParsedPrompt => ({
   assetId,
   category,
+  preamble: 'style',
+  swappedPreamble: false,
   text: `${rules.preamble}\n\nbody`,
   dropped: [],
 });
@@ -252,8 +254,29 @@ describe('gen-image-cli', () => {
     await expect(cli.main([plain, tileFile(dir), '--incoming', dir, '--no-tile'], d)).resolves.toBe(0);
     expect(calls[4]?.command).toBe('/bin/mflux/mflux-generate-qwen');
     expect(calls[5]?.command).toBe('/bin/mflux/mflux-generate-flux2');
-    const sidecar = JSON.parse(readFileSync(join(dir, 'misc-a-01', 'v3.json'), 'utf8')) as { seed: number };
+    const sidecar = JSON.parse(readFileSync(join(dir, 'misc-a-01', 'v3.json'), 'utf8')) as { seed: number; preamble: string };
     expect(Number.isInteger(sidecar.seed)).toBe(true);
+    expect(sidecar.preamble).toBe('style bible §14');
+  });
+
+  it('AC-1 (mw-e37.439): a tileable texture prompt on §14 is sent with the §14.2 texture preamble, and says so', async () => {
+    const dir = root();
+    const legacy = tileFile(dir);
+    const calls: Parameters<typeof fakeSpawn>[0] = [];
+    const d = deps({ spawn: fakeSpawn(calls) });
+    await expect(cli.main([legacy, '--incoming', dir, '--seed', '1', '--no-tile'], d)).resolves.toBe(0);
+    expect(d.lines).toContain(`${legacy}: opens with §14; sending the §14.2 texture preamble in its place`);
+    const sent = readFileSync(join(dir, 'tex-stone-01', 'v1.prompt.txt'), 'utf8');
+    expect(sent).toBe(`${rules.texturePreamble}\n\n${TILE}\n\nMATERIAL: stone.`);
+    expect(sent).not.toContain('key light');
+    const sidecar = JSON.parse(readFileSync(join(dir, 'tex-stone-01', 'v1.json'), 'utf8')) as { preamble: string };
+    expect(sidecar.preamble).toBe('style bible §14.2 (texture)');
+    // A file already on §14.2 goes through unchanged, with no swap note.
+    const current = tileFile(dir, `${rules.texturePreamble}\n\n${TILE}\n\nMATERIAL: stone.`);
+    d.lines.length = 0;
+    await expect(cli.main([current, '--incoming', dir, '--seed', '1', '--no-tile'], d)).resolves.toBe(0);
+    expect(d.lines.some((line) => line.includes('§14.2 texture preamble in its place'))).toBe(false);
+    expect(readFileSync(join(dir, 'tex-stone-01', 'v2.prompt.txt'), 'utf8')).toBe(sent);
   });
 
   it('defaultDeps reads HF_HOME and MFLUX_BIN_DIR, falls back under the home folder, and runs the texture CLI', async () => {
