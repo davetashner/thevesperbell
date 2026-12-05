@@ -1,7 +1,8 @@
 // Entry point: node scripts/assets/gen-image-cli.ts <prompt file>… [options]
 //
 // Generates image candidates on this machine with mflux (assets/prompts/README.md, Tooling).
-// Each prompt file's filled block must open with the style bible §14 preamble verbatim; the
+// Each prompt file's filled block must open with the style bible §14 preamble verbatim (§14.2 for
+// tileable textures; a texture prompt still on §14 is sent with §14.2 in its place); the
 // candidates land in assets/_incoming/<asset id>/vN.png with a vN.json provenance sidecar.
 //   --model ID     flux2-klein-4b, qwen-image or z-image-turbo (default: klein for tileable
 //                  textures, qwen-image for everything else; docs/art/local-image-bakeoff.md)
@@ -71,6 +72,7 @@ export async function main(argv: readonly string[], deps: Deps = defaultDeps()):
     const size = values.size === undefined ? undefined : parseSize(values.size);
     for (const { file, prompt } of prompts) {
       if (prompt.category === null) deps.log(`${file}: no §14.1 category add-on after the preamble`);
+      if (prompt.swappedPreamble) deps.log(`${file}: opens with §14; sending the §14.2 texture preamble in its place`);
       await generate(
         {
           promptPath: file,
