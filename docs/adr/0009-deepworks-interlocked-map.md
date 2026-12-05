@@ -95,3 +95,49 @@ that he climbs the deepened shaft, which would put his marks on its walls where 
 - The owner's blind playtest (`mw-e42.22`) ends with a sketch that cannot place two of the three shortcuts.
 - The run-back validator (`mw-e42.20`) cannot meet the budgets without moving a canon area.
 - Waking at the lamp with nothing lost makes deaths in the mine free of tension in playtests: reopen decision 2.
+
+## Revisited 2026-12-05: the mine is compacted around the winch house
+
+The second revisit trigger fired before the validator existed. Building the winch house (`mw-e42.8`, PR #611) in the
+existing grey-box measured it.
+
+**Measurement.** On the navmesh, from the lamp to the camp door: 158 m with the barred door shut and 105 m through it.
+The budget is at most 40 m. The gate wall, where the lamp's window is, and the camp door were 110 m apart in a
+straight line, so no corridor could do better. The same stretch defeated the cage: the silver landing and Vane's
+gallery lay 180 to 220 m north of the shaft, so a vertical shaft from the lamp could not reach them. The grey-box
+(220 by 335 m) had been laid out as a linear descent; an interlocked map needs its far points near the hub in plan.
+
+**Options.**
+
+| Option | Summary | Result |
+| --- | --- | --- |
+| **Compact the mine around the winch house** | The cutting hall and camp come south to within 30 m of the barred door, the galleries wrap round the haulage way, the lower levels stack under the hub so the cage drops straight to them | **Chosen** |
+| Keep the footprint and redefine a shortcut | A shortcut becomes a long safe walk (about 105 m) against a longer patrolled one | **Rejected**: it gives up rule 6 (a web, not a fan), and the cage cannot work at all |
+
+**Decision.** The owner chose compaction on 2026-12-05 (`mw-e42.33`: "Sounds good" to the lead's recommendation). The
+winch house as built in PR #611 is the fixed point. The plan, with coordinates and the planned length of every link,
+is the "Compacted layout" section of [`deepworks.md`](../design/deepworks.md).
+
+**Consequences.**
+
+- The interior shrinks from 196 by 252 m to 134 by 96 m. The levels stay at y 0, -6 and -12, and the cage shaft is
+  one vertical line with three stops.
+- Planned lengths from the lamp: 36 m to the camp door through the barred door and 177 m round; 12 m and a ride to
+  the silver landing; 38 m and a ride to the breach threshold; 37 m to the foot of the grille hatch's ladder. These
+  come from a plan, not the navmesh; each scene bead measures them again.
+- Canon areas move, and none changes in kind. No story bible statement needs an edit. Three points are for the owner
+  to confirm: the galleries reach 96 m into the hill, not 250 m; the cutting hall is 40 by 36 m, not 120 by 60 m; the
+  flooded gallery and the Adit's arrival move from the north-east to under the west wing. One wording in the bible
+  (Captain Hale turning back "at the Bell Line stones") is worth changing, though the compaction did not cause it.
+- The grille hatch ends up near the hub (31 m from the lamp) instead of deep in the galleries. It is still opened
+  only from the ladder below, so it is still found from the far side.
+- Three beads are added for moves no existing bead owns: the top level's fold (the cutting hall and camp come
+  south), Vane's gallery and the breach under the winch house, and the flooded gallery under the west wing.
+  `mw-e42.9` to `.13` and `.23` are rewritten with the plan's coordinates and budgets. `mw-e42.8` AC-3 is met by the
+  first of the new beads.
+- The scene is rebuilt in place over six pull requests, each leaving a mine a walker can cross from the gate to the
+  breach. Tests, e2e specs, the play script and the perf view that name old coordinates change with the zone they
+  name; the list is in `deepworks.md`.
+- Not done: the compacted layout has not been built or played. Whether a 40 by 36 m cutting hall still reads as the
+  goblins' great camp, and whether the first ride and the wings show too much too soon, are for the early playtest
+  (`mw-e42.24`).
