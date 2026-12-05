@@ -61,9 +61,25 @@ export function installGameLight<T>(world: World<T>, field: LightField): World<T
  * Wendmouth Harbour's load under software GL). Light stimuli are left out; they last one tick.
  */
 export function pendingLights<T>(world: World<T>, field: LightField): readonly LightEmitterView[] {
-  const scratch = new LightField(field.config);
+  return pendingField(world, field).lights();
+}
+
+/**
+ * `field` as it will be once its system first runs: a scratch field over the same static occluders,
+ * gathered from `world` as it stands. Sampling it says where the first frame's lights reach
+ * (mw-e37.444), so the renderer can compile for them; `field` and `world` are left as they are.
+ */
+export function pendingField<T>(world: World<T>, field: LightField): LightField {
+  const scratch = new LightField(field.config, field.statics);
   scratch.update(world);
-  return scratch.lights();
+  return scratch;
+}
+
+/** Whether `field` lets the light of emitter `entity` reach `at` (walls and opaque things between). */
+export function lightReaches(field: LightField, entity: EntityId, at: Vec3): boolean {
+  return field
+    .sample(at)
+    .contributions.some((c) => c.source.kind === 'emitter' && c.source.entity === entity);
 }
 
 /** How many lights of each kind the renderer's pool holds. */
@@ -192,6 +208,16 @@ export function probeGrid(min: Vec3, max: Vec3, height: number): Vec3[] {
     }
   }
   return points;
+}
+
+/** A floor-plan box from `?lightprobe=minX,minZ,maxX,maxZ` (mw-e37.444), or undefined for anything else. */
+export function probeBox(
+  value: string | null,
+): { minX: number; minZ: number; maxX: number; maxZ: number } | undefined {
+  const parts = (value ?? '').split(',').map(Number);
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return undefined;
+  const [minX = 0, minZ = 0, maxX = 0, maxZ = 0] = parts;
+  return maxX > minX && maxZ > minZ ? { minX, minZ, maxX, maxZ } : undefined;
 }
 
 /** One probe point: where it is, the sim's level there and where it lands on screen. */

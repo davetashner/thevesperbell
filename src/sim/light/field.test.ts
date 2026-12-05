@@ -135,6 +135,19 @@ describe('light field sampling', () => {
     expect(field.sample(at(0, 1, 0)).contributions).toEqual([]);
   });
 
+  it('a scratch field given another field’s static occluders sees its walls, before that field has gathered anything', () => {
+    const { world, field } = lightWorld();
+    lamp(world, at(0, 1.5, 0), 100, 8);
+    field.statics.add(box(at(2, 0, -3), at(2.2, 3, 3)));
+    const scratch = new LightField(field.config, field.statics);
+    expect(scratch.statics).toBe(field.statics);
+    scratch.update(world);
+    expect(scratch.levelAt(at(1.9, 1.5, 0))).toBeGreaterThan(0);
+    expect(scratch.levelAt(at(3, 1.5, 0))).toBe(0);
+    expect(field.emitterCount).toBe(0); // the field itself is untouched
+    expect(new LightField().statics).not.toBe(field.statics);
+  });
+
   it('AC-2: a wall between an emitter and the sample point stops its contribution', () => {
     const { world, field } = lightWorld();
     const light = lamp(world, at(0, 1.5, 0), 100, 8);

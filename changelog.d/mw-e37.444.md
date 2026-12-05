@@ -1,0 +1,1 @@
+- Lamp and torch light stops at walls and shows only through openings such as grilles and doorways, and dark parts of a level (a side working, an unlit gallery) now look as dark as guards find them. The knight darkens with them.

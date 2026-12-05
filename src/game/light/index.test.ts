@@ -21,7 +21,10 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
+  lightReaches,
+  pendingField,
   pendingLights,
+  probeBox,
   probeGrid,
   selectLights,
 } from './index';
@@ -146,6 +149,31 @@ describe('game light wiring (mw-e03.37)', () => {
     expect(pending.map(shape)).toEqual(field.lights().map(shape));
   });
 
+  it('mw-e37.444: before the first tick, pendingField says where the lights will reach, walls included', () => {
+    const { world, field } = lightingRoom('lighting-room', false);
+    const pending = pendingField(world, field);
+    expect(pending).not.toBe(field);
+    expect(pending.statics).toBe(field.statics); // the same walls
+    expect(field.lights()).toEqual([]);
+    const torch = pending.lights().find((l) => l.entity !== null && l.cone === null);
+    if (torch?.entity == null) throw new Error('no torch');
+    const { entity, position, radius } = torch;
+    // A ring of points most of the way out: some lit, some behind the room's walls.
+    const ring = Array.from({ length: 32 }, (_, i) => ({
+      x: position.x + 0.8 * radius * Math.cos((i * Math.PI) / 16),
+      y: position.y,
+      z: position.z + 0.8 * radius * Math.sin((i * Math.PI) / 16),
+    }));
+    const before = ring.map((at) => lightReaches(pending, entity, at));
+    expect(lightReaches(pending, entity, { ...position, x: position.x + 0.5 })).toBe(true);
+    expect(before).toContain(false);
+    // Nothing reaches from an entity that is no emitter, nor from the empty field.
+    expect(lightReaches(pending, 99999, position)).toBe(false);
+    expect(lightReaches(field, entity, position)).toBe(false);
+    world.step();
+    expect(ring.map((at) => lightReaches(field, entity, at))).toEqual(before);
+  });
+
   it('tells fires from lamps', () => {
     const { world, field, spawn } = lightingRoom();
     const [first] = field.lights();
@@ -209,5 +237,17 @@ describe('light probe (mw-e03.37 AC-1)', () => {
     expect(samples.map((s) => s.at)).toEqual([points[0]]);
     expect(samples[0]?.ndc).toEqual({ x: -0.9, y: -0.4 });
     expect(samples[0]?.level).toBeGreaterThan(0.3);
+  });
+});
+
+describe('probe box (mw-e37.444)', () => {
+  it('reads ?lightprobe=minX,minZ,maxX,maxZ, and nothing else', () => {
+    expect(probeBox('-11,5,6,9')).toEqual({ minX: -11, minZ: 5, maxX: 6, maxZ: 9 });
+    expect(probeBox('')).toBeUndefined();
+    expect(probeBox(null)).toBeUndefined();
+    expect(probeBox('1,2,3')).toBeUndefined();
+    expect(probeBox('a,0,1,1')).toBeUndefined();
+    expect(probeBox('1,0,0,1')).toBeUndefined();
+    expect(probeBox('0,1,1,0')).toBeUndefined();
   });
 });

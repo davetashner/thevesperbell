@@ -235,7 +235,9 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
-  pendingLights,
+  lightReaches,
+  pendingField,
+  probeBox,
   probeGrid,
   selectLights,
   type LightSpawn,
@@ -366,6 +368,7 @@ import { applyLook, lookAt, type TimeOfDayLook } from '@game/light/time-of-day';
 import { Color, type Object3D } from 'three';
 import { createGreyboxView } from '@render/greybox/index';
 import { createLightRig } from '@render/light/index';
+import { lightOccluded } from '@render/light/occlusion';
 import { AnimationController, compileGraph } from '@render/animation/index';
 import {
   createPlayerBody,
@@ -1557,8 +1560,16 @@ function startRenderer(
     // Rendered light mirrors the sim's light field (mw-e03.37): the greybox fill and sun follow its
     // environment, a capped pool of point/spot lights follows the emitters nearest the camera. The
     // e2e reads sim and rendered light of the scene's lit spawns from #app[data-lights], and with
-    // ?lightprobe the sim level at visible floor points from #app[data-light-probe].
-    const lightRig = createLightRig(view.scene);
+    // ?lightprobe the sim level at visible floor points from #app[data-light-probe]: the first floor
+    // piece's, or with ?lightprobe=minX,minZ,maxX,maxZ that box's at the same height (mw-e37.444).
+    // Each drawn light is masked to where the sim's field lets it reach (mw-e37.444), so a lamp's
+    // glow stops at a wall and shows only through an opening, as guards see it.
+    const lightRig = createLightRig(view.scene, {
+      reaches: (entity, at) => lightReaches(light.field, entity, at),
+    });
+    scope.onDispose(() => {
+      lightRig.dispose();
+    });
     const sightWorld = new RapierSightWorld(physics);
     const probeLight = new URLSearchParams(location.search).has('lightprobe');
     let watchedLights: readonly LightSpawn[] = [];
@@ -2119,7 +2130,17 @@ function startRenderer(
         });
       }
       const floor = loaded.layout.pieces[0];
-      if (probeLight && floor !== undefined) probePoints = probeGrid(floor.min, floor.max, 0.02);
+      if (probeLight && floor !== undefined) {
+        const box = probeBox(new URLSearchParams(location.search).get('lightprobe'));
+        probePoints =
+          box === undefined
+            ? probeGrid(floor.min, floor.max, 0.02)
+            : probeGrid(
+                { x: box.minX, y: floor.min.y, z: box.minZ },
+                { x: box.maxX, y: floor.max.y, z: box.maxZ },
+                0.02,
+              );
+      }
       // A controllable player (mw-e02.23) in scenes with a player start; it collides with the
       // scene through the sim's Rapier world (mw-e02.21) and brings the orbit camera (mw-e02.4),
       // which queries the same world read-only to stay out of walls.
@@ -3537,13 +3558,19 @@ function startRenderer(
       // The scene's ways into other scenes (mw-e01.11); answered by `transitions` below.
       if (player !== undefined) installSceneTransitions(world, loaded.layout, player.entity);
       // Size the light pools for the lights the scene starts with before the first frame compiles
-      // its materials, so they compile once rather than again on the first tick (mw-e32.26).
-      const startLights = selectLights(
-        pendingLights(world, light.field),
-        camera.position,
-        lightRig.caps,
+      // its materials, so they compile once rather than again on the first tick (mw-e32.26). The
+      // same for the light masks: they are compiled in only when a wall cuts into a light
+      // (mw-e37.444), so say now whether one cuts into a light the scene starts with.
+      const startField = pendingField(world, light.field);
+      const startLights = selectLights(startField.lights(), camera.position, lightRig.caps);
+      lightRig.reserve(
+        startLights.points.length,
+        startLights.spots.length,
+        [...startLights.points, ...startLights.spots].some((l) => {
+          const { entity } = l;
+          return entity !== null && lightOccluded(l, (at) => lightReaches(startField, entity, at));
+        }),
       );
-      lightRig.reserve(startLights.points.length, startLights.spots.length);
       label.textContent = sceneLabel(scene, __BUILD_SHA__);
       root.dataset['scene'] = scene.id;
     } else {
