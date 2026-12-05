@@ -2896,6 +2896,11 @@
                     "description": "Sky colour, #RRGGBB.",
                     "type": "string",
                     "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "fog": {
+                    "description": "Distance fog colour, #RRGGBB (mw-e29.21); default: the environment fog colour at every hour.",
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
                   }
                 },
                 "required": [

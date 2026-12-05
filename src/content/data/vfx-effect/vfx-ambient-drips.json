@@ -1,40 +1,46 @@
 {
   "id": "vfx-ambient-drips",
-  "notes": "Ambient (mw-e29.14): water dripping from a ceiling, a beam or a leaking pipe now and then (style bible §7 water #3F7FA0). Placed at the drip point by scene `ambientVfx` entries; the drop falls about 2 m.",
+  "notes": "Ambient (mw-e29.14, mw-e29.20): water dripping from a ceiling, a beam or a leaking pipe (style bible §7 water #3F7FA0): one drop each 0.8 s falls about 1.75 m in 0.6 s. Placed at the drip point by scene `ambientVfx` entries; a `vfx-ambient-drip-ripple` placed on the floor below rings out as each drop lands.",
   "priority": 10,
-  "duration": 1,
+  "duration": 0.8,
   "loop": true,
   "lowRateScale": 0.5,
   "emitters": [
     {
       "id": "drops",
-      "texture": "vfx-base-soft-circle-01",
+      "texture": "vfx-ambient-drop-01",
       "blend": "alpha",
-      "rate": 2.5,
+      "rate": 0,
+      "bursts": [
+        {
+          "at": 0,
+          "count": 1
+        }
+      ],
       "lifetime": {
         "min": 0.6,
-        "max": 0.65
+        "max": 0.6
       },
-      "spawnRadius": 0.15,
+      "spawnRadius": 0,
       "gravity": 9.8,
       "size": [
         {
           "t": 0,
-          "v": 0.05
+          "v": 0.14
         },
         {
           "t": 1,
-          "v": 0.07
+          "v": 0.2
         }
       ],
       "color": [
         {
           "t": 0,
-          "color": "#CFEFFF"
+          "color": "#DDF3FF"
         },
         {
           "t": 1,
-          "color": "#4FA3D0"
+          "color": "#8FC3E0"
         }
       ],
       "alpha": [
@@ -43,8 +49,8 @@
           "v": 0.9
         },
         {
-          "t": 0.9,
-          "v": 0.8
+          "t": 0.95,
+          "v": 0.85
         },
         {
           "t": 1,

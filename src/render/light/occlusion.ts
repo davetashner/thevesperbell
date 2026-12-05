@@ -8,7 +8,9 @@
 //   flame's and a metre below it, about knee height under a lamp or a sconce). The stylized shader
 //   multiplies the light by the mask at the fragment, offset a little along its normal so a wall's
 //   lit face samples the room it faces and its back face the room behind. Masks for every slot live
-//   in one small texture, so the shader gains one sampler and no program variant.
+//   in one small texture and one sampler. Only a light a wall actually cuts into is masked
+//   (maskOccluded): the shader's mask code costs software GL about 2 ms a frame, so the stylized
+//   material compiles it in only once the rig has such a light.
 // - Ambient zones: the sim's ambient zones (a dark side working, a lit hall) as boxes with a fill
 //   scale against the scene's ambient, which the stylized shader applies to the hemisphere fill.
 //
@@ -84,6 +86,34 @@ export function bakeMask(
     }
   }
   return changed;
+}
+
+/**
+ * Whether a baked mask `tile` darkens anything `light` would otherwise light: a dark cell whose
+ * centre is within the light's radius on the plan. (Cells in the square's corners are beyond its
+ * reach, so always dark.) False means the light needs no mask. A spot's mask is dark outside its
+ * cone too, so a spot short of a full circle always counts as occluded.
+ */
+export function maskOccluded(light: MaskedLight, tile: Uint8Array): boolean {
+  const cell = (2 * light.radius) / MASK_SIZE;
+  // A hair inside the radius, so rounding at the very edge never reads as a wall.
+  const reach = light.radius * (1 - 1e-6);
+  const reach2 = reach * reach;
+  for (let j = 0; j < MASK_SIZE; j++) {
+    const dz = (j + 0.5) * cell - light.radius;
+    for (let i = 0; i < MASK_SIZE; i++) {
+      const dx = (i + 0.5) * cell - light.radius;
+      if (tile[j * MASK_SIZE + i] === 0 && dx * dx + dz * dz < reach2) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether anything cuts into `light` as `reaches` has it: its mask, baked and tested, kept nowhere. */
+export function lightOccluded(light: MaskedLight, reaches: (position: Vec3) => boolean): boolean {
+  const tile = new Uint8Array(MASK_SIZE * MASK_SIZE);
+  bakeMask(light, reaches, tile);
+  return maskOccluded(light, tile);
 }
 
 /** The ambient fill as the renderer draws it: one level for the hemisphere, and zone scales on it. */

@@ -21,6 +21,8 @@ import {
   lightReadout,
   lightSpawns,
   lightTints,
+  lightReaches,
+  pendingField,
   pendingLights,
   probeBox,
   probeGrid,
@@ -145,6 +147,31 @@ describe('game light wiring (mw-e03.37)', () => {
     // The same emitters (the crate's physics body settles a little in the step, so not positions).
     const shape = (l: LightEmitterView) => [l.entity, l.radius, l.level, l.cone];
     expect(pending.map(shape)).toEqual(field.lights().map(shape));
+  });
+
+  it('mw-e37.444: before the first tick, pendingField says where the lights will reach, walls included', () => {
+    const { world, field } = lightingRoom('lighting-room', false);
+    const pending = pendingField(world, field);
+    expect(pending).not.toBe(field);
+    expect(pending.statics).toBe(field.statics); // the same walls
+    expect(field.lights()).toEqual([]);
+    const torch = pending.lights().find((l) => l.entity !== null && l.cone === null);
+    if (torch?.entity == null) throw new Error('no torch');
+    const { entity, position, radius } = torch;
+    // A ring of points most of the way out: some lit, some behind the room's walls.
+    const ring = Array.from({ length: 32 }, (_, i) => ({
+      x: position.x + 0.8 * radius * Math.cos((i * Math.PI) / 16),
+      y: position.y,
+      z: position.z + 0.8 * radius * Math.sin((i * Math.PI) / 16),
+    }));
+    const before = ring.map((at) => lightReaches(pending, entity, at));
+    expect(lightReaches(pending, entity, { ...position, x: position.x + 0.5 })).toBe(true);
+    expect(before).toContain(false);
+    // Nothing reaches from an entity that is no emitter, nor from the empty field.
+    expect(lightReaches(pending, 99999, position)).toBe(false);
+    expect(lightReaches(field, entity, position)).toBe(false);
+    world.step();
+    expect(ring.map((at) => lightReaches(field, entity, at))).toEqual(before);
   });
 
   it('tells fires from lamps', () => {

@@ -1,6 +1,6 @@
 // The placeholder VFX texture set (mw-e29.2): one entry per final asset id from the asset plan's base
 // textures and decals (e37-asset-vfx-base-textures-decals: 16 ids), so approved art drops in under
-// the same ids. Sizes are small on purpose (the whole set stays far under its 1.5 MB budget); final
+// the same ids, and the four ambient sprites (mw-e29.20). Sizes are small on purpose (the whole set stays far under its 1.5 MB budget); final
 // sheets are 512² or 1024² (style bible §8).
 
 import type { TextureSpec } from './recipes.ts';
@@ -35,5 +35,10 @@ export function placeholderTextureSpecs(): TextureSpec[] {
     single('vfx-decal-frost-01', 'frost', 128),
     single('vfx-decal-wet-01', 'wet', 128),
     single('vfx-decal-arrow-hole-01', 'arrow-hole', 64),
+    // Ambient environment sprites (mw-e29.20): procedural, so no asset approval is owed yet.
+    single('vfx-ambient-glow-01', 'glow'),
+    { id: 'vfx-ambient-leaf-4x2-01', kind: 'leaf', cell: 32, cols: 4, rows: 2 },
+    single('vfx-ambient-drop-01', 'drop', 32),
+    single('vfx-ambient-ripple-01', 'ripple'),
   ];
 }

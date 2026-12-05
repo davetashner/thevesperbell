@@ -52,6 +52,11 @@ export interface EnvironmentView {
    * `sky` (#RRGGBB; undefined keeps the scene's own). No-op without a dome.
    */
   setSky(sky: string | undefined, minute: number): void;
+  /**
+   * Sets the distance fog colour (#RRGGBB) for the hour (mw-e29.21: a day and night look's fog key);
+   * undefined restores the scene's own. No-op without fog.
+   */
+  setFog(colour: string | undefined): void;
   /** Removes the fog, backdrop and sky dome and frees their GPU resources. */
   dispose(): void;
 }
@@ -70,12 +75,17 @@ export function applyEnvironment(
   options: EnvironmentOptions,
 ): EnvironmentView {
   if (environment === undefined) {
-    return { backdrop: () => undefined, setSky: () => undefined, dispose: () => undefined };
+    return {
+      backdrop: () => undefined,
+      setSky: () => undefined,
+      setFog: () => undefined,
+      dispose: () => undefined,
+    };
   }
   if (environment.sky !== undefined) scene.background = new Color(environment.sky);
-  if (environment.fog !== undefined) {
-    scene.fog = new Fog(environment.fog.color, environment.fog.near, environment.fog.far);
-  }
+  const fogDef = environment.fog;
+  const fog = fogDef === undefined ? undefined : new Fog(fogDef.color, fogDef.near, fogDef.far);
+  if (fog !== undefined) scene.fog = fog;
   // The procedural dome (scenes that ask for one) paints over the flat sky colour; it starts at the
   // scene's dome minute and follows the game clock once the caller sets it (day and night scenes).
   let dome: SkyDomeView | undefined;
@@ -118,6 +128,10 @@ export function applyEnvironment(
     setSky(sky, minute) {
       if (dome === undefined || settings === undefined) return;
       dome.update(skyAt(settings, sky ?? baseSky, minute));
+    },
+    setFog(colour) {
+      if (fog === undefined || fogDef === undefined) return;
+      fog.color.set(colour ?? fogDef.color);
     },
     dispose() {
       cancelled = true;

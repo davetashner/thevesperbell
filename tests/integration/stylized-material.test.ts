@@ -34,6 +34,8 @@ const texture = (): DataTexture => new DataTexture(new Uint8Array(4), 1, 1);
 afterEach(() => {
   setStylizedQuality('high');
   useStylizedPreset('day');
+  setStylizedAmbientZones(1, []);
+  setStylizedLightMasks(null, []);
 });
 
 describe('stylized material (mw-e37.13)', () => {
@@ -166,6 +168,31 @@ describe('stylized material (mw-e37.13)', () => {
     const copy = cobble.clone();
     expect(copy.triplanar).toBe(cobble.triplanar);
     expect(copy.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+    // What the scene's light needs (mw-e37.444) is compiled into the triplanar program as into any
+    // other: textured surfaces still share one program, a different one from the scene without.
+    const triKey = cobble.customProgramCacheKey();
+    const version = cobble.version;
+    setStylizedLightMasks(texture(), []);
+    setStylizedAmbientZones(1, [
+      { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 }, scale: 0.5 },
+    ]);
+    expect(cobble.version).toBe(version + 2);
+    expect(cobble.customProgramCacheKey()).not.toBe(triKey);
+    expect(slate.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+    expect(cobble.customProgramCacheKey()).not.toBe(
+      new StylizedMaterial({ extension }).customProgramCacheKey(),
+    );
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    cobble.onBeforeCompile(shader);
+    expect(shader.defines).toEqual({ USE_VB_TRIPLANAR: '', VB_ZONES: 1, VB_LIGHT_MASKS: '' });
+    setStylizedLightMasks(null, []);
+    setStylizedAmbientZones(1, []);
+    expect(cobble.customProgramCacheKey()).toBe(triKey);
   });
 
   it('mw-e37.450 AC-1: the triplanar program projects world position along the face axis, gradients from world space', () => {
@@ -235,8 +262,8 @@ describe('stylized material (mw-e37.13)', () => {
     expect(material.customProgramCacheKey()).toBe(key);
   });
 
-  it('AC-4 (mw-e37.444): a sim ambient zone darker than its scene scales the drawn fill down inside it', () => {
-    const material = new StylizedMaterial();
+  /** What a stylized material compiles as things stand: its patched shader, defines and uniforms. */
+  const compiled = (material = new StylizedMaterial()) => {
     const shader = {
       uniforms: {},
       defines: {},
@@ -244,61 +271,132 @@ describe('stylized material (mw-e37.13)', () => {
       fragmentShader: ShaderLib.physical.fragmentShader,
     } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
     material.onBeforeCompile(shader);
-    // The loop room: scene ambient 0.26, the side working behind the gallery's east wall 0.05.
-    const fill = zoneFill(0.26, [
+    return {
+      fs: shader.fragmentShader,
+      defines: shader.defines,
+      uniforms: shader.uniforms as Record<string, { value: unknown }>,
+    };
+  };
+  // The loop room: scene ambient 0.26, the side working behind the gallery's east wall 0.05.
+  const loopRoomFill = () =>
+    zoneFill(0.26, [
       { id: 'side-working', min: { x: 33, y: 0, z: 28 }, max: { x: 37, y: 3, z: 48 }, level: 0.05 },
     ]);
+
+  it('AC-4 (mw-e37.444): a sim ambient zone darker than its scene scales the drawn fill down inside it', () => {
+    const fill = loopRoomFill();
     setStylizedAmbientZones(fill.outside, fill.zones);
-    const uniforms = shader.uniforms as Record<string, { value: unknown }>;
-    expect(uniforms['vbZoneCount']?.value).toBe(1);
+    const { fs, defines, uniforms } = compiled();
+    // The loop is compiled for the scene's zone count: one zone, one pass.
+    expect(defines).toEqual({ VB_ZONES: 1 });
+    expect(fs).toContain('for ( int z = 0; z < VB_ZONES; z ++ )');
     expect(uniforms['vbZoneOutside']?.value).toBe(1);
     const zone = (uniforms['vbZoneMin']?.value as { w: number; x: number }[])[0];
     expect(zone?.x).toBe(33);
     expect(zone?.w).toBeCloseTo(0.05 / 0.26);
     expect(zone?.w).toBeLessThan(1);
     // The fill is scaled where three has summed it, before light maps, and only there.
-    const fs = shader.fragmentShader;
     expect(fs.indexOf('irradiance *= vbFill;')).toBeGreaterThan(
       fs.indexOf('getHemisphereLightIrradiance'),
     );
     expect(fs.indexOf('irradiance *= vbFill;')).toBeLessThan(
       fs.indexOf('#include <lights_fragment_maps>'),
     );
-    setStylizedAmbientZones(1, []);
-    expect(uniforms['vbZoneCount']?.value).toBe(0);
   });
 
-  it('AC-1 (mw-e37.444): every point and spot light is multiplied by its slot’s mask, with no new program', () => {
-    const material = new StylizedMaterial();
-    const key = material.customProgramCacheKey();
-    const shader = {
-      uniforms: {},
-      defines: {},
-      vertexShader: ShaderLib.physical.vertexShader,
-      fragmentShader: ShaderLib.physical.fragmentShader,
-    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
-    material.onBeforeCompile(shader);
-    const fs = shader.fragmentShader;
-    // Only for a light that reaches the fragment at all: most fragments are out of most lights'
-    // range, and skipping the mask fetch there keeps software GL (CI's e2e) at main's frame time.
-    expect(fs).toContain(
-      'if ( directLight.visible ) directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );',
-    );
-    expect(fs).toContain(
-      `directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
-    );
-    expect(shader.defines).toEqual({});
-    expect(material.customProgramCacheKey()).toBe(key);
-    const rects = (
-      shader.uniforms as Record<string, { value: { x: number; z: number; w: number }[] }>
-    )['vbMaskRects']?.value;
+  it('AC-1 (mw-e37.444): every point and spot light is multiplied by its slot’s mask', () => {
     const tex = texture();
     setStylizedLightMasks(tex, [{ x0: -12, z0: -5.5, size: 18 }, null]);
-    expect(rects?.[0]).toMatchObject({ x: -12, y: -5.5, z: 1 / 18, w: 1 });
-    expect(rects?.[1]?.w).toBe(0);
+    const { fs, defines, uniforms } = compiled();
+    expect(defines).toEqual({ VB_LIGHT_MASKS: '' });
+    expect(fs).toContain(
+      '#ifdef VB_LIGHT_MASKS\n\t\tdirectLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );\n\t\t#endif',
+    );
+    expect(fs).toContain(
+      `#ifdef VB_LIGHT_MASKS\n\t\tdirectLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );\n\t\t#endif`,
+    );
+    const rects = uniforms['vbMaskRects']?.value as { x: number; z: number; w: number }[];
+    expect(uniforms['vbLightMasks']?.value).toBe(tex);
+    expect(rects[0]).toMatchObject({ x: -12, y: -5.5, z: 1 / 18, w: 1 });
+    // A light no wall cuts into has no rect: the shader skips its fetch.
+    expect(rects[1]?.w).toBe(0);
     // No texture: nothing is masked.
     setStylizedLightMasks(null, [{ x0: 0, z0: 0, size: 1 }]);
-    expect(rects?.[0]?.w).toBe(0);
+    expect(rects[0]?.w).toBe(0);
+  });
+
+  it('mw-e37.444: a scene compiles only the zone loop and the light masks it uses, and never shares a program across that', () => {
+    // No zones, no masked lights (most scenes): no define, and the plain key.
+    const material = new StylizedMaterial();
+    const plainKey = material.customProgramCacheKey();
+    expect(compiled(material).defines).toEqual({});
+    // Every use of a mask or a zone in the source sits under its define, so none of it compiles.
+    const { fs } = compiled(material);
+    const guarded = (name: string): boolean => {
+      let depth = 0;
+      for (const line of fs.split('\n')) {
+        const text = line.trim();
+        if (/^#if.*\b(VB_LIGHT_MASKS|VB_ZONES)\b/.test(text)) depth++;
+        else if (depth > 0 && text.startsWith('#if')) depth++;
+        else if (depth > 0 && text.startsWith('#endif')) depth--;
+        else if (depth === 0 && !text.startsWith('//') && text.includes(name)) return false;
+      }
+      return true;
+    };
+    for (const name of [
+      'vbLightMask',
+      'vbMaskRects',
+      'vbZoneMin',
+      'vbZoneMax',
+      'vbFill',
+      'vbProbe',
+      'vbPlan',
+    ]) {
+      expect(fs).toContain(name);
+      expect(guarded(name), name).toBe(true);
+    }
+
+    // Zones: the count is the define and part of the key; live materials take the new program.
+    const version = material.version;
+    const fill = loopRoomFill();
+    setStylizedAmbientZones(fill.outside, fill.zones);
+    expect(material.version).toBe(version + 1);
+    const zoneKey = material.customProgramCacheKey();
+    expect(zoneKey).not.toBe(plainKey);
+    expect(compiled(material).defines).toEqual({ VB_ZONES: 1 });
+    // The same count again (a zone moved, the clock relit the scene): the same program, no recompile.
+    setStylizedAmbientZones(0.5, fill.zones);
+    expect(material.version).toBe(version + 1);
+    setStylizedAmbientZones(1, [...fill.zones, ...fill.zones]);
+    expect(material.version).toBe(version + 2);
+    expect(compiled(material).defines).toEqual({ VB_ZONES: 2 });
+    expect(material.customProgramCacheKey()).not.toBe(zoneKey);
+
+    // Light masks: on with a texture, off without; each way is one recompile, and its own key.
+    const bothOff = material.customProgramCacheKey();
+    const tex = texture();
+    setStylizedLightMasks(tex, [{ x0: 0, z0: 0, size: 1 }]);
+    expect(material.version).toBe(version + 3);
+    setStylizedLightMasks(tex, []);
+    expect(material.version).toBe(version + 3);
+    expect(compiled(material).defines).toEqual({ VB_ZONES: 2, VB_LIGHT_MASKS: '' });
+    expect(material.customProgramCacheKey()).not.toBe(bothOff);
+    // A material made now (the next area's) is keyed the same way, so the two can share a program.
+    expect(new StylizedMaterial().customProgramCacheKey()).toBe(material.customProgramCacheKey());
+
+    // The area ends (its view and light rig reset both): back to the plain program.
+    setStylizedAmbientZones(1, []);
+    setStylizedLightMasks(null, []);
+    expect(material.version).toBe(version + 5);
+    expect(material.customProgramCacheKey()).toBe(plainKey);
+    expect(compiled(material).defines).toEqual({});
+    // With an ORM mask bound the defines add up.
+    setStylizedLightMasks(tex, []);
+    expect(compiled(new StylizedMaterial({ maskMap: texture() })).defines).toEqual({
+      USE_VB_MASKMAP: '',
+      USE_UV: '',
+      VB_LIGHT_MASKS: '',
+    });
   });
 
   it('AC-4: Low hides normal maps from the shader and High brings them back', () => {
