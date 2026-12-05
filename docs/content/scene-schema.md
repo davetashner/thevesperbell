@@ -454,6 +454,12 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `ambience` | list of object | — | Ambience zones placed over regions of the scene or all of it (mw-e28.13). |
 | `ambience[].zone` | ref → ambience | required | The ambience zone that plays here. |
 | `ambience[].region` | id | — | Id of one of the scene’s regions; leave out to cover the whole scene. |
+| `ambientVfx` | list of object | — | Ambient environment effects (mw-e29.14): dust, fireflies, leaves, fog, drips. Render only. |
+| `ambientVfx[].effect` | ref → vfx-effect | required | The looping VFX effect, e.g. vfx-ambient-fireflies. |
+| `ambientVfx[].at` | list of any (at least 3) | required | Position in grid cells (x, y, z), snapped to SCENE_SNAP_STEP. |
+| `ambientVfx[].spread` | list of any (at least 3) | `[0,0,0]` | Half-size of the box the copies scatter over, metres (x, y, z). |
+| `ambientVfx[].count` | integer 1–32 | `1` | Copies of the effect scattered over the box. |
+| `ambientVfx[].when` | `"always"` \| `"day"` \| `"night"` | `"always"` | Runs always, or only by day (05:30-20:00 on the game clock) or by night. |
 | `prefabs` | list of object | — | Puzzle prefab instances (mw-e15.4); expanded into spawns and signal graphs when the content loads, so a loaded scene never has this field. |
 | `prefabs[].id` | id | required | Instance id: prefixes its spawns and names its signal graph. |
 | `prefabs[].prefab` | ref → prefab | required | The prefab to place. |

@@ -1,0 +1,67 @@
+{
+  "id": "vfx-ambient-leaves",
+  "notes": "Ambient (mw-e29.14): leaves drifting down under trees, falling slowly with a sideways drift, green turning autumn brown. Placed high (4-8 m) by scene `ambientVfx` entries in forests and by the town's trees. Placeholder dot until a leaf sprite is approved. A burst of 4 each 9 s period means the effect is already showing when the player arrives.",
+  "priority": 10,
+  "duration": 9,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "leaves",
+      "texture": "vfx-base-shard-01",
+      "blend": "alpha",
+      "rate": 1,
+      "bursts": [
+        {
+          "at": 0,
+          "count": 4
+        }
+      ],
+      "lifetime": {
+        "min": 6,
+        "max": 9
+      },
+      "speed": {
+        "min": 0.3,
+        "max": 0.9
+      },
+      "coneDeg": 180,
+      "spawnRadius": 3,
+      "gravity": 0.6,
+      "drag": 1.2,
+      "size": 0.14,
+      "color": [
+        {
+          "t": 0,
+          "color": "#7A8F3A"
+        },
+        {
+          "t": 0.5,
+          "color": "#A8742E"
+        },
+        {
+          "t": 1,
+          "color": "#7A4A22"
+        }
+      ],
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.1,
+          "v": 0.95
+        },
+        {
+          "t": 0.85,
+          "v": 0.9
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

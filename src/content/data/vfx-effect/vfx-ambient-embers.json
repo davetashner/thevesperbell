@@ -1,0 +1,82 @@
+{
+  "id": "vfx-ambient-embers",
+  "notes": "Ambient (mw-e29.14): sparks drifting up off a burning light source (style bible §2.3 Fire), attached by the ambient controller to every scene spawn that burns, with no per-torch authoring. A few at a time, each flickering as it rises and cools from flame yellow to ember red. Counts against the ambient share of the particle budget.",
+  "priority": 15,
+  "duration": 1,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "embers",
+      "texture": "vfx-base-soft-circle-01",
+      "blend": "additive",
+      "rate": 5,
+      "lifetime": {
+        "min": 1.2,
+        "max": 2.2
+      },
+      "speed": {
+        "min": 0.4,
+        "max": 0.9
+      },
+      "coneDeg": 25,
+      "spawnRadius": 0.12,
+      "gravity": -0.35,
+      "drag": 0.6,
+      "size": [
+        {
+          "t": 0,
+          "v": 0.07
+        },
+        {
+          "t": 1,
+          "v": 0.03
+        }
+      ],
+      "color": [
+        {
+          "t": 0,
+          "color": "#FFD36B"
+        },
+        {
+          "t": 0.5,
+          "color": "#FF7A1A"
+        },
+        {
+          "t": 1,
+          "color": "#C8331A"
+        }
+      ],
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.1,
+          "v": 1
+        },
+        {
+          "t": 0.3,
+          "v": 0.5
+        },
+        {
+          "t": 0.45,
+          "v": 1
+        },
+        {
+          "t": 0.65,
+          "v": 0.4
+        },
+        {
+          "t": 0.8,
+          "v": 0.8
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

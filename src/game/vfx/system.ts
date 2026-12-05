@@ -9,6 +9,10 @@
 // A looping effect that is culled or refused is kept dormant (no particles, no budget) and starts
 // when it is in range and fits; a one-shot effect gets no handle instead.
 //
+// Ambient environment effects (mw-e29.14: dust, embers, fireflies, leaves, fog, drips) are spawned
+// with `ambient: true` and together reserve at most AMBIENT_BUDGET_SHARE of the cap: a looping
+// ambient effect that would go over waits dormant, like one the full budget refused.
+//
 // Presentation only: randomness comes from the system's own RNG stream (never a sim stream), entity
 // positions are read through an injected resolver, and nothing here writes to the sim. Spawning an
 // unknown effect returns null and, in dev builds, leaves a magenta marker where it would have been.
@@ -17,6 +21,8 @@ import type { EntityId, Quat, Vec3 } from '@sim/index';
 import { VFX_QUALITY_TIERS, type VfxBlendMode, type VfxQualityTier } from '@content/index';
 import { Rng } from '@sim/index';
 import {
+  AMBIENT_BUDGET_SHARE,
+  ambientCap,
   lodScale,
   ParticleBudget,
   VFX_LOD_TIERS,
@@ -88,6 +94,8 @@ export interface VfxSpawnOptions {
     /** 0–1 emission multiplier (fewer particles for a weaker hit). Default 1. */
     readonly intensity?: number;
   };
+  /** An ambient environment effect: counts against the ambient share of the cap. Default false. */
+  readonly ambient?: boolean;
 }
 
 /** A spawned effect. Stale handles are ignored by every call. */
@@ -117,6 +125,8 @@ export interface VfxStats {
   readonly cap: number;
   /** Particles reserved by running effects. */
   readonly reserved: number;
+  /** Of those, particles reserved by ambient effects (at most the ambient share of the cap). */
+  readonly ambient: number;
   /** Particles alive. */
   readonly particles: number;
   /** Running effects. */
@@ -145,6 +155,8 @@ export interface VfxSystemOptions {
   readonly lod?: readonly VfxLodTier[];
   readonly seed?: number;
   readonly anchors?: VfxAnchorResolver;
+  /** Share of the cap ambient effects may reserve; default AMBIENT_BUDGET_SHARE. */
+  readonly ambientShare?: number;
   /** Dev build: unknown effects leave a marker. Default: the Vite build mode. */
   readonly dev?: boolean;
   readonly warn?: (message: string) => void;
@@ -177,6 +189,7 @@ class EffectInstance {
   stopped = false;
   dormant = false;
   worldRotation = false;
+  ambient = false;
   entity: EntityId | undefined;
   socket: string | undefined;
   readonly origin = { x: 0, y: 0, z: 0 };
@@ -219,6 +232,9 @@ export class VfxSystem {
   readonly #markers: Mutable<VfxMarkers> = { data: this.#markerData, count: 0 };
   readonly #camera = { x: 0, y: 0, z: 0 };
   readonly #counters = { culled: 0, refused: 0, evicted: 0, missing: 0, particles: 0 };
+  readonly #ambientShare: number;
+  /** Particles reserved by running ambient effects. */
+  #ambientUsed = 0;
   #tier: VfxQualityTier;
   #time = 0;
   #nextHandle = 1;
@@ -230,6 +246,7 @@ export class VfxSystem {
     this.#caps = options.caps ?? VFX_PARTICLE_CAPS;
     this.#lod = options.lod ?? VFX_LOD_TIERS;
     this.#budget = new ParticleBudget(this.#caps[this.#tier]);
+    this.#ambientShare = options.ambientShare ?? AMBIENT_BUDGET_SHARE;
     this.#rng = Rng.create(options.seed ?? DEFAULT_VFX_SEED).stream('presentation.vfx');
     this.#anchors = options.anchors ?? (() => undefined);
     this.#dev = options.dev ?? import.meta.env.DEV;
@@ -293,6 +310,15 @@ export class VfxSystem {
   setTier(tier: VfxQualityTier): void {
     this.#tier = tier;
     for (const victim of this.#budget.setCap(this.#caps[tier])) this.#evict(victim);
+    // Ambient effects over their share of the new cap go too, lowest priority then oldest.
+    const share = ambientCap(this.#budget.cap, this.#ambientShare);
+    if (this.#ambientUsed <= share) return;
+    const ambient = this.#live.filter((inst) => inst.ambient && !inst.dormant);
+    ambient.sort((a, b) => a.priority - b.priority || a.seq - b.seq);
+    for (const inst of ambient) {
+      if (this.#ambientUsed <= share) break;
+      this.#evict(inst);
+    }
   }
 
   /** Where the camera is, for distance culling of the next spawns (update sets it too). */
@@ -351,6 +377,7 @@ export class VfxSystem {
     inst.entity = options.entity;
     inst.socket = socket;
     inst.worldRotation = options.worldRotation ?? false;
+    inst.ambient = options.ambient ?? false;
     copyQuat(inst.local, options.rotation ?? IDENTITY);
     this.#place(inst, anchor);
     for (const s of inst.emitters) {
@@ -381,7 +408,9 @@ export class VfxSystem {
     const effect = inst.effect;
     const scale = lod * tierScale(effect, this.#tier) * inst.intensity;
     const cost = effectCost(effect, this.#tier, scale);
-    const victims = this.#budget.request(effect.priority, cost);
+    const overShare =
+      inst.ambient && this.#ambientUsed + cost > ambientCap(this.#budget.cap, this.#ambientShare);
+    const victims = overShare ? undefined : this.#budget.request(effect.priority, cost);
     if (victims === undefined) {
       if (counting) this.#counters.refused++;
       return false;
@@ -396,12 +425,14 @@ export class VfxSystem {
       s.limit = runsOn(s.emitter, this.#tier) ? emitterCapacity(s.emitter, effect, scale) : 0;
     }
     this.#budget.add(inst);
+    if (inst.ambient) this.#ambientUsed += cost;
     return true;
   }
 
   /** Puts a running instance to sleep: its particles vanish and its reservation is freed. */
   #sleep(inst: EffectInstance): void {
     this.#budget.remove(inst);
+    if (inst.ambient) this.#ambientUsed -= inst.cost;
     inst.dormant = true;
     inst.cost = 0;
     for (const s of inst.emitters) s.count = 0;
@@ -434,6 +465,8 @@ export class VfxSystem {
 
   #kill(inst: EffectInstance): void {
     this.#budget.remove(inst);
+    if (inst.ambient) this.#ambientUsed -= inst.cost; // 0 while dormant
+    inst.cost = 0;
     this.#byHandle.delete(inst.handle);
     inst.handle = 0;
     for (const s of inst.emitters) s.count = 0;
@@ -652,6 +685,7 @@ export class VfxSystem {
       tier: this.#tier,
       cap: this.#budget.cap,
       reserved: this.#budget.used,
+      ambient: this.#ambientUsed,
       particles,
       effects,
       dormant,

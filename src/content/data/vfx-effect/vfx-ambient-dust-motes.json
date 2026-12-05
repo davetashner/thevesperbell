@@ -1,0 +1,56 @@
+{
+  "id": "vfx-ambient-dust-motes",
+  "notes": "Ambient (mw-e29.14): dust motes hanging in a shaft of light indoors, barely moving, catching the light as they turn (alpha flickers gently). Placed by scene `ambientVfx` entries along a window or sun shaft. Warm, faint, tiny: atmosphere, not a cloud.",
+  "priority": 10,
+  "duration": 1,
+  "loop": true,
+  "lowRateScale": 0.5,
+  "emitters": [
+    {
+      "id": "motes",
+      "texture": "vfx-base-soft-circle-01",
+      "blend": "additive",
+      "rate": 6,
+      "lifetime": {
+        "min": 5,
+        "max": 8
+      },
+      "speed": {
+        "min": 0.02,
+        "max": 0.08
+      },
+      "coneDeg": 180,
+      "spawnRadius": 1.4,
+      "gravity": 0.004,
+      "drag": 0.1,
+      "size": 0.05,
+      "color": "#FFE7B0",
+      "alpha": [
+        {
+          "t": 0,
+          "v": 0
+        },
+        {
+          "t": 0.2,
+          "v": 0.55
+        },
+        {
+          "t": 0.4,
+          "v": 0.25
+        },
+        {
+          "t": 0.6,
+          "v": 0.6
+        },
+        {
+          "t": 0.8,
+          "v": 0.3
+        },
+        {
+          "t": 1,
+          "v": 0
+        }
+      ]
+    }
+  ]
+}

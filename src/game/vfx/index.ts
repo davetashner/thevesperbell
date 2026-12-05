@@ -2,6 +2,8 @@
 // Renderer-agnostic; src/render/vfx draws the batches. Event → effect mapping is e29.3's cue sheets.
 
 export {
+  AMBIENT_BUDGET_SHARE,
+  ambientCap,
   lodScale,
   ParticleBudget,
   VFX_LOD_TIERS,
@@ -64,3 +66,4 @@ export * from './magic-materials.ts';
 export * from './corpse-glue.ts';
 export * from './arrow-fx.ts';
 export * from './awareness-fx.ts';
+export * from './ambient.ts';
