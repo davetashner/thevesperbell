@@ -1,0 +1,1 @@
+- The Deepworks winch house is now the mine's hub: an unlit rest lamp in the window by the front gate, the cage shaft, and a door barred from its far side that opens a straight way back from the goblin camp's door. [mw-e42.8]

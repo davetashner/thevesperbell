@@ -1,7 +1,7 @@
 # The Vesper Bell — Visual Style Bible
 
-> Status: **SIGNED OFF v1.0 — 2026-09-27** (owner; bead `mw-e37.1`). Changes from here on need a change-log
-> entry (§18).
+> Status: **SIGNED OFF v1.0 — 2026-09-27** (owner; bead `mw-e37.1`); current **v1.1** (§18). Changes from here on
+> need a change-log entry (§18).
 > Subordinate to `CONSTITUTION.md` and `docs/backlog-contract.md`. When this document and a prompt
 > disagree, this document wins; when this document and the constitution disagree, the constitution wins.
 > Story/lore names, locations, creatures and motifs are reconciled with `docs/narrative/story-bible.md`
@@ -584,7 +584,7 @@ Numeric budgets are reconciled into a single `perf-budgets.json` owned by `e32-p
 
 ---
 
-## 14. GPT STYLE PREAMBLE (verbatim — paste at the top of every image prompt)
+## 14. GPT STYLE PREAMBLE (verbatim — paste at the top of every image prompt; tileable textures use §14.2)
 
 ```text
 STYLE: Stylized hand-painted fantasy art for "The Vesper Bell", a 3D third-person action RPG. Chunky low-poly forms with soft bevelled edges and slightly exaggerated, heavy proportions, painted with broad confident brush strokes and gentle colour gradients instead of fine photographic detail. Mood: souls-like weight and ancient mystery, but warm and hopeful — golden hearth light pushing back cool violet-blue shadow. Palette: deep ink-violet shadows (#1E1B2E, never pure black), moss green (#2F4A3A), weathered stone (#8C8A80), bark brown (#5A3E2B), parchment cream (#EFE2C4) and hearth amber (#E8A24A); strong saturated colour only for magic, fire and points of interest. Clear, readable silhouettes: one big shape, a few medium shapes, small detail used sparingly. Soft warm key light from the upper left with a cool fill and a gentle rim light. No photorealism, no photo textures, no text, letters or numbers, no logos, no watermark, no signature, no modern objects, no gore.
@@ -610,6 +610,29 @@ STYLE: Stylized hand-painted fantasy art for "The Vesper Bell", a 3D third-perso
 | **VFX flipbook** | `Stylized hand-painted VFX animation frames arranged in an exact grid of equal cells, one frame per cell, centred in each cell, pure black background for additive blending (or transparent for alpha), no background elements, smooth frame-to-frame progression, loopable.` |
 | **Skybox / backdrop** | `Wide panoramic painted sky and distant landscape backdrop, seamless left-right wrap, horizon at vertical centre, no foreground objects, soft painterly clouds, atmospheric perspective.` |
 | **Key art / title** | `Key art illustration, epic but warm, strong central composition with negative space reserved for a title logo (added later, do not draw text), cinematic lighting, rich detail at the focal point only.` |
+
+### 14.2 Texture preamble (verbatim — replaces §14 for **Tileable texture** prompts)
+
+The §14 preamble describes a lit scene: its mood line ("golden hearth light"), the palette name "hearth amber",
+"saturated colour for … fire" and "soft warm key light from the upper left" make every image model, gpt-image
+included, bake a directional light streak into tileable textures, and the local models paint camp fires and
+lanterns onto floors (`docs/art/local-image-bakeoff.md`). That breaks the §14.1 tileable add-on and the
+texture checklist ("no baked directional lighting"). Lighting in the game comes from the renderer (§3), so a
+texture carries none. Tileable texture and trim prompts therefore open with this block instead of §14, then
+the §14.1 **Tileable texture** add-on. It keeps the brushwork, bevels, palette hexes and the closing "no" list;
+it drops the scene lighting, the mood line, the silhouette sentence (one big shape is a standout feature on a
+tile) and every word for fire or hearth. Every other category keeps §14 unchanged.
+
+```text
+STYLE: Stylized hand-painted game texture for "The Vesper Bell", a 3D third-person action RPG. Painted with broad confident brush strokes and gentle colour gradients instead of fine photographic detail; chunky shapes with soft bevelled edges and rounded corners. Mood: old, weathered and lived-in, but warm and hopeful. Palette: deep ink-violet only in the deepest cracks (#1E1B2E, never pure black), moss green (#2F4A3A), weathered stone (#8C8A80), bark brown (#5A3E2B), parchment cream (#EFE2C4) and warm amber (#E8A24A); muted colour, nothing strongly saturated. The image is only the surface material, seen straight on, filling the whole frame edge to edge. Even, shadowless ambient light from straight above: no light source, no cast shadows, no bright patch on one side, no vignette. No photorealism, no photo textures, no text, letters or numbers, no logos, no watermark, no signature, no modern objects, no gore.
+```
+
+- `pnpm asset:gen-image` checks the block like §14: a texture prompt must open with §14.2 or §14 verbatim, and
+  any other category with §14. A Tileable texture prompt that still opens with §14 is generated with §14.2 in
+  its place (the runner logs the swap and the sidecar records which preamble was sent).
+- Prompt files written before v1.1 that still open with §14 (update them when next touched):
+  `assets/prompts/texture/*.md` (12 files), `assets/prompts/props/tex-ivy-stone-01.md`,
+  `assets/prompts/props/tex-pillar-glenstone-01.md`, and the template `assets/prompts/_templates/tileable-texture.md`.
 
 ---
 
@@ -735,6 +758,7 @@ sidecar JSON.
 | v0.1 | 2026-09-27 | First draft: look, palette and location colour keys, lighting, shape language, creatures, legibility language, materials, budgets, GPT STYLE PREAMBLE, naming, provenance, workflow. | — |
 | v0.2 | 2026-09-27 | Story canon v0.3: Deepworks as a glenstone and silver mine; the Stone Stair; Wendmouth as a monumental glenstone harbour; stone barges (PR #13). | owner |
 | **v1.0** | 2026-09-27 | Owner sign-off. §13.3 cites the same initial-JS and per-asset caps as the perf budget beads (`mw-e32.1`, `mw-e32.3`). | owner |
+| v1.1 | 2026-12-05 | §14.2 texture preamble for Tileable texture prompts: no scene lighting, mood fire or hearth words, so tileables stop baking light streaks and camp fires (`mw-e37.439`, bake-off `mw-e37.435`). §14 itself is unchanged. | — |
 
 **Open at sign-off (filed as beads, not blockers):**
 - Probe the GPT STYLE PREAMBLE on four samples (concept, icon, tileable, portrait) with CREDITS rows

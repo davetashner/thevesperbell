@@ -66,6 +66,23 @@ describe('the wake a death offers (mw-e42.5)', () => {
     }
   });
 
+  it('mw-e42.30 AC-1: waking hands control back inside the press once the hand-off has started, not when it failed', () => {
+    const order: string[] = [];
+    let starts = true;
+    const depart = vi.fn(() => {
+      order.push('depart');
+      return starts;
+    });
+    const takeControl = vi.fn(() => order.push('takeControl'));
+    const offer = wakeOffer(end(), { rules, content, depart, takeControl });
+    expect(takeControl).not.toHaveBeenCalled();
+    expect(offer?.wake()).toBe(true);
+    expect(order).toEqual(['depart', 'takeControl']);
+    starts = false;
+    expect(offer?.wake()).toBe(false);
+    expect(takeControl).toHaveBeenCalledTimes(1);
+  });
+
   it('AC-3: a reload offers no wake, and a wake with nowhere to go warns and offers none', () => {
     const depart = vi.fn(() => true);
     expect(wakeOffer(end({ mode: 'reload' }), { rules, content, depart })).toBeUndefined();

@@ -1,0 +1,303 @@
+{
+  "description": "Winch house (mw-e42.8): the hub of the Deepworks. From the forecourt the lamp's barred window shows beside the front gate. The knight is teleported inside the gate (it is padlocked; the way in is the gate puzzle's) and looks round from the arrival point: the barred door ahead on the rails, the cage shaft and winch lever in the west wall, the unlit lamp in its window beside the gate. The knight lights the lamp, looks at the shaft and the door from it, walks to the door (Open door, greyed: Barred from the other side) and tries it. The long way round by the galleries is 158 m and is skipped by teleport to the camp door, where the mouth of the haulage way is; a second teleport skips most of its 90 m. At its end the bar is on this side: Lift bar opens the door on the lit lamp, and the knight walks through to it.",
+  "scene": "deepworks",
+  "query": "debug=1",
+  "sampleEveryTicks": 90,
+  "maxTicks": 4800,
+  "probes": {
+    "lamp": "lights.spawns.winch-lamp.rendered",
+    "door": "mechanisms.doors.winch-barred-door.status",
+    "beam": "doorBars.winch-barred-door",
+    "x": "player.position.x",
+    "z": "player.position.z"
+  },
+  "sheet": {
+    "columns": 3,
+    "rows": 4,
+    "tileWidth": 640,
+    "label": ["door", "x", "z"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "console",
+      "command": "tp 97.5 0 68"
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "forecourt: the lamp's window by the gate"
+    },
+    {
+      "do": "console",
+      "command": "tp 100 0 83"
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "inside the front gate (teleported)"
+    },
+    {
+      "do": "look",
+      "dx": 407
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "snapshot",
+      "label": "arrival, looking right: the cage shaft"
+    },
+    {
+      "do": "look",
+      "dx": 117
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "x",
+        "op": "<=",
+        "value": 97.6
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "wait",
+      "ticks": 15
+    },
+    {
+      "do": "snapshot",
+      "label": "the unlit lamp in its window"
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "lamp",
+        "op": ">",
+        "value": 0
+      },
+      "timeoutTicks": 120
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "lamp lit"
+    },
+    {
+      "do": "look",
+      "dx": -660
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "snapshot",
+      "label": "from the lamp: cage shaft, winch lever"
+    },
+    {
+      "do": "look",
+      "dx": -461
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "snapshot",
+      "label": "from the lamp: the barred door"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 92.4
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": 74
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "door: barred from the other side"
+    },
+    {
+      "do": "press",
+      "code": "KeyE",
+      "holdTicks": 3
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "tried it: still shut"
+    },
+    {
+      "do": "console",
+      "command": "tp 100 0 186"
+    },
+    {
+      "do": "look",
+      "dx": 1047
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "teleported round: haulage way mouth"
+    },
+    {
+      "do": "console",
+      "command": "tp 100 0 108"
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "down the haulage way"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": "<=",
+        "value": 96.3
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "far side: the beam; Lift bar"
+    },
+    {
+      "do": "press",
+      "code": "KeyE",
+      "holdTicks": 3
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "door",
+        "op": "==",
+        "value": "open"
+      },
+      "timeoutTicks": 240
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "snapshot",
+      "label": "open: a lamp"
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": "<=",
+        "value": 86
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -163
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "through, at the lamp"
+    }
+  ]
+}

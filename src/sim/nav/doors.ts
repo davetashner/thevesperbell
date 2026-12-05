@@ -4,7 +4,14 @@
 // - open (open, opening past its stops, broken or gone): walkable by anyone;
 // - closed (closed, closing, or held by something in its way, but not locked or stuck): walkable by
 //   agents that open doors (`open-doors`, content NavLink kind `door`), at a small extra cost;
-// - locked (locked, jammed or frozen shut): walkable by nobody.
+// - locked (locked, barred, jammed or frozen shut): walkable by nobody.
+//
+// A barred door (mw-e42.3) is locked to navigation from both sides (mw-e42.31). From the side away
+// from its bar nobody can open it, so a path through it would end with a creature pushing at a door
+// that never gives. From the bar's side the bar could be lifted, but creatures do not lift bars: lifting
+// one opens a way for good (a shortcut, a fact set), and that is the player's to choose. If a creature
+// is ever to lift bars, this lookup has to learn the side the agent plans from; until then the side
+// does not matter. Once the bar is lifted the door is an ordinary door again (closed or open).
 //
 // The lookup reads the mechanisms' live state on every query, so unlocking and opening a door is
 // what the next path request sees (AC-2); routes already walking replan when a door changes
@@ -31,6 +38,7 @@ export function navDoorState(status: DoorStatus | undefined): NavDoorState {
     case 'broken':
       return 'open';
     case 'locked':
+    case 'barred':
     case 'jammed':
       return 'locked';
     default:

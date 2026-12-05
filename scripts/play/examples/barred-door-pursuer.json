@@ -1,0 +1,103 @@
+{
+  "description": "Loop room, a pursuer at the barred door (mw-e42.31). A Forgotten is spawned in front of the knight on the lamp's side of the door; once it is in combat, the knight steps into the passage behind the door, by the grille, and faces back through it. The Forgotten opens doors, but not a barred one: it should not walk up to the door and stand pushing at it; it sets off the long way round instead.",
+  "scene": "loop-room",
+  "query": "debug=1",
+  "sampleEveryTicks": 30,
+  "maxTicks": 2400,
+  "probes": {
+    "door": "mechanisms.doors.loop-door.status",
+    "state": "ai.agents.1.state",
+    "at": "ai.agents.1.at",
+    "agents": "ai.agents.length"
+  },
+  "sheet": {
+    "columns": 3,
+    "rows": 3,
+    "tileWidth": 640,
+    "label": ["door", "state", "at"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "console",
+      "command": "tp 0 0 1.2"
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "console",
+      "command": "spawn forgotten-miner"
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "snapshot",
+      "label": "a Forgotten on the lamp's side"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "state",
+        "op": "==",
+        "value": "combat"
+      },
+      "timeoutTicks": 600
+    },
+    {
+      "do": "snapshot",
+      "label": "it attacks"
+    },
+    {
+      "do": "console",
+      "command": "tp -1.5 0 6.4"
+    },
+    {
+      "do": "look",
+      "dx": 1047
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "behind the door, by the grille"
+    },
+    {
+      "do": "wait",
+      "ticks": 180
+    },
+    {
+      "do": "snapshot",
+      "label": "3 s on"
+    },
+    {
+      "do": "wait",
+      "ticks": 180
+    },
+    {
+      "do": "snapshot",
+      "label": "6 s on"
+    },
+    {
+      "do": "wait",
+      "ticks": 300
+    },
+    {
+      "do": "snapshot",
+      "label": "11 s on"
+    }
+  ]
+}

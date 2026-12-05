@@ -140,6 +140,17 @@ describe('contacts', () => {
     expect(contactOpenness(door(), 0, 1, ball(0, 0.9, -0.4, 0.9))).toBe(0);
   });
 
+  it('mw-e42.32: a turning leaf never strikes a body behind where it starts, even one whose sphere overlaps the leaf', () => {
+    // A 0.7 m crate flush against the back face: its 0.61 m bounding sphere crosses the leaf.
+    const crate = ball(0, 0.35, -0.6, 0.61);
+    expect(contactOpenness(door(), 0, 1, crate)).toBeUndefined();
+    // The same crate in front of the leaf is met at once, as before.
+    expect(contactOpenness(door(), 0, 1, ball(0, 0.35, 0.6, 0.61))).toBe(0);
+    // Closing: the leaf turns back towards the doorway, away from whatever is beyond it.
+    expect(contactOpenness(door(), 0.5, 0, ball(-0.4, 1, 0.9, 0.3))).toBeUndefined();
+    expect(contactOpenness(door(), 0.5, 0, ball(0, 1, 0.3, 0.3))).toBeDefined();
+  });
+
   it('AC-2: a hinged leaf still stops against an upright body standing in its swing (mw-e01.19)', () => {
     const inTheWay = upright(0, 0, 0.6);
     const opening = contactOpenness(door(), 0, 1, inTheWay);

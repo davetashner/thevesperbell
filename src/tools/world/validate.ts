@@ -90,7 +90,10 @@ export function conditionFacts(condition: unknown): string[] {
   return conditionFacts(c['not'] ?? c['sustained']);
 }
 
-/** Facts that placed content writes: graphs and puzzles in scenes, respawn rules, entity facts. */
+/**
+ * Facts that placed content writes: graphs and puzzles in scenes, the bar of a barred door and a
+ * rest lamp's lit fact (mw-e42.8), respawn rules, entity facts.
+ */
 export function producedFacts(content: GameContent): Set<string> {
   const produced = new Set<string>();
   const scenes = new Map(content.all('scene').map((scene) => [scene.id, scene]));
@@ -102,6 +105,12 @@ export function producedFacts(content: GameContent): Set<string> {
           produced.add(node.key);
         }
       }
+    }
+    for (const spawn of scene.spawns) {
+      const bar = spawn.door?.bar?.fact;
+      if (bar !== undefined) produced.add(bar);
+      const lamp = spawn.restPoint?.fact;
+      if (lamp !== undefined) produced.add(lamp);
     }
   }
   for (const puzzle of content.all('puzzle')) {
