@@ -63,6 +63,7 @@
     "knot-inner.spec.ts": 41.5,
     "knot-outer.spec.ts": 56.9,
     "lift.spec.ts": 40,
+    "light-occlusion.spec.ts": 45,
     "lighting.spec.ts": 38.2,
     "lock-on.spec.ts": 62,
     "loop-room.spec.ts": 110,

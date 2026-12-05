@@ -88,6 +88,9 @@ every other field takes the default shown when omitted ("—" = stays absent).
 | `placements[].breakable.profile` | ref → breakable | required | Breakable profile: resistances, debris, break loudness. |
 | `placements[].breakable.contents` | list of ref → testprop | — | Props it spills when it breaks (props with a body; mw-e03.39). |
 | `placements[].breakable.reveals` | id | — | Passage it opens when it breaks: names the passageRevealed event (nav, quests). |
+| `placements[].finish` | `"cobble"` \| `"plaster-timber"` \| `"slate"` \| `"thatch"` \| `"planks"` \| `"glenstone"` or object | — | Render only (mw-e37.450): the texture tiled in world space over the piece, e.g. "cobble", or { "sides": "plaster-timber", "top": "thatch" }. |
+| `placements[].finish.sides` | `"cobble"` \| `"plaster-timber"` \| `"slate"` \| `"thatch"` \| `"planks"` \| `"glenstone"` | — | Finish of the faces that do not face up. |
+| `placements[].finish.top` | `"cobble"` \| `"plaster-timber"` \| `"slate"` \| `"thatch"` \| `"planks"` \| `"glenstone"` | — | Finish of the up-facing faces, e.g. a roof. |
 | `spawns` | list of object | — | Entity spawns: markers and props. |
 | `spawns[].id` | id | required | Name of the spawn, unique in the scene (e.g. player-start). |
 | `spawns[].at` | list of any (at least 3) | required | Position in grid cells (x, y, z), snapped to SCENE_SNAP_STEP. |

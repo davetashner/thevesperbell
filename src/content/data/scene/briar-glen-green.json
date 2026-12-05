@@ -12,70 +12,83 @@
     {
       "piece": "floor",
       "at": [-38.5, 0.0, 70.0],
-      "scale": [51.5, 1, 70]
+      "scale": [51.5, 1, 70],
+      "finish": "cobble"
     },
     {
       "piece": "floor",
       "at": [52.5, 0.0, 70.0],
-      "scale": [37.5, 1, 70]
+      "scale": [37.5, 1, 70],
+      "finish": "cobble"
     },
     {
       "piece": "floor",
       "at": [14.0, 0.0, 23.5],
-      "scale": [1, 1, 23.5]
+      "scale": [1, 1, 23.5],
+      "finish": "cobble"
     },
     {
       "piece": "floor",
       "at": [14.0, 0.0, 94.5],
-      "scale": [1, 1, 45.5]
+      "scale": [1, 1, 45.5],
+      "finish": "cobble"
     },
     {
       "piece": "wall",
       "at": [0.0, 0.0, 140.0],
-      "scale": [90.0, 1, 1]
+      "scale": [90.0, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "wall",
       "at": [-15.5, 0.0, 0.0],
-      "scale": [74.5, 1, 1]
+      "scale": [74.5, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "wall",
       "at": [75.5, 0.0, 0.0],
-      "scale": [14.5, 1, 1]
+      "scale": [14.5, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "wall",
       "at": [-90.0, 0.0, 8.5],
       "yaw": 90,
-      "scale": [8.5, 1, 1]
+      "scale": [8.5, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "wall",
       "at": [-90.0, 0.0, 81.5],
       "yaw": 90,
-      "scale": [58.5, 1, 1]
+      "scale": [58.5, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "wall",
       "at": [90.0, 0.0, 49.5],
       "yaw": 90,
-      "scale": [49.5, 1, 1]
+      "scale": [49.5, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "wall",
       "at": [90.0, 0.0, 120.5],
       "yaw": 90,
-      "scale": [19.5, 1, 1]
+      "scale": [19.5, 1, 1],
+      "finish": "plaster-timber"
     },
     {
       "piece": "doorway",
-      "at": [60.0, 0.0, 0.0]
+      "at": [60.0, 0.0, 0.0],
+      "finish": "plaster-timber"
     },
     {
       "piece": "doorway",
       "at": [90.0, 0.0, 100.0],
-      "yaw": 90
+      "yaw": 90,
+      "finish": "plaster-timber"
     },
     {
       "piece": "pillar",
@@ -97,25 +110,29 @@
       "piece": "platform",
       "at": [14.0, 0.0, 49.0],
       "scale": [1.5, 1, 0.4],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [14.0, 0.0, 47.0],
       "scale": [1.5, 1, 0.4],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [13.0, 0.0, 48.0],
       "scale": [0.4, 1, 0.7],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [15.0, 0.0, 48.0],
       "scale": [0.4, 1, 0.7],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "crate",
@@ -201,7 +218,8 @@
       "piece": "platform",
       "at": [-60.5, 0.0, 70.0],
       "scale": [3.5, 6, 6.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "pillar",
@@ -212,42 +230,49 @@
       "piece": "platform",
       "at": [-51.0, 0.0, 66.0],
       "scale": [5.95, 3.5, 3.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [-51.0, 0.0, 74.0],
       "scale": [5.95, 3.5, 3.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [-52.0, 0.0, 70.0],
       "scale": [5.0, 3.5, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [-46.0, 3.0, 70.0],
       "scale": [0.95, 0.5, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "doorway",
       "at": [-45.0, 0.0, 70.0],
-      "yaw": 90
+      "yaw": 90,
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [-51.75, 3.5, 70.0],
       "scale": [6.0, 3.5, 7.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [-52.5, 7.0, 70.0],
       "scale": [6.0, 3.5, 7.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "pillar",
@@ -263,86 +288,101 @@
       "piece": "platform",
       "at": [-5.0, 0.0, 102.0],
       "scale": [4.0, 6, 5.95],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [5.0, 0.0, 102.0],
       "scale": [4.0, 6, 5.95],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [0.0, 0.0, 103.0],
       "scale": [1.0, 6, 5.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [0.0, 3.0, 97.0],
       "scale": [1.0, 3, 0.95],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "doorway",
-      "at": [0.0, 0.0, 96.0]
+      "at": [0.0, 0.0, 96.0],
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [65.0, 0.0, 66.0],
       "scale": [4.95, 5, 3.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [65.0, 0.0, 58.0],
       "scale": [4.95, 5, 3.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [66.0, 0.0, 62.0],
       "scale": [4.0, 5, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "platform",
       "at": [61.0, 3.0, 62.0],
       "scale": [0.95, 2, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "doorway",
       "at": [60.0, 0.0, 62.0],
-      "yaw": 270
+      "yaw": 270,
+      "finish": { "sides": "plaster-timber", "top": "thatch" }
     },
     {
       "piece": "wall",
       "at": [30.0, 0.0, 16.75],
       "yaw": 90,
-      "scale": [6.75, 1, 1]
+      "scale": [6.75, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "wall",
       "at": [30.0, 0.0, 32.25],
       "yaw": 90,
-      "scale": [5.75, 1, 1]
+      "scale": [5.75, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "wall",
       "at": [42.5, 0.0, 38.0],
-      "scale": [12.5, 1, 1]
+      "scale": [12.5, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "wall",
       "at": [42.5, 0.0, 10.0],
-      "scale": [12.5, 1, 1]
+      "scale": [12.5, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "wall",
       "at": [55.0, 0.0, 24.0],
       "yaw": 90,
-      "scale": [14.0, 1, 1]
+      "scale": [14.0, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "pillar",
@@ -358,7 +398,8 @@
       "piece": "platform",
       "at": [30.0, 3.0, 25.0],
       "scale": [0.5, 0.6, 1.8],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "planks", "top": "slate" }
     },
     {
       "piece": "platform",
@@ -459,80 +500,94 @@
     {
       "piece": "stairs",
       "at": [30.0, 0.0, 101.0],
-      "scale": [3, 1, 1]
+      "scale": [3, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "stairs",
       "at": [30.0, 1.0, 103.0],
-      "scale": [3, 1, 1]
+      "scale": [3, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [30.0, 0.0, 103.0],
       "scale": [3.0, 1, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "stairs",
       "at": [30.0, 2.0, 105.0],
-      "scale": [3, 1, 1]
+      "scale": [3, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [30.0, 0.0, 105.0],
       "scale": [3.0, 2, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "stairs",
       "at": [30.0, 3.0, 107.0],
-      "scale": [3, 1, 1]
+      "scale": [3, 1, 1],
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [30.0, 0.0, 107.0],
       "scale": [3.0, 3, 1.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [52.5, 0.0, 123.0],
       "scale": [32.5, 4, 15.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": "cobble"
     },
     {
       "piece": "platform",
       "at": [39.5, 4.0, 123.0],
       "scale": [9.5, 8, 10.95],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [60.5, 4.0, 123.0],
       "scale": [9.5, 8, 10.95],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [50.0, 4.0, 124.0],
       "scale": [1.0, 8, 10.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [50.0, 7.0, 113.0],
       "scale": [1.0, 5, 0.95],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "doorway",
-      "at": [50.0, 4.0, 112.0]
+      "at": [50.0, 4.0, 112.0],
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "platform",
       "at": [65.0, 12.0, 127.0],
       "scale": [3.0, 28, 3.0],
-      "purpose": "blocking"
+      "purpose": "blocking",
+      "finish": { "sides": "plaster-timber", "top": "slate" }
     },
     {
       "piece": "pillar",

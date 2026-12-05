@@ -22,6 +22,7 @@ import {
   lightSpawns,
   lightTints,
   pendingLights,
+  probeBox,
   probeGrid,
   selectLights,
 } from './index';
@@ -209,5 +210,17 @@ describe('light probe (mw-e03.37 AC-1)', () => {
     expect(samples.map((s) => s.at)).toEqual([points[0]]);
     expect(samples[0]?.ndc).toEqual({ x: -0.9, y: -0.4 });
     expect(samples[0]?.level).toBeGreaterThan(0.3);
+  });
+});
+
+describe('probe box (mw-e37.444)', () => {
+  it('reads ?lightprobe=minX,minZ,maxX,maxZ, and nothing else', () => {
+    expect(probeBox('-11,5,6,9')).toEqual({ minX: -11, minZ: 5, maxX: 6, maxZ: 9 });
+    expect(probeBox('')).toBeUndefined();
+    expect(probeBox(null)).toBeUndefined();
+    expect(probeBox('1,2,3')).toBeUndefined();
+    expect(probeBox('a,0,1,1')).toBeUndefined();
+    expect(probeBox('1,0,0,1')).toBeUndefined();
+    expect(probeBox('0,1,1,0')).toBeUndefined();
   });
 });

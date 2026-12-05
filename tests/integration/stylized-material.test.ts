@@ -11,12 +11,15 @@ import {
   WET_DARKEN,
   isStylized,
   patchStylizedShader,
+  setStylizedAmbientZones,
+  setStylizedLightMasks,
   setStylizedQuality,
   stylizeMaterial,
   stylizedPreset,
   useStylizedPreset,
   wetAlbedoFactor,
 } from '@render/materials/index';
+import { SPOT_SLOT0, zoneFill } from '@render/light/occlusion';
 
 function wetLook(): CombinedLook {
   const table = loadGameContent().get('element-feedback', 'element-feedback');
@@ -137,6 +140,76 @@ describe('stylized material (mw-e37.13)', () => {
     expect(shader.defines).toMatchObject({ USE_VB_MASKMAP: '', USE_UV: '' });
   });
 
+  it('mw-e37.450 AC-3: a triplanar albedo is one more program, whatever the texture, tile or fade', () => {
+    const tri = (tile: number) => ({
+      map: { value: texture() },
+      tile: { value: tile },
+      amount: { value: 0 },
+    });
+    const extension = { key: 'greybox-grid', patch: () => undefined };
+    const plain = new StylizedMaterial({ extension });
+    const cobble = new StylizedMaterial({ color: 0x8c8676, extension, triplanar: tri(2) });
+    const slate = new StylizedMaterial({ color: 0x5d6470, extension, triplanar: tri(4) });
+    expect(cobble.customProgramCacheKey()).not.toBe(plain.customProgramCacheKey());
+    expect(slate.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+    // Swapping one tileable for another keeps the program; turning it on or off does not.
+    const before = plain.version;
+    plain.triplanar = tri(2);
+    expect(plain.version).toBeGreaterThan(before);
+    expect(plain.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+    const on = plain.version;
+    plain.triplanar = tri(3);
+    expect(plain.version).toBe(on);
+    plain.triplanar = null;
+    expect(plain.version).toBeGreaterThan(on);
+    // A clone (an element look) shares the uniforms, so it fades in with the original.
+    const copy = cobble.clone();
+    expect(copy.triplanar).toBe(cobble.triplanar);
+    expect(copy.customProgramCacheKey()).toBe(cobble.customProgramCacheKey());
+  });
+
+  it('mw-e37.450 AC-1: the triplanar program projects world position along the face axis, gradients from world space', () => {
+    const triplanar = { map: { value: texture() }, tile: { value: 2 }, amount: { value: 1 } };
+    const material = new StylizedMaterial({ triplanar });
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader);
+    expect(shader.defines).toMatchObject({ USE_VB_TRIPLANAR: '' });
+    expect(shader.defines).not.toHaveProperty('USE_UV');
+    expect(shader.uniforms['vbTriMap']).toBe(triplanar.map);
+    expect(shader.uniforms['vbTriTile']).toBe(triplanar.tile);
+    expect(shader.uniforms['vbTriAmount']).toBe(triplanar.amount);
+    expect(shader.vertexShader).toContain(
+      'vbTriPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+    );
+    // One explicit-level fetch, the level taken from the world-space gradients (textureGrad costs
+    // several times more per pixel in software GL: CI's e2e frames slowed by a fifth with it).
+    expect(shader.fragmentShader).toContain('textureLod( vbTriMap, vbTriUv, vbTriLod )');
+    expect(shader.fragmentShader).toContain('dot( vbTriTx, vbTriTx ), dot( vbTriTy, vbTriTy )');
+    expect(shader.fragmentShader).not.toContain('textureGrad(');
+    // Before the vertex colour and the palette clamp, so the texture is lit and clamped like any albedo.
+    const fs = shader.fragmentShader;
+    expect(fs.indexOf('vbTriColour')).toBeLessThan(fs.indexOf('#include <color_fragment>'));
+    expect(fs.indexOf('vbTriColour')).toBeLessThan(
+      fs.indexOf('clamp( diffuseColor.rgb, vbAlbedoMin'),
+    );
+    // A material without one compiles none of it.
+    const plain = {
+      ...shader,
+      defines: {},
+      uniforms: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    };
+    new StylizedMaterial().onBeforeCompile(plain);
+    expect(plain.defines).not.toHaveProperty('USE_VB_TRIPLANAR');
+    expect(plain.vertexShader).not.toContain('vbTriPos');
+  });
+
   it('AC-4 (mw-e37.443): the hue-keeping lift is a shared uniform set by the preset, never a new program', () => {
     const material = new StylizedMaterial();
     const key = material.customProgramCacheKey();
@@ -160,6 +233,68 @@ describe('stylized material (mw-e37.13)', () => {
     expect(keep?.value).toBe(0);
     expect(compile().fragmentShader).toBe(dark.fragmentShader);
     expect(material.customProgramCacheKey()).toBe(key);
+  });
+
+  it('AC-4 (mw-e37.444): a sim ambient zone darker than its scene scales the drawn fill down inside it', () => {
+    const material = new StylizedMaterial();
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader);
+    // The loop room: scene ambient 0.26, the side working behind the gallery's east wall 0.05.
+    const fill = zoneFill(0.26, [
+      { id: 'side-working', min: { x: 33, y: 0, z: 28 }, max: { x: 37, y: 3, z: 48 }, level: 0.05 },
+    ]);
+    setStylizedAmbientZones(fill.outside, fill.zones);
+    const uniforms = shader.uniforms as Record<string, { value: unknown }>;
+    expect(uniforms['vbZoneCount']?.value).toBe(1);
+    expect(uniforms['vbZoneOutside']?.value).toBe(1);
+    const zone = (uniforms['vbZoneMin']?.value as { w: number; x: number }[])[0];
+    expect(zone?.x).toBe(33);
+    expect(zone?.w).toBeCloseTo(0.05 / 0.26);
+    expect(zone?.w).toBeLessThan(1);
+    // The fill is scaled where three has summed it, before light maps, and only there.
+    const fs = shader.fragmentShader;
+    expect(fs.indexOf('irradiance *= vbFill;')).toBeGreaterThan(
+      fs.indexOf('getHemisphereLightIrradiance'),
+    );
+    expect(fs.indexOf('irradiance *= vbFill;')).toBeLessThan(
+      fs.indexOf('#include <lights_fragment_maps>'),
+    );
+    setStylizedAmbientZones(1, []);
+    expect(uniforms['vbZoneCount']?.value).toBe(0);
+  });
+
+  it('AC-1 (mw-e37.444): every point and spot light is multiplied by its slot’s mask, with no new program', () => {
+    const material = new StylizedMaterial();
+    const key = material.customProgramCacheKey();
+    const shader = {
+      uniforms: {},
+      defines: {},
+      vertexShader: ShaderLib.physical.vertexShader,
+      fragmentShader: ShaderLib.physical.fragmentShader,
+    } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+    material.onBeforeCompile(shader);
+    const fs = shader.fragmentShader;
+    expect(fs).toContain('directLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );');
+    expect(fs).toContain(
+      `directLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
+    );
+    expect(shader.defines).toEqual({});
+    expect(material.customProgramCacheKey()).toBe(key);
+    const rects = (
+      shader.uniforms as Record<string, { value: { x: number; z: number; w: number }[] }>
+    )['vbMaskRects']?.value;
+    const tex = texture();
+    setStylizedLightMasks(tex, [{ x0: -12, z0: -5.5, size: 18 }, null]);
+    expect(rects?.[0]).toMatchObject({ x: -12, y: -5.5, z: 1 / 18, w: 1 });
+    expect(rects?.[1]?.w).toBe(0);
+    // No texture: nothing is masked.
+    setStylizedLightMasks(null, [{ x0: 0, z0: 0, size: 1 }]);
+    expect(rects?.[0]?.w).toBe(0);
   });
 
   it('AC-4: Low hides normal maps from the shader and High brings them back', () => {

@@ -5,7 +5,8 @@
 // gameplay-true lighting), in the surface's own hue under the dark presets; a rim light in the
 // preset's key colour picks out silhouettes; lit surfaces clamp below cream. The only specular is the wet sheen. Optional masks (an ORM-style texture: R
 // ambient occlusion, G where wetness shows, B where the emissive colour glows) and a colour-grade LUT
-// hook complete it.
+// hook complete it. A world-space triplanar albedo (mw-e37.450) lays a tileable over surfaces that have
+// no UVs of their own (the greybox): one more program for every textured surface, whatever the texture.
 //
 // One program per feature set: every preset parameter is a uniform shared by all stylized materials
 // (switching preset never recompiles), and the cache key adds only whether a mask is bound and the
@@ -29,6 +30,8 @@ import {
   MeshStandardMaterial,
   RGBAFormat,
   ShaderChunk,
+  Vector3,
+  Vector4,
   type Material,
   type MeshStandardMaterialParameters,
   type Texture,
@@ -43,6 +46,7 @@ import {
   type StylizedParams,
   type StylizedQuality,
 } from './presets.ts';
+import { MASK_SIZE, MASK_SLOTS, MAX_ZONES, SPOT_SLOT0 } from '../light/occlusion.ts';
 
 /** A uniform as three reads it. */
 interface Uniform<T> {
@@ -93,6 +97,15 @@ const shared = {
   vbWetSheen: { value: WET_SHEEN },
   vbGradeLut: { value: null as Texture | null },
   vbGradeAmount: { value: 0 },
+  /** Light masks (mw-e37.444): one MASK_SIZE² tile per slot, stacked along v. */
+  vbLightMasks: { value: null as Texture | null },
+  /** Per slot: the mask's low corner (x, z), 1 / its side, and 1 when the slot is masked. */
+  vbMaskRects: { value: Array.from({ length: MASK_SLOTS }, () => new Vector4()) },
+  /** Ambient zones: min corner and fill scale, max corner; how many; the scale outside them all. */
+  vbZoneMin: { value: Array.from({ length: MAX_ZONES }, () => new Vector4()) },
+  vbZoneMax: { value: Array.from({ length: MAX_ZONES }, () => new Vector3()) },
+  vbZoneCount: { value: 0 },
+  vbZoneOutside: { value: 1 },
 } satisfies Record<string, Uniform<unknown>>;
 
 let currentPreset: LightingPreset = 'day';
@@ -145,6 +158,51 @@ export function setStylizedGrade(lut: Texture | null, amount = 1): void {
   shared.vbGradeAmount.value = lut === null ? 0 : Math.min(1, Math.max(0, amount));
 }
 
+/** A light slot's mask rectangle (mw-e37.444), or null when that slot is not masked. */
+export interface StylizedMaskRect {
+  readonly x0: number;
+  readonly z0: number;
+  readonly size: number;
+}
+
+/**
+ * Masks the rig's lights by `texture` (MASK_SLOTS tiles of MASK_SIZE², stacked along v): slot i is the
+ * i-th point light, slot SPOT_SLOT0 + i the i-th spot. A null rect, or a null texture, leaves that
+ * light unmasked. No recompile.
+ */
+export function setStylizedLightMasks(
+  texture: Texture | null,
+  rects: readonly (StylizedMaskRect | null)[],
+): void {
+  shared.vbLightMasks.value = texture;
+  shared.vbMaskRects.value.forEach((slot, i) => {
+    const rect = texture === null ? null : (rects[i] ?? null);
+    if (rect === null) slot.set(0, 0, 0, 0);
+    else slot.set(rect.x0, rect.z0, 1 / rect.size, 1);
+  });
+}
+
+/** One ambient zone as the shader draws it: a box and its fill scale. */
+export interface StylizedZone {
+  readonly min: { readonly x: number; readonly y: number; readonly z: number };
+  readonly max: { readonly x: number; readonly y: number; readonly z: number };
+  readonly scale: number;
+}
+
+/**
+ * Scales the hemisphere fill by `outside`, or by a zone's scale inside it (later zones win; at most
+ * MAX_ZONES are kept, the last ones), as the sim's ambient zones do (mw-e37.444). No recompile.
+ */
+export function setStylizedAmbientZones(outside: number, zones: readonly StylizedZone[]): void {
+  const kept = zones.slice(-MAX_ZONES);
+  shared.vbZoneOutside.value = outside;
+  shared.vbZoneCount.value = kept.length;
+  kept.forEach((zone, i) => {
+    shared.vbZoneMin.value[i]?.set(zone.min.x, zone.min.y, zone.min.z, zone.scale);
+    shared.vbZoneMax.value[i]?.set(zone.max.x, zone.max.y, zone.max.z);
+  });
+}
+
 /** Every live stylized material, so a quality change can recompile them. */
 const live = new Set<WeakRef<StylizedMaterial>>();
 
@@ -174,12 +232,27 @@ export interface StylizedExtension {
   patch(shader: WebGLProgramParametersWithUniforms): void;
 }
 
+/**
+ * A world-space triplanar albedo (mw-e37.450): `map` tiled every `tile` metres along each world axis,
+ * projected along the face's dominant axis (one fetch: greybox faces are axis-aligned boxes; a ramp
+ * takes its steeper side's projection), mixed over the flat colour by `amount` (0 until the texture
+ * has loaded, so nothing flashes). The uniform objects are shared, not copied: every surface of one
+ * texture fades in together, clones included.
+ */
+export interface StylizedTriplanar {
+  readonly map: Uniform<Texture | null>;
+  readonly tile: Uniform<number>;
+  readonly amount: Uniform<number>;
+}
+
 export interface StylizedMaterialParameters extends MeshStandardMaterialParameters {
   /** 0 = dry … 1 = soaked: darker albedo and a sheen (driven by the element looks). */
   wetness?: number;
   /** ORM-style mask: R ambient occlusion, G where wetness shows, B where the emissive colour glows. */
   maskMap?: Texture | null;
   extension?: StylizedExtension;
+  /** A world-space triplanar albedo (mw-e37.450). */
+  triplanar?: StylizedTriplanar | null;
 }
 
 /** Fragment declarations: the ramp and the stylized direct-light equation that replaces the physical one. */
@@ -201,12 +274,39 @@ uniform float vbWetDarken;
 uniform float vbWetSheen;
 uniform sampler2D vbGradeLut;
 uniform float vbGradeAmount;
+uniform sampler2D vbLightMasks;
+uniform vec4 vbMaskRects[ ${String(MASK_SLOTS)} ];
+uniform vec4 vbZoneMin[ ${String(MAX_ZONES)} ];
+uniform vec3 vbZoneMax[ ${String(MAX_ZONES)} ];
+uniform int vbZoneCount;
+uniform float vbZoneOutside;
 #ifdef USE_VB_MASKMAP
   uniform sampler2D vbMaskMap;
+#endif
+#ifdef USE_VB_TRIPLANAR
+  uniform sampler2D vbTriMap;
+  uniform float vbTriTile;
+  uniform float vbTriAmount;
+  varying vec3 vbTriPos;
+  varying vec3 vbTriNormal;
 #endif
 float vbLit = 0.0;
 float vbPunctual = 0.0;
 float vbWet = 0.0;
+// Where this fragment samples the light masks and ambient zones, on the floor plan (world x, z) and
+// in the world: a little in front of the surface, so a wall's faces take the rooms they face.
+vec2 vbPlan = vec2( 0.0 );
+vec3 vbProbe = vec3( 0.0 );
+// The light mask of slot i at this fragment (1 when the slot is not masked). Beyond the mask's
+// square the light has no reach, so 0.
+float vbLightMask( const in int slot ) {
+  vec4 rect = vbMaskRects[ slot ];
+  if ( rect.w < 0.5 ) return 1.0;
+  vec2 uv = ( vbPlan - rect.xy ) * rect.z;
+  if ( uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ) return 0.0;
+  uv = clamp( uv, ${(0.5 / MASK_SIZE).toFixed(6)}, ${(1 - 0.5 / MASK_SIZE).toFixed(6)} );
+  return texture2D( vbLightMasks, vec2( uv.x, ( float( slot ) + uv.y ) / ${MASK_SLOTS.toFixed(1)} ) ).r;
+}
 float vbLuma( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
 float vbRamp( float ndl ) {
   float a = smoothstep( vbBandEdges.x - vbBandSoftness, vbBandEdges.x + vbBandSoftness, ndl );
@@ -244,6 +344,54 @@ vec3 vbGrade( vec3 c ) {
   vec3 g1 = texture2D( vbGradeLut, uv + vec2( b1 / ${LUT_SIZE.toFixed(1)}, 0.0 ) ).rgb;
   return mix( g0, g1, s.b - b0 );
 }
+`;
+
+/**
+ * The triplanar albedo (mw-e37.450), after the map and before the vertex colour: the world position
+ * over the tile, projected along the dominant axis of the face. The gradients come from the world
+ * position, not the chosen UV, so the mip level does not jump along the edge where the projection
+ * changes (no seam line where a wall meets the floor).
+ */
+const TRIPLANAR = /* glsl */ `
+#ifdef USE_VB_TRIPLANAR
+{
+  vec3 vbTriA = abs( vbTriNormal );
+  vec3 vbTriP = vbTriPos / vbTriTile;
+  vec3 vbTriDx = dFdx( vbTriP );
+  vec3 vbTriDy = dFdy( vbTriP );
+  vec2 vbTriUv = vbTriP.xy;
+  vec2 vbTriGx = vbTriDx.xy;
+  vec2 vbTriGy = vbTriDy.xy;
+  if ( vbTriA.y >= max( vbTriA.x, vbTriA.z ) ) {
+    vbTriUv = vbTriP.xz; vbTriGx = vbTriDx.xz; vbTriGy = vbTriDy.xz;
+  } else if ( vbTriA.x >= vbTriA.z ) {
+    vbTriUv = vbTriP.zy; vbTriGx = vbTriDx.zy; vbTriGy = vbTriDy.zy;
+  }
+  // The mip level from those gradients, as the hardware would pick it, then one textureLod fetch:
+  // an explicit-gradient fetch picks the same level but costs several times more per pixel in
+  // software GL (CI's SwiftShader e2e frames were a fifth slower with it).
+  vec2 vbTriSize = vec2( textureSize( vbTriMap, 0 ) );
+  vec2 vbTriTx = vbTriGx * vbTriSize;
+  vec2 vbTriTy = vbTriGy * vbTriSize;
+  float vbTriLod = 0.5 * log2( max( max( dot( vbTriTx, vbTriTx ), dot( vbTriTy, vbTriTy ) ), 1e-8 ) );
+  vec3 vbTriColour = textureLod( vbTriMap, vbTriUv, vbTriLod ).rgb;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vbTriColour, vbTriAmount );
+}
+#endif
+`;
+
+/** The triplanar albedo's world position and normal, from the vertex shader. */
+const TRIPLANAR_VERTEX_PARS = /* glsl */ `
+#ifdef USE_VB_TRIPLANAR
+  varying vec3 vbTriPos;
+  varying vec3 vbTriNormal;
+#endif
+`;
+const TRIPLANAR_VERTEX = /* glsl */ `
+#ifdef USE_VB_TRIPLANAR
+  vbTriPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+  vbTriNormal = normalize( mat3( modelMatrix ) * objectNormal );
+#endif
 `;
 
 /** After the albedo is known: clamp it to the palette, sample the mask, darken when wet. */
@@ -303,16 +451,64 @@ const FINISH = /* glsl */ `
 }
 `;
 
-/** Three's light loops, marking the point and spot lights so the ramp leaves them Lambertian. */
+/** Where the fragment samples masks and zones (mw-e37.444): world space, 0.3 m in front of it. */
+const PROBE = /* glsl */ `
+{
+  // View space to world: the view matrix's rotation transposed (a row-vector product), then the eye.
+  vec3 vbWorld = cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz;
+  vec3 vbNormal = ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz;
+  vbProbe = vbWorld + vbNormal * 0.3;
+  vbPlan = vbProbe.xz;
+}
+`;
+
+/** The sim's ambient zones on the hemisphere fill (mw-e37.444): later zones win, as in the sim. */
+const ZONES = /* glsl */ `
+#if defined( RE_IndirectDiffuse )
+{
+  float vbFill = vbZoneOutside;
+  for ( int z = 0; z < ${String(MAX_ZONES)}; z ++ ) {
+    if ( z >= vbZoneCount ) break;
+    vec4 lo = vbZoneMin[ z ];
+    vec3 hi = vbZoneMax[ z ];
+    if ( all( greaterThanEqual( vbProbe, lo.xyz ) ) && all( lessThanEqual( vbProbe, hi ) ) ) vbFill = lo.w;
+  }
+  irradiance *= vbFill;
+}
+#endif
+`;
+
+const POINT_INFO = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+const SPOT_INFO = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+
+/**
+ * Three's light loops, marking the point and spot lights so the ramp leaves them Lambertian, and
+ * masking each of them by the walls between it and the fragment (mw-e37.444). The rig's lights are
+ * the only punctual lights in a game scene, and three keeps them in scene order (none casts a
+ * shadow), so loop index i is the rig's i-th point light (or spot).
+ */
 function lightsBegin(): string {
   const chunk = ShaderChunk.lights_fragment_begin;
   const point = '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )';
   const directional = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
-  if (!chunk.includes(point) || !chunk.includes(directional)) {
+  if (
+    !chunk.includes(point) ||
+    !chunk.includes(directional) ||
+    !chunk.includes(POINT_INFO) ||
+    !chunk.includes(SPOT_INFO)
+  ) {
     throw new Error('stylized material: the light loops have changed shape');
   }
   return chunk
-    .replace(point, `vbPunctual = 1.0;\n${point}`)
+    .replace(point, `${PROBE}\nvbPunctual = 1.0;\n${point}`)
+    .replace(
+      POINT_INFO,
+      `${POINT_INFO}\n\t\tdirectLight.color *= vbLightMask( UNROLLED_LOOP_INDEX );`,
+    )
+    .replace(
+      SPOT_INFO,
+      `${SPOT_INFO}\n\t\tdirectLight.color *= vbLightMask( ${String(SPOT_SLOT0)} + UNROLLED_LOOP_INDEX );`,
+    )
     .replace(directional, `vbPunctual = 0.0;\n${directional}`);
 }
 
@@ -323,14 +519,27 @@ function inject(source: string, include: string, code: string, before = false): 
   return source.replace(marker, before ? `${code}\n${marker}` : `${marker}\n${code}`);
 }
 
+/**
+ * Adds the triplanar albedo's varyings (mw-e37.450) to a MeshStandardMaterial program's shaders; the
+ * code only runs under USE_VB_TRIPLANAR. Exported for tests.
+ */
+export function patchTriplanarShader(shader: { vertexShader: string }): void {
+  let vs = shader.vertexShader;
+  vs = inject(vs, 'common', TRIPLANAR_VERTEX_PARS);
+  vs = inject(vs, 'project_vertex', TRIPLANAR_VERTEX);
+  shader.vertexShader = vs;
+}
+
 /** Applies the stylized lighting to a MeshStandardMaterial program's shaders. Exported for tests. */
 export function patchStylizedShader(shader: { fragmentShader: string }): void {
   let fs = shader.fragmentShader;
   fs = inject(fs, 'lights_physical_pars_fragment', FRAGMENT_PARS);
+  fs = inject(fs, 'map_fragment', TRIPLANAR);
   fs = inject(fs, 'alphamap_fragment', ALBEDO, true);
   fs = inject(fs, 'emissivemap_fragment', EMISSIVE);
   fs = inject(fs, 'aomap_fragment', OCCLUSION);
   fs = inject(fs, 'opaque_fragment', FINISH, true);
+  fs = inject(fs, 'lights_fragment_maps', ZONES, true);
   fs = fs.replace('#include <lights_fragment_begin>', lightsBegin());
   shader.fragmentShader = fs;
 }
@@ -340,19 +549,32 @@ export class StylizedMaterial extends MeshStandardMaterial {
   readonly isStylizedMaterial = true;
   /** This material's own uniforms (the rest are shared). */
   readonly vbUniforms: { vbWetness: Uniform<number>; vbMaskMap: Uniform<Texture | null> };
+  /** The world-space triplanar albedo, if any (mw-e37.450). */
+  #triplanar: StylizedTriplanar | null;
   /** A further patch under the stylized lighting, if any. */
   extension: StylizedExtension | undefined;
   /** The normal map, kept while Low quality hides it from the shader. */
   stylizedNormalMap: Texture | null;
 
   constructor(parameters: StylizedMaterialParameters = {}) {
-    const { wetness, maskMap, extension, normalMap, ...standard } = parameters;
+    const { wetness, maskMap, extension, normalMap, triplanar, ...standard } = parameters;
     super({ roughness: 0.9, metalness: 0, ...standard });
     this.vbUniforms = { vbWetness: { value: wetness ?? 0 }, vbMaskMap: { value: maskMap ?? null } };
     this.extension = extension;
+    this.#triplanar = triplanar ?? null;
     this.stylizedNormalMap = normalMap ?? null;
     this.normalMap = quality === 'high' ? this.stylizedNormalMap : null;
     live.add(new WeakRef(this));
+  }
+
+  /** The world-space triplanar albedo (mw-e37.450). Turning it on or off recompiles; swapping one does not. */
+  get triplanar(): StylizedTriplanar | null {
+    return this.#triplanar;
+  }
+
+  set triplanar(next: StylizedTriplanar | null) {
+    if ((next === null) !== (this.#triplanar === null)) this.needsUpdate = true;
+    this.#triplanar = next;
   }
 
   /** 0 = dry … 1 = soaked. Takes effect on the next frame; no recompile. */
@@ -394,13 +616,26 @@ export class StylizedMaterial extends MeshStandardMaterial {
     if (this.maskMap !== null) {
       shader.defines = { ...shader.defines, USE_VB_MASKMAP: '', USE_UV: '' };
     }
+    const triplanar = this.#triplanar;
+    if (triplanar !== null) {
+      shader.defines = { ...shader.defines, USE_VB_TRIPLANAR: '' };
+      Object.assign(shader.uniforms, {
+        vbTriMap: triplanar.map,
+        vbTriTile: triplanar.tile,
+        vbTriAmount: triplanar.amount,
+      });
+      patchTriplanarShader(shader);
+    }
     patchStylizedShader(shader);
   }
 
   override customProgramCacheKey(): string {
-    return ['vb-stylized', this.maskMap === null ? '' : 'mask', this.extension?.key ?? ''].join(
-      '|',
-    );
+    return [
+      'vb-stylized',
+      this.maskMap === null ? '' : 'mask',
+      this.#triplanar === null ? '' : 'tri',
+      this.extension?.key ?? '',
+    ].join('|');
   }
 
   override copy(source: MeshStandardMaterial): this {
@@ -409,6 +644,7 @@ export class StylizedMaterial extends MeshStandardMaterial {
       this.vbUniforms.vbWetness.value = source.vbUniforms.vbWetness.value;
       this.vbUniforms.vbMaskMap.value = source.vbUniforms.vbMaskMap.value;
       this.extension = source.extension;
+      this.#triplanar = source.triplanar;
       this.stylizedNormalMap = source.stylizedNormalMap;
       this.normalMap = quality === 'high' ? this.stylizedNormalMap : null;
     }

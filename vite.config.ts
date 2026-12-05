@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config';
 import { DEFAULT_EXCLUDES, readExclusionGlobs } from './scripts/check-coverage-exclusions.ts';
 import { ContentCoverageReporter } from './scripts/content-coverage-reporter.ts';
 import { chunkReportPlugin } from './scripts/size/chunk-report.ts';
+import { previewRoots, texturePreviewPlugin } from './scripts/assets/texture-preview.ts';
 import { readLayers, vitestThresholds } from './scripts/coverage-layers.ts';
 
 /**
@@ -52,7 +53,17 @@ export default defineConfig({
   // as a separate asset fetched by the lazily imported physics chunk (mw-e00.19).
   // Its typings declare `any`, hence the cast.
   // chunkReportPlugin lists each production chunk's source modules for the size check (mw-e32.3).
-  plugins: [wasm() as Plugin, controllerHotReload(), chunkReportPlugin(import.meta.dirname)],
+  // texturePreviewPlugin serves local texture candidates for ?texpreview=_incoming (mw-e37.450): the dev
+  // server always, `vite preview` only for a build made with VESPER_TEX_PREVIEW=on.
+  plugins: [
+    wasm() as Plugin,
+    controllerHotReload(),
+    chunkReportPlugin(import.meta.dirname),
+    texturePreviewPlugin({
+      roots: previewRoots(process.env, import.meta.dirname),
+      preview: process.env['VESPER_TEX_PREVIEW'] === 'on',
+    }),
+  ],
   define: {
     __BUILD_SHA__: JSON.stringify(buildSha()),
     // The debug console (mw-e33.1) is built in unless VESPER_DEBUG_CONSOLE=off (a release build);
@@ -62,6 +73,10 @@ export default defineConfig({
     // (the perf suite's build); the dev server has it too (src/main.ts also checks import.meta.env.DEV).
     // Any other build drops the probe's code (tests/toolchain/latency-probe-stripped.test.ts).
     __LATENCY_PROBE__: JSON.stringify(process.env['VESPER_LATENCY_PROBE'] === 'on'),
+    // The dev texture preview (mw-e37.450, ?texpreview=_incoming): built in with VESPER_TEX_PREVIEW=on (a
+    // review build for pnpm play); the dev server has it too. Any other build drops its code
+    // (tests/toolchain/texture-preview-stripped.test.ts).
+    __TEX_PREVIEW__: JSON.stringify(process.env['VESPER_TEX_PREVIEW'] === 'on'),
   },
   resolve: {
     tsconfigPaths: true,

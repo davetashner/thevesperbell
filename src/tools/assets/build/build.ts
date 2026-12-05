@@ -3,13 +3,15 @@
 // listed in public/assets/model/manifest.json with URLs, byte sizes, triangles and texture sizes.
 // Incremental: a model whose source folder, settings and pipeline version hash to the manifest's
 // sourceHash, and whose outputs are intact, is not rebuilt and nothing is written. A failing model
-// leaves its previous outputs and manifest entry untouched and fails the run.
+// leaves its previous outputs and manifest entry untouched and fails the run. It also lists the
+// shipped surface tileables for the renderer (./textures.ts, mw-e37.450).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { z } from 'zod';
 import { buildConfig, settingsFor, type ModelSettings } from './config.ts';
 import { AssetBuildError, buildTier, SUPPORTED_EXTENSIONS, type TierResult } from './pipeline.ts';
+import { TEXTURE_MANIFEST_PATH, writeTextureManifest } from './textures.ts';
 
 export const SOURCE_ROOT = 'assets/source';
 export const MODEL_OUT = 'public/assets/model';
@@ -185,6 +187,8 @@ export async function buildAll(root: string, log: (line: string) => void): Promi
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
   }
+  const textures = writeTextureManifest(root);
+  if (textures !== undefined) log(`wrote ${TEXTURE_MANIFEST_PATH}: ${String(textures)} textures`);
   return report;
 }
 

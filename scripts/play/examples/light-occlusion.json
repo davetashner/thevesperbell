@@ -1,0 +1,153 @@
+{
+  "description": "Loop room (mw-e37.444): rendered light respects walls. The knight lights the rest lamp, then stands in the corridor behind the lamp room's north wall and looks west along it: the lamp's glow falls on the floor behind the grille and through nothing else, so the floor behind the solid wall stays at the room's ambient. Then the dark side working behind the gallery's east wall (sim ambient 0.05 against the scene's 0.26) is drawn darker than the gallery beside it.",
+  "scene": "loop-room",
+  "query": "debug=1",
+  "sampleEveryTicks": 60,
+  "maxTicks": 1200,
+  "probes": {
+    "lamp": "lights.spawns.loop-lamp.rendered",
+    "x": "player.position.x",
+    "z": "player.position.z"
+  },
+  "sheet": {
+    "columns": 2,
+    "rows": 3,
+    "tileWidth": 640,
+    "label": ["lamp", "x", "z"]
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "player.grounded",
+        "op": "==",
+        "value": true
+      },
+      "timeoutTicks": 300
+    },
+    {
+      "do": "console",
+      "command": "tp 5 0 8.3"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "corridor, lamp out"
+    },
+    {
+      "do": "console",
+      "command": "tp 0 0 -3.5"
+    },
+    {
+      "do": "look",
+      "dx": -524
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "look",
+      "dx": 128
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "down"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "z",
+        "op": ">=",
+        "value": 1.9
+      },
+      "timeoutTicks": 900
+    },
+    {
+      "do": "key",
+      "code": "KeyW",
+      "action": "up"
+    },
+    {
+      "do": "look",
+      "dx": -128
+    },
+    {
+      "do": "wait",
+      "ticks": 10
+    },
+    {
+      "do": "press",
+      "code": "KeyE"
+    },
+    {
+      "do": "waitFor",
+      "until": {
+        "probe": "lamp",
+        "op": ">",
+        "value": 0
+      },
+      "timeoutTicks": 120
+    },
+    {
+      "do": "wait",
+      "ticks": 20
+    },
+    {
+      "do": "snapshot",
+      "label": "lamp lit"
+    },
+    {
+      "do": "console",
+      "command": "tp 5 0 8.3"
+    },
+    {
+      "do": "look",
+      "dx": 524
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "corridor, lamp lit: grille only"
+    },
+    {
+      "do": "console",
+      "command": "tp 31 0 30"
+    },
+    {
+      "do": "look",
+      "dx": 1048
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "gallery into the dark side working"
+    },
+    {
+      "do": "console",
+      "command": "tp 35 0 33"
+    },
+    {
+      "do": "wait",
+      "ticks": 30
+    },
+    {
+      "do": "snapshot",
+      "label": "in the side working"
+    }
+  ]
+}
