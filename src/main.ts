@@ -315,6 +315,9 @@ import {
   vfxTextureManifest,
   vfxTextureUrls,
   VfxSystem,
+  AmbientVfx,
+  emberPlacements,
+  scatterAmbient,
 } from '@game/vfx/index';
 import { createBolt, createGroundMarker, disposeBolt } from '@render/magic/index';
 import { createGlSurface, createRenderBootstrap, type GlSurface } from '@render/bootstrap/index';
@@ -447,6 +450,7 @@ import {
   testPropSpawners,
   tuneCommand,
   volumeEntered,
+  readProperty,
   Rng,
   World,
   WorldPersistence,
@@ -1414,6 +1418,13 @@ function startRenderer(
       spellDemo = new dev.SpellVfxDemo(spellPlayer, spellLibrary, spellDemoSteps);
       spellDemoFigures = new SpellDemoFigures(view.scene, magicLooks);
     }
+    // Ambient environment effects (mw-e29.14): the scene's dust, fireflies, leaves, fog and drips,
+    // and embers on its burning light sources, made when the scene loads (below). Ambient effects
+    // share at most a quarter of the particle budget; nothing here touches the sim.
+    let ambientVfx: AmbientVfx | undefined;
+    scope.onDispose(() => {
+      ambientVfx?.dispose();
+    });
     const vfxView = createVfxRenderer(view.scene, {
       textureUrl: vfxTextureUrls(vfxTextureManifest()),
     });
@@ -1514,6 +1525,7 @@ function startRenderer(
       const stats = vfx.stats();
       vfxStats.textContent = dev.formatVfxStats(stats);
       root.dataset['vfx'] = JSON.stringify(stats);
+      if (ambientVfx !== undefined) root.dataset['ambientVfx'] = JSON.stringify(ambientVfx.stats());
     };
 
     // What creatures say as their alert state changes (mw-e09.13), as text over their heads: the
@@ -1900,6 +1912,7 @@ function startRenderer(
           });
           if (json !== publishedElements) root.dataset['elements'] = publishedElements = json;
         }
+        ambientVfx?.update();
         vfx.update(elapsedMs / 1000, camera.position);
         vfxView.draw(vfx.batches, vfx.markers);
         if (swingTrails !== undefined) {
@@ -2086,6 +2099,17 @@ function startRenderer(
         engine: audio,
         zones: placeZones(scene, loaded.layout.regions, (id) => content.get('ambience', id)),
         random: () => ambienceRng.float(),
+      });
+      const ambientVfxRng = Rng.create(world.seed).stream('presentation.ambient-vfx');
+      ambientVfx = new AmbientVfx({
+        vfx,
+        placements: [
+          ...scatterAmbient(scene, () => ambientVfxRng.float()),
+          ...emberPlacements(loaded.spawns),
+        ],
+        burning: (entity) =>
+          world.isAlive(entity) && readProperty(world as World<never>, entity, 'burning'),
+        minute: () => gameClockOf(world)?.time().minute,
       });
       afterStep.push(() => {
         music?.update();
@@ -3460,7 +3484,7 @@ function startRenderer(
         sync.bind(entity, object3DBinding(object, readDummyTransform));
       }
       dummy = dummies[0];
-      if (dev !== undefined && (vfxMode === 'demo' || vfxMode === 'stress')) {
+      if (dev !== undefined && vfxMode !== undefined && vfxMode !== 'stats') {
         const [x, y, z] = scene.camera.target;
         const centre = playerStart(loaded.layout.spawns)?.position ?? { x, y, z };
         vfxDemo = new dev.VfxDemo(vfx, vfxMode, centre);

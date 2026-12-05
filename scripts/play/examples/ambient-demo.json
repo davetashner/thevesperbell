@@ -1,0 +1,19 @@
+{
+  "description": "Every ambient environment effect (mw-e29.14) on a 4 m ring round the testbed's player start (?vfx=ambient), turning slowly: dust motes, embers, fireflies, falling leaves, a fog bank and drips.",
+  "scene": "testbed",
+  "query": "vfx=ambient",
+  "sampleEveryTicks": 30,
+  "probes": { "ambient": "vfx.ambient", "particles": "vfx.particles" },
+  "sheet": { "label": ["ambient", "particles"], "rows": 3 },
+  "steps": [
+    { "do": "wait", "ticks": 90 },
+    {
+      "do": "repeat",
+      "times": 8,
+      "steps": [
+        { "do": "look", "dx": 260, "dy": 0 },
+        { "do": "wait", "ticks": 30 }
+      ]
+    }
+  ]
+}

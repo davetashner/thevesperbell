@@ -7,6 +7,7 @@ import {
   DEMO_EFFECTS,
   DEMO_REPEAT_SECONDS,
   demoPlacements,
+  AMBIENT_DEMO_EFFECTS,
   formatVfxStats,
   parseVfxParam,
   STRESS_COUNT,
@@ -24,6 +25,7 @@ describe('?vfx parameter', () => {
     expect(parseVfxParam('?vfx=whatever')).toBe('stats');
     expect(parseVfxParam('?scene=testbed&vfx=demo')).toBe('demo');
     expect(parseVfxParam('?vfx=stress')).toBe('stress');
+    expect(parseVfxParam('?vfx=ambient')).toBe('ambient');
   });
 });
 
@@ -68,11 +70,30 @@ describe('VFX demo', () => {
     expect(vfx.stats().refused).toBe(DEMO_COUNT + oneShots);
   });
 
+  it('mw-e29.14 AC-3: the ambient demo runs every ambient effect as ambient, each emitting', () => {
+    const vfx = new VfxSystem({ effects, dev: false });
+    const placed = demoPlacements('ambient', CENTRE);
+    expect(placed.map((p) => p.effect)).toEqual(AMBIENT_DEMO_EFFECTS.map((e) => e.effect));
+    expect(
+      effects
+        .filter((e) => e.id.startsWith('vfx-ambient-'))
+        .map((e) => e.id)
+        .sort(),
+    ).toEqual(placed.map((p) => p.effect).sort());
+    const demo = new VfxDemo(vfx, 'ambient', CENTRE);
+    expect(demo.running).toBe(AMBIENT_DEMO_EFFECTS.length);
+    for (let t = 0; t < 1; t += 1 / 60) vfx.update(1 / 60, CENTRE);
+    const stats = vfx.stats();
+    expect(stats.ambient).toBe(stats.reserved);
+    expect(stats.particles).toBeGreaterThan(0);
+    expect(vfx.batches.filter((b) => b.count > 0).length).toBeGreaterThanOrEqual(3);
+  });
+
   it('formats stats for the overlay', () => {
     const vfx = new VfxSystem({ effects, dev: false });
     expect(formatVfxStats(vfx.stats())).toBe(
       [
-        'VFX high · particles 0 / reserved 0 / cap 2000',
+        'VFX high · particles 0 / reserved 0 / cap 2000 · ambient 0',
         'effects 0 · dormant 0 · pooled 0 · allocated 0',
         'culled 0 · refused 0 · evicted 0 · missing 0',
       ].join('\n'),

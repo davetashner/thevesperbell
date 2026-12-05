@@ -8,11 +8,15 @@ import { readStyleRules, type ParsedPrompt } from './gen-image-prompt';
 import {
   defaultModelFor,
   generate,
+  lastJson,
+  measureSeam,
   mfluxArgs,
   MODELS,
   nextVersion,
   parseSize,
   revisionOf,
+  SEAMLESS_SCRIPT,
+  seamlessArgs,
   sizeFor,
   spawnProcess,
   textureMode,
@@ -26,13 +30,27 @@ const cli = await import('./gen-image-cli');
 const rules = readStyleRules(readFileSync('docs/art/style-bible.md', 'utf8'));
 const TILE = rules.addOns.get('Tileable texture') ?? '';
 const ZIT = MODELS['z-image-turbo'];
-if (ZIT === undefined) throw new Error('no z-image-turbo');
+const KLEIN = MODELS['flux2-klein-4b'];
+if (ZIT === undefined || KLEIN === undefined) throw new Error('missing model');
 
 const root = (): string => mkdtempSync(join(tmpdir(), 'gen-image-'));
 
-/** A spawn that writes a fake PNG at --output, and records each call. */
-function fakeSpawn(calls: { command: string; args: readonly string[]; env: NodeJS.ProcessEnv }[], code = 0): Spawn {
+const SEAM_OUTPUT = 'loading numpy\n{not json\n{"seams": [{"image": "v1.png", "x": 1.08, "y": 0.97}]}\n';
+
+/**
+ * A spawn that writes a fake PNG at --output, and records each call. The seam measure (the helper's
+ * `measure` command) answers with a metric and goes to `measures` instead.
+ */
+function fakeSpawn(
+  calls: { command: string; args: readonly string[]; env: NodeJS.ProcessEnv }[],
+  code = 0,
+  measures: (readonly string[])[] = [],
+): Spawn {
   return (command, args, env) => {
+    if (args[1] === 'measure') {
+      measures.push(args);
+      return Promise.resolve({ code: 0, output: SEAM_OUTPUT });
+    }
     calls.push({ command, args, env });
     const out = args[args.indexOf('--output') + 1];
     if (code === 0 && out !== undefined) writeFileSync(out, 'png');
@@ -49,6 +67,7 @@ function deps(over: Partial<Deps> = {}): Deps & { lines: string[] } {
     now: () => new Date((t += 1500)),
     hfHome: root(),
     binDir: '/bin/mflux',
+    python: '/venv/bin/python',
     log: (line) => lines.push(line),
     lines,
     ...over,
@@ -125,10 +144,69 @@ describe('generate', () => {
     ).rejects.toThrow('texture pass failed');
   });
 
+  it('AC-1 (mw-e37.445): klein draws tileable textures seamless through the helper; the texture pass only resizes', async () => {
+    const incoming = root();
+    const texture = vi.fn<(args: readonly string[]) => Promise<number>>(() => Promise.resolve(0));
+    const calls: Parameters<typeof fakeSpawn>[0] = [];
+    const d = deps({ texture, spawn: fakeSpawn(calls) });
+    const base = { promptPath: 'p.md', incoming, model: KLEIN, seed: 4, count: 1, tile: true };
+    await generate({ ...base, prompt: prompt('tex-stone-01', 'Tileable texture') }, d);
+    await generate({ ...base, prompt: prompt('tex-rope-trim-01', 'Tileable texture') }, d);
+    await generate({ ...base, prompt: prompt('tex-net-alpha-01', 'Tileable texture') }, d);
+    await generate({ ...base, prompt: prompt('tex-stone-01', 'Tileable texture'), wrap: false }, d);
+    await generate({ ...base, prompt: prompt('env-a-01', 'Environment concept') }, d);
+    const v1 = join(incoming, 'tex-stone-01', 'v1');
+    expect(calls[0]?.command).toBe('/venv/bin/python');
+    expect(calls[0]?.args).toEqual(
+      seamlessArgs(KLEIN, { promptFile: `${v1}.prompt.txt`, seed: 4, width: 1024, height: 1024, steps: 4, output: `${v1}.png` }, 'both'),
+    );
+    expect(calls[0]?.args.slice(0, 2)).toEqual([SEAMLESS_SCRIPT, 'generate']);
+    expect(calls[1]?.args.slice(-2)).toEqual(['--wrap', 'x']);
+    // A cut-out, a --no-wrap run and a non-texture go to mflux itself.
+    expect(calls.slice(2).map((c) => c.command)).toEqual(Array(3).fill('/bin/mflux/mflux-generate-flux2'));
+    const trim = join(incoming, 'tex-rope-trim-01', 'v1');
+    expect(texture.mock.calls[0]).toEqual([[`${v1}.png`, `${v1}.tile.webp`, '--mode', 'both', '--preview', `${v1}.seams.jpg`, '--ratio', '0']]);
+    expect(texture.mock.calls[1]?.[0]).toEqual([`${trim}.png`, `${trim}.tile.webp`, '--mode', 'x', '--preview', `${trim}.seams.jpg`, '--size', '1024x256', '--ratio', '0']); // prettier-ignore
+    expect(texture.mock.calls[2]?.[0]).not.toContain('--ratio');
+    expect(texture.mock.calls[3]?.[0]).not.toContain('--ratio');
+    const sidecar = (id: string, v: number): Record<string, unknown> =>
+      JSON.parse(readFileSync(join(incoming, id, `v${String(v)}.json`), 'utf8')) as Record<string, unknown>;
+    expect(sidecar('tex-stone-01', 1)['seamless']).toBe('wrap: circular VAE decoder padding + latent roll per step');
+    expect(sidecar('tex-stone-01', 2)['seamless']).toBe('overlap blend');
+    expect(sidecar('env-a-01', 1)).not.toHaveProperty('seam');
+  });
+
+  it('AC-2 (mw-e37.445): every tileable candidate records its seam metric in vN.json', async () => {
+    const incoming = root();
+    const measures: (readonly string[])[] = [];
+    const d = deps({ spawn: fakeSpawn([], 0, measures) });
+    const base = { promptPath: 'p.md', incoming, model: ZIT, seed: 1, count: 2, prompt: prompt('tex-stone-01', 'Tileable texture') };
+    await generate({ ...base, tile: false }, d);
+    const dir = join(incoming, 'tex-stone-01');
+    expect(measures).toEqual([1, 2].map((v) => [SEAMLESS_SCRIPT, 'measure', join(dir, `v${String(v)}.png`)]));
+    const sidecar = JSON.parse(readFileSync(join(dir, 'v2.json'), 'utf8')) as Record<string, unknown>;
+    expect(sidecar).toMatchObject({ seamless: 'none', seam: { x: 1.08, y: 0.97 } });
+  });
+
+  it('measureSeam throws with the output when the helper fails or prints no metric', async () => {
+    const answer = (code: number, output: string): Pick<Deps, 'spawn' | 'python'> => ({
+      python: 'py',
+      spawn: () => Promise.resolve({ code, output }),
+    });
+    await expect(measureSeam('a.png', answer(0, SEAM_OUTPUT))).resolves.toEqual({ x: 1.08, y: 0.97 });
+    await expect(measureSeam('a.png', answer(1, SEAM_OUTPUT))).rejects.toThrow('seam metric failed for a.png (exit 1)');
+    await expect(measureSeam('a.png', answer(0, 'no json'))).rejects.toThrow('seam metric failed');
+    await expect(measureSeam('a.png', answer(0, '{"seams": {}}'))).rejects.toThrow('seam metric failed');
+    await expect(measureSeam('a.png', answer(0, '{"seams": []}'))).rejects.toThrow('seam metric failed');
+    await expect(measureSeam('a.png', answer(0, '{"seams": [{"x": 1}]}'))).rejects.toThrow('seam metric failed');
+  });
+
   it('throws with the process output when mflux fails or writes nothing', async () => {
     const base = { promptPath: 'p.md', incoming: root(), model: ZIT, seed: 1, count: 1, tile: true, prompt: prompt('a-01', null) };
     await expect(generate(base, deps({ spawn: fakeSpawn([], 1) }))).rejects.toThrow('failed (exit 1):\nboom');
     await expect(generate(base, deps({ spawn: () => Promise.resolve({ code: 0, output: '' }) }))).rejects.toThrow('exit 0');
+    const tile = { ...base, model: KLEIN, prompt: prompt('tex-a-01', 'Tileable texture') };
+    await expect(generate(tile, deps({ spawn: fakeSpawn([], 1) }))).rejects.toThrow(`${SEAMLESS_SCRIPT} failed (exit 1)`);
   });
 
   it('uses the --size and --steps overrides', async () => {
@@ -186,6 +264,12 @@ describe('helpers', () => {
     expect(revisionOf(dir, 'a/b')).toBe('f33');
     mkdirSync(join(snapshots, 'e7b'));
     expect(revisionOf(dir, 'a/b')).toBe('unknown');
+  });
+
+  it('finds the last JSON line in a helper output', () => {
+    expect(lastJson(SEAM_OUTPUT)).toEqual({ seams: [{ image: 'v1.png', x: 1.08, y: 0.97 }] });
+    expect(lastJson('{"a": 1}\n{broken')).toEqual({ a: 1 });
+    expect(lastJson('nothing here')).toBeNull();
   });
 
   it('builds the mflux arguments', () => {
@@ -279,12 +363,22 @@ describe('gen-image-cli', () => {
     expect(readFileSync(join(dir, 'tex-stone-01', 'v2.prompt.txt'), 'utf8')).toBe(sent);
   });
 
+  it('--no-wrap sends a klein tileable texture to mflux itself', async () => {
+    const dir = root();
+    const calls: Parameters<typeof fakeSpawn>[0] = [];
+    const d = deps({ spawn: fakeSpawn(calls) });
+    await expect(cli.main([tileFile(dir), '--incoming', dir, '--seed', '1', '--no-wrap'], d)).resolves.toBe(0);
+    await expect(cli.main([tileFile(dir), '--incoming', dir, '--seed', '1'], d)).resolves.toBe(0);
+    expect(calls.map((c) => c.command)).toEqual(['/bin/mflux/mflux-generate-flux2', '/venv/bin/python']);
+  });
+
   it('defaultDeps reads HF_HOME and MFLUX_BIN_DIR, falls back under the home folder, and runs the texture CLI', async () => {
-    const set = cli.defaultDeps({ HF_HOME: '/w', MFLUX_BIN_DIR: '/b' });
-    expect([set.hfHome, set.binDir]).toEqual(['/w', '/b']);
+    const set = cli.defaultDeps({ HF_HOME: '/w', MFLUX_BIN_DIR: '/b', MFLUX_PYTHON: '/p' });
+    expect([set.hfHome, set.binDir, set.python]).toEqual(['/w', '/b', '/p']);
     const unset = cli.defaultDeps({});
     expect(unset.hfHome.endsWith(join('llm', 'imagegen', 'hf'))).toBe(true);
     expect(unset.binDir.endsWith(join('.local', 'bin'))).toBe(true);
+    expect(unset.python.endsWith(join('uv-tools', 'mflux', 'bin', 'python'))).toBe(true);
     expect(unset.spawn).toBe(spawnProcess);
     expect(unset.now()).toBeInstanceOf(Date);
     await expect(unset.texture(['a.png', 'b.webp'])).resolves.toBe(0);

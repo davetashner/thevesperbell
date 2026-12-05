@@ -24,6 +24,41 @@ const source = (path: string, json: unknown): ContentSource => ({
   text: JSON.stringify(json),
 });
 
+describe('scene ambient VFX (mw-e29.14)', () => {
+  it('fills an entry out: no spread, one copy, always', () => {
+    const scene = sceneSchema.parse({
+      ...room,
+      ambientVfx: [{ effect: 'vfx-ambient-fog', at: [1, 0.5, 2] }],
+    });
+    expect(scene.ambientVfx).toEqual([
+      {
+        effect: new ContentRef('vfx-effect', 'vfx-ambient-fog'),
+        at: [1, 0.5, 2],
+        spread: [0, 0, 0],
+        count: 1,
+        when: 'always',
+      },
+    ]);
+  });
+
+  it('rejects a negative spread, too many copies and an unknown time', () => {
+    expect(
+      problems({
+        ...room,
+        ambientVfx: [
+          { effect: 'vfx-ambient-fog', at: [0, 0, 0], spread: [1, -1, 1] },
+          { effect: 'vfx-ambient-fog', at: [0, 0, 0], count: 33 },
+          { effect: 'vfx-ambient-fog', at: [0, 0, 0], when: 'dusk' },
+        ],
+      }),
+    ).toEqual([
+      'ambientVfx.0.spread: spread must not be negative',
+      'ambientVfx.1.count: Too big: expected number to be <=32',
+      expect.stringMatching(/^ambientVfx\.2\.when: /),
+    ]);
+  });
+});
+
 describe('scene mechanisms (mw-e03.18)', () => {
   const spawn = (id: string, extra: object) => ({ id, at: [0, 0, 0], ...extra });
 
@@ -870,6 +905,7 @@ describe('scene schema (mw-e00.21)', () => {
       spawns: [],
       signals: [],
       ambience: [],
+      ambientVfx: [],
       waypoints: [],
       routes: [],
       regions: [],

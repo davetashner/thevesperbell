@@ -3,6 +3,7 @@
   "durations": {
     "ai-debug.spec.ts": 97.4,
     "alert-barks.spec.ts": 20,
+    "ambient-vfx.spec.ts": 40,
     "animation.spec.ts": 11.2,
     "arrow-retrieval.spec.ts": 17.7,
     "arrow-vfx.spec.ts": 152.4,
