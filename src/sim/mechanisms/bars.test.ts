@@ -26,7 +26,7 @@ import {
 } from '../properties/components';
 import type { SignalGraphDef } from '../signals/graph';
 import { addSignalGraph, installSignals, signalSystem } from '../signals/runtime';
-import { placeEntity } from '../stimulus/placement';
+import { PlacementComponent, placeEntity } from '../stimulus/placement';
 import { installStimuli, stimulusSystem } from '../stimulus/stimulus';
 import {
   BAR_FACES,
@@ -39,7 +39,9 @@ import {
 } from './components';
 import {
   doorBarred,
+  doorBlocked,
   doorUnbarred,
+  type DoorBlocked,
   lockRefused,
   type DoorBarred,
   type DoorUnbarred,
@@ -546,5 +548,136 @@ describe('door faces and sides (mw-e42.3)', () => {
     expect(sides(hatch, at(4, -0.1, 4))).toEqual(['above']);
     expect(sides(hatch, at(0, -0.125, 0))).toEqual([]);
     expect(sides(hatch, at(0, -2, 0))).toEqual(['below']);
+  });
+});
+
+// The door at ORIGIN swings back (towards −z, south), its hinge at x = −0.6; the bar is on its north
+// face, so it is lifted from the north and swings away from the lifter, into the south.
+describe('shortcut doors swing clear of a body in their way (mw-e42.32)', () => {
+  /** A crate-sized body resting at `at` (a bounding sphere, 0.3 m). */
+  const crate = (world: World<never>, at: { x: number; z: number }): EntityId => {
+    const entity = world.spawn();
+    placeEntity(world, entity, { x: at.x, y: 0.3, z: at.z }, 0.3);
+    return entity;
+  };
+  const SOUTH_FACE = { x: 0, z: -0.4 };
+  const NORTH_FACE = { x: 0, z: 0.4 };
+  const steps = (world: World<never>, n: number): void => {
+    for (let i = 0; i < n; i++) world.step();
+  };
+
+  it('AC-1: with a body resting against its near face, lifting the bar from the far side leaves the door open within 3 s', () => {
+    const { world, stand, press } = setup();
+    const blocked: DoorBlocked[] = [];
+    world.events.on(doorBlocked, (e) => blocked.push(e));
+    const gate = door(world, NORTH_BAR);
+    const body = crate(world, SOUTH_FACE);
+    // Where the loop room's far-side marker stands: 1.5 m back, clear of the leaf.
+    const lifter = stand({ x: 0, y: 0, z: 1.5 }, SOUTHWARD);
+    world.step();
+    press(lifter);
+    expect(doorOf(world, gate).bar).toBeUndefined();
+    steps(world, 3 * world.clock.hz);
+    expect(doorStatus(world, gate)).toBe('open');
+    // It swung north, towards the lifter and away from the body, which never stopped it.
+    expect(doorOf(world, gate).swing).toBe('forward');
+    expect(blocked).toEqual([]);
+    expect(world.get(body, PlacementComponent)).toMatchObject({ x: 0, z: -0.4 });
+  });
+
+  it('AC-1: a crate pushed flush against the near face (its bounding sphere across the leaf) does not hold it either', () => {
+    const { world, stand, press } = setup();
+    const gate = door(world, NORTH_BAR);
+    // A 0.7 m crate 0.6 m south of the door: its 0.61 m sphere reaches past the leaf's plane.
+    const flush = world.spawn();
+    placeEntity(world, flush, { x: 0, y: 0.35, z: -0.6 }, 0.61);
+    const lifter = stand({ x: 0, y: 0, z: 1.5 }, SOUTHWARD);
+    world.step();
+    press(lifter);
+    steps(world, 3 * world.clock.hz);
+    expect(doorStatus(world, gate)).toBe('open');
+    expect(doorOf(world, gate).swing).toBe('forward');
+  });
+
+  it('AC-1: a door hung to swing forward turns back the same way, clear of a body on its north face', () => {
+    const { world } = setup();
+    const gate = door(world, { swing: 'forward', bar: { face: 'south', fact: FACT } });
+    crate(world, NORTH_FACE);
+    expect(liftBar(world, gate)).toBe(true);
+    expect(openDoor(world, gate)).toBe(true);
+    steps(world, 3 * world.clock.hz);
+    expect(doorOf(world, gate)).toMatchObject({ swing: 'back', openness: 1 });
+  });
+
+  it('AC-1: the opener standing in the other swing does not keep it shut: the leaf stops against them and opens when they step back', () => {
+    const { world, stand, press } = setup();
+    const gate = door(world, NORTH_BAR);
+    crate(world, SOUTH_FACE);
+    const lifter = stand({ x: 0, y: 0, z: 0.6 }, SOUTHWARD);
+    world.step();
+    press(lifter);
+    steps(world, 60);
+    expect(doorOf(world, gate).swing).toBe('forward');
+    expect(doorStatus(world, gate)).toBe('blocked');
+    expect(doorOf(world, gate).blockedBy).toBe(lifter);
+    placeEntity(world, lifter, { x: 0, y: 0, z: 2 }, 0.3);
+    steps(world, 60);
+    expect(doorStatus(world, gate)).toBe('open');
+  });
+
+  it('AC-2: an obstruction on both sides holds it blocked; once the one in its swing is gone it opens', () => {
+    const { world } = setup();
+    const blocked: DoorBlocked[] = [];
+    world.events.on(doorBlocked, (e) => blocked.push(e));
+    const gate = door(world, NORTH_BAR);
+    const south = crate(world, SOUTH_FACE);
+    const north = crate(world, NORTH_FACE);
+    expect(liftBar(world, gate)).toBe(true);
+    expect(openDoor(world, gate)).toBe(true);
+    steps(world, 3 * world.clock.hz);
+    // Nowhere clear to swing: its own way, against the body there, reported.
+    expect(doorOf(world, gate).swing).toBe('back');
+    expect(doorStatus(world, gate)).toBe('blocked');
+    expect(blocked).toEqual([expect.objectContaining({ entity: gate, by: south })]);
+    world.destroy(south);
+    steps(world, 60);
+    expect(doorStatus(world, gate)).toBe('open');
+    expect(world.isAlive(north)).toBe(true);
+  });
+
+  it('only doors whose bar was lifted swing clear, and only when starting from shut: other doors keep their one swing', () => {
+    const { world } = setup();
+    // Never barred: a crate against it holds it from that side, as ever.
+    const plain = door(world);
+    crate(world, SOUTH_FACE);
+    openDoor(world, plain);
+    steps(world, 60);
+    expect(doorOf(world, plain).swing).toBe('back');
+    expect(doorStatus(world, plain)).toBe('blocked');
+    expect(doorOf(world, plain).swingsClear).toBeUndefined();
+
+    // A lifted bar with nothing in the way: its own swing.
+    const { world: clear } = setup();
+    const shortcut = door(clear, NORTH_BAR);
+    liftBar(clear, shortcut);
+    expect(doorOf(clear, shortcut).swingsClear).toBe(true);
+    openDoor(clear, shortcut);
+    steps(clear, 70);
+    expect(doorOf(clear, shortcut)).toMatchObject({ swing: 'back', openness: 1 });
+    // Closing never turns it round, nor does reopening from part way.
+    crate(clear, SOUTH_FACE);
+    closeDoor(clear, shortcut);
+    steps(clear, 30);
+    openDoor(clear, shortcut);
+    expect(doorOf(clear, shortcut).swing).toBe('back');
+  });
+
+  it('a sliding shortcut door has no swing to turn', () => {
+    const { world } = setup();
+    const slider = door(world, NORTH_BAR, { ...WOODEN_DOOR, id: 'slider', kind: 'sliding' });
+    crate(world, SOUTH_FACE);
+    liftBar(world, slider);
+    openDoor(world, slider);
+    expect(doorOf(world, slider).swing).toBe('back');
   });
 });
