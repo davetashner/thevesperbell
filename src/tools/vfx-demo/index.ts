@@ -21,7 +21,7 @@ export function parseVfxParam(search: string): VfxDemoMode | undefined {
   return value === 'demo' || value === 'stress' || value === 'ambient' ? value : 'stats';
 }
 
-/** The ambient environment effects (mw-e29.14), each with the height it is shown at. */
+/** The ambient environment effects (mw-e29.14, mw-e29.20), each with the height it is shown at. */
 export const AMBIENT_DEMO_EFFECTS: readonly { readonly effect: string; readonly height: number }[] =
   [
     { effect: 'vfx-ambient-dust-motes', height: 1.5 },
@@ -30,6 +30,9 @@ export const AMBIENT_DEMO_EFFECTS: readonly { readonly effect: string; readonly 
     { effect: 'vfx-ambient-leaves', height: 4 },
     { effect: 'vfx-ambient-fog', height: 1.5 },
     { effect: 'vfx-ambient-drips', height: 2.5 },
+    { effect: 'vfx-ambient-drip-ripple', height: 0.25 },
+    { effect: 'vfx-ambient-leaves-night', height: 4 },
+    { effect: 'vfx-ambient-light-shaft', height: 1.5 },
   ];
 
 /** Effects the demo cycles through (content/data/vfx-effect). */

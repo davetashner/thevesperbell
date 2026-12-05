@@ -60,7 +60,7 @@ describe('placeholder VFX textures, as committed (mw-e29.2)', () => {
 
   it('every entry is a placeholder under a final asset id, sized to its sheet', () => {
     const specs = placeholderTextureSpecs();
-    expect(committed).toHaveLength(16);
+    expect(committed).toHaveLength(20);
     for (const entry of committed) {
       expect(entry.placeholder).toBe(true);
       const spec = specs.find((s) => s.id === entry.id);
@@ -135,12 +135,12 @@ describe('gen-placeholders main (VFX)', () => {
   it('AC-2: writes the set and manifest byte-identically on every run, then --check passes', () => {
     expect(main([], dir, loadRepoContent)).toBe(0);
     expect(console.log).toHaveBeenCalledWith(
-      expect.stringMatching(/^wrote 16 placeholder VFX textures \(\d+ KB\)$/),
+      expect.stringMatching(/^wrote 20 placeholder VFX textures \(\d+ KB\)$/),
     );
     const first = pngsOnDisk(dir).map((path) => readFileSync(join(dir, path)));
     expect(main([], dir, loadRepoContent)).toBe(0);
     const second = pngsOnDisk(dir).map((path) => readFileSync(join(dir, path)));
-    expect(second).toHaveLength(16);
+    expect(second).toHaveLength(20);
     second.forEach((bytes, i) => {
       expect(bytes.equals(first[i] ?? Buffer.alloc(0))).toBe(true);
     });

@@ -1,0 +1,29 @@
+{
+  "description": "The Briarwood at 23:00 (mw-e29.20, mw-e29.21): a night sky and dark fog from the game clock, fireflies blinking over the path and moonlit leaves falling. The camera turns a full circle.",
+  "scene": "briarwood",
+  "query": "debug=1&vfx",
+  "sampleEveryTicks": 30,
+  "probes": {
+    "running": "ambientVfx.running",
+    "ambient": "vfx.ambient",
+    "particles": "vfx.particles"
+  },
+  "sheet": {
+    "label": ["running", "ambient", "particles"],
+    "rows": 3
+  },
+  "steps": [
+    { "do": "console", "command": "time set 1 23:00" },
+    { "do": "console", "command": "tp 0 0 17" },
+    { "do": "wait", "ticks": 150 },
+    { "do": "snapshot", "label": "night wood" },
+    {
+      "do": "repeat",
+      "times": 6,
+      "steps": [
+        { "do": "look", "dx": 350, "dy": 0 },
+        { "do": "wait", "ticks": 30 }
+      ]
+    }
+  ]
+}

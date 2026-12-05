@@ -608,8 +608,9 @@ describe('vfx-effect content', () => {
       markExercised(task, 'vfx-effect', effect.id);
       const handle = vfx.spawn(effect.id, { position: ORIGIN });
       expect(handle, effect.id).not.toBeNull();
-      // Until the first particles show (short-lived impact sparks are gone within half a second).
-      for (let t = 0; t < 0.5 && vfx.stats().particles === 0; t += DT) vfx.update(DT, ORIGIN);
+      // Until the first particles show (short-lived impact sparks are gone within half a second; a
+      // drip ripple's first ring waits 0.6 s for its drop to land).
+      for (let t = 0; t < 1 && vfx.stats().particles === 0; t += DT) vfx.update(DT, ORIGIN);
       expect(vfx.stats().particles, effect.id).toBeGreaterThan(0);
       expect(vfx.stats().particles).toBeLessThanOrEqual(vfx.stats().reserved);
       vfx.stop(known(handle));

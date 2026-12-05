@@ -3,7 +3,9 @@
 // frame and a seeded value-noise field, so a sheet is fully determined by its spec and seed.
 // Particle textures are white (the effect's colour curve tints them) with the shape in alpha; decals
 // carry their own colour. Shapes follow the base set in the asset plan (soft circle, spark streak,
-// smoke noise, ring, shard, flame flipbook), the six spell VFX templates and the four decals.
+// smoke noise, ring, shard, flame flipbook), the six spell VFX templates and the four decals, plus the
+// ambient set (mw-e29.20): a glow with a hot core for fireflies, motes and embers, a tumbling leaf
+// flipbook, a falling drop and a flattened ripple ring that reads as lying on the floor.
 
 import { prng } from '../audio/synth.ts';
 
@@ -24,7 +26,11 @@ export type TextureKind =
   | 'scorch'
   | 'frost'
   | 'wet'
-  | 'arrow-hole';
+  | 'arrow-hole'
+  | 'glow'
+  | 'leaf'
+  | 'drop'
+  | 'ripple';
 
 /** One placeholder texture: its final asset id, shape and sheet layout. */
 export interface TextureSpec {
@@ -107,6 +113,36 @@ function softCircle({ u, v }: Pixel): Rgba {
   return white((1 - clamp01(d)) ** 2);
 }
 
+/**
+ * A small hot core inside a wide soft halo. Additive batches weight colour by alpha twice, so a plain
+ * soft dot shrinks to a pinprick; the flat core keeps a visible point and the halo a glow round it.
+ */
+function glow({ u, v }: Pixel): Rgba {
+  const d = Math.hypot(u, v);
+  const core = 1 - step(0.06, 0.2, d);
+  const halo = 0.6 * Math.exp(-((d / 0.42) ** 2));
+  return white((core + halo * (1 - core)) * (1 - step(0.85, 1, d)));
+}
+
+/**
+ * A leaf tumbling over the frames: one turn in the plane while it flips about its length (edge-on
+ * twice per loop, never quite vanishing), the underside paler, a darker midrib and a short stem.
+ */
+function leaf({ u, v, t }: Pixel): Rgba {
+  const turn = t * Math.PI * 2;
+  const flip = Math.cos(turn);
+  const squash = 0.35 + 0.65 * Math.abs(flip);
+  const x = (u * Math.cos(turn) + v * Math.sin(turn)) / 0.8;
+  const y = (v * Math.cos(turn) - u * Math.sin(turn)) / squash;
+  const width = 0.4 * Math.max(0, 1 - x * x) * (1 + 0.25 * x);
+  const blade = Math.abs(x) < 1 ? 1 - step(width * 0.8, width, Math.abs(y)) : 0;
+  const stem = x < -0.95 && x > -1.2 && Math.abs(y * squash) < 0.05 ? 1 : 0;
+  const side = flip >= 0 ? 0.95 : 0.78;
+  const rib = Math.abs(y) < 0.04 / squash ? 0.8 : 1;
+  const shade = side * rib * (0.9 + 0.1 * x);
+  return tinted(shade, shade, shade, Math.max(blade, stem));
+}
+
 const RECIPES: Readonly<Record<TextureKind, (p: Pixel) => Rgba>> = {
   'soft-circle': softCircle,
   'spark-streak': ({ u, v }) => {
@@ -183,6 +219,21 @@ const RECIPES: Readonly<Record<TextureKind, (p: Pixel) => Rgba>> = {
     const hole = 1 - step(0.12, 0.2, d);
     const splinter = crack > 0.25 ? 1 - step(0.2, 0.75, d) : 0;
     return tinted(0.06, 0.05, 0.04, Math.max(hole, splinter * 0.8));
+  },
+  glow,
+  leaf,
+  // A falling drop: a narrow streak, fullest towards the bottom, with a bright glint near its foot.
+  drop: ({ u, v }) => {
+    const body = 1 - clamp01(Math.hypot(u / 0.2, (v + 0.25) / 0.7));
+    const glint = 1 - step(0.05, 0.14, Math.hypot(u, v + 0.45));
+    return white(body ** 0.6 + glint * 0.5);
+  },
+  // A ripple seen from above at a slant: an ellipse ring with a fainter inner ring.
+  ripple: ({ u, v }) => {
+    const e = Math.hypot(u, v / 0.4);
+    return white(
+      Math.exp(-(((e - 0.82) / 0.08) ** 2)) + 0.4 * Math.exp(-(((e - 0.5) / 0.07) ** 2)),
+    );
   },
 };
 

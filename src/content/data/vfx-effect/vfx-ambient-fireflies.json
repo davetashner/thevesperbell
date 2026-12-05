@@ -1,6 +1,6 @@
 {
   "id": "vfx-ambient-fireflies",
-  "notes": "Ambient (mw-e29.14): fireflies over a clearing or water at night, wandering slowly and blinking on and off (style bible: cool yellow-green glow). Placed by scene `ambientVfx` entries with `when: night`.",
+  "notes": "Ambient (mw-e29.14, mw-e29.20): fireflies over a clearing or water at night, wandering slowly and blinking on and off (style bible: cool yellow-green glow). The glow sprite keeps a hot point inside a soft halo so each one reads at play distance. Placed by scene `ambientVfx` entries with `when: night`.",
   "priority": 10,
   "duration": 1,
   "loop": true,
@@ -8,9 +8,9 @@
   "emitters": [
     {
       "id": "flies",
-      "texture": "vfx-base-soft-circle-01",
+      "texture": "vfx-ambient-glow-01",
       "blend": "additive",
-      "rate": 3,
+      "rate": 2,
       "lifetime": {
         "min": 4,
         "max": 6
@@ -20,21 +20,21 @@
         "max": 0.5
       },
       "coneDeg": 180,
-      "spawnRadius": 3,
+      "spawnRadius": 2.5,
       "gravity": -0.02,
       "drag": 0.25,
       "size": [
         {
           "t": 0,
-          "v": 0.22
+          "v": 0.55
         },
         {
           "t": 0.5,
-          "v": 0.3
+          "v": 0.7
         },
         {
           "t": 1,
-          "v": 0.2
+          "v": 0.55
         }
       ],
       "color": "#D9F27A",
