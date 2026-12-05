@@ -599,6 +599,16 @@ describe('shortcut doors swing clear of a body in their way (mw-e42.32)', () => 
     expect(doorOf(world, gate).swing).toBe('forward');
   });
 
+  it('AC-1: a door hung to swing forward turns back the same way, clear of a body on its north face', () => {
+    const { world } = setup();
+    const gate = door(world, { swing: 'forward', bar: { face: 'south', fact: FACT } });
+    crate(world, NORTH_FACE);
+    expect(liftBar(world, gate)).toBe(true);
+    expect(openDoor(world, gate)).toBe(true);
+    steps(world, 3 * world.clock.hz);
+    expect(doorOf(world, gate)).toMatchObject({ swing: 'back', openness: 1 });
+  });
+
   it('AC-1: the opener standing in the other swing does not keep it shut: the leaf stops against them and opens when they step back', () => {
     const { world, stand, press } = setup();
     const gate = door(world, NORTH_BAR);
