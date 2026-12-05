@@ -1041,7 +1041,7 @@
         "fact": "world.deepworks.barred-door-open"
       },
       "bead": "mw-e42.8",
-      "notes": "The barred door beside the lamp (docs/design/deepworks.md, ADR-0009): seen from the winch house on arrival, its bar is on the far face and is lifted from the haulage way, which runs straight from the camp door at the far end of the old galleries. Anything that can pull the bar from the near side lifts it early, which today is the sorcerer's Mage Hand (ADR-0009 decision 6); everyone else walks round. Built (mw-e42.8; the barred-door mechanism mw-e42.3): deepworks spawn winch-barred-door, between the winch-house lamp and the haulage way to camp-door. Measured on the navmesh, lamp to camp door: 156 m round by the galleries, 105 m through the door. The plan's budget of at most 40 m cannot be met while the camp door is 110 m from the gate wall (PR for mw-e42.8)."
+      "notes": "The barred door beside the lamp (docs/design/deepworks.md, ADR-0009): seen from the winch house on arrival, its bar is on the far face and is lifted from the haulage way, which runs straight from the camp door at the far end of the old galleries. Anything that can pull the bar from the near side lifts it early, which today is the sorcerer's Mage Hand (ADR-0009 decision 6); everyone else walks round. Built (mw-e42.8; the barred-door mechanism mw-e42.3): deepworks spawn winch-barred-door, between the winch-house lamp and the haulage way to camp-door. Measured on the navmesh, lamp to camp door: 158 m round by the galleries, 105 m through the door. The plan's budget of at most 40 m cannot be met while the camp door is 110 m from the gate wall (PR for mw-e42.8)."
     },
     {
       "id": "cage-silver-landing",

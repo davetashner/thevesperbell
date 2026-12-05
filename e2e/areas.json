@@ -1283,7 +1283,8 @@
         "knot-outer.spec.ts",
         "miners-bridge.spec.ts",
         "scenes-load-a.spec.ts",
-        "supply-tunnel.spec.ts"
+        "supply-tunnel.spec.ts",
+        "winch-house.spec.ts"
       ]
     },
     "scene:frozen-channel": {
