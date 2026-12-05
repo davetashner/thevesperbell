@@ -245,6 +245,9 @@ describe('AC-2: shortcut unlock facts', () => {
     expect(produced.has(content.all('puzzle')[0]!.outputs.solvedFact)).toBe(true);
     expect(produced.has('world.glen-well.rung-pulled')).toBe(true);
     expect(produced.has('world.jail-drain.open')).toBe(false);
+    // A barred door's bar and a rest lamp write their facts (mw-e42.8: the winch house).
+    expect(produced.has('world.deepworks.barred-door-open')).toBe(true);
+    expect(produced.has('world.deepworks.lamp-lit')).toBe(true);
     const sceneId = content.all('scene')[0]!.id;
     const spawn = content.all('scene')[0]!.spawns[0]!.id;
     expect(isProduced(`entity:${sceneId}/${spawn}.opened`, new Set(), content)).toBe(true);
@@ -256,7 +259,16 @@ describe('AC-2: shortcut unlock facts', () => {
 
 describe('defensive edges of the producer scan and class lookup', () => {
   it('skips unknown graphs, unplaced puzzles and reset policies without a fact', () => {
-    const scene = { id: 's', signals: [{ graph: { id: 'missing-graph' } }] };
+    const scene = {
+      id: 's',
+      signals: [{ graph: { id: 'missing-graph' } }],
+      spawns: [
+        {},
+        { door: {}, restPoint: {} },
+        { door: { bar: {} } },
+        { door: { bar: { fact: 's.bar' } }, restPoint: { fact: 's.lamp' } },
+      ],
+    };
     const puzzle = (sceneId: string, recovery: object[]) => ({
       scene: { id: sceneId },
       outputs: { solvedFact: `${sceneId}.solved`, set: [] },
@@ -281,7 +293,14 @@ describe('defensive edges of the producer scan and class lookup', () => {
         ],
       })[type] ?? [];
     const produced = producedFacts({ all } as unknown as Parameters<typeof producedFacts>[0]);
-    expect([...produced].sort()).toEqual(['r.rescues', 'r.respawned', 's.reset', 's.solved']);
+    expect([...produced].sort()).toEqual([
+      'r.rescues',
+      'r.respawned',
+      's.bar',
+      's.lamp',
+      's.reset',
+      's.solved',
+    ]);
   });
 
   it('treats a missing class file as no capabilities, and names the bead of an unproduced shortcut', () => {

@@ -1,0 +1,1 @@
+- After waking at a lamp you can move straight away; Wake takes back the mouse, so no click is needed first. [mw-e42.30]

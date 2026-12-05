@@ -29,6 +29,16 @@
 //   names one, is set, and the door opens like any other from then on. A bar and a lock are
 //   independent: lifting the bar leaves the lock locked, and unlocking leaves the bar across.
 //   Breaking or burning the door takes the bar with it.
+// - Shortcut doors swing clear (mw-e42.32): a door whose bar was lifted is the way back from the end
+//   of a long way round, so it must not be held shut by a body resting in its swing (a crate, a
+//   corpse, a creature on the far side). When such a door (`swingsClear`) starts to open from shut
+//   and something is in its swing while the other way is clear, it swings the other way (a hinged
+//   door's `swing` is part of its state, so the leaf, its collider, the render and saves follow).
+//   Whoever opens it does not count against the other way: the leaf swings towards them, stops
+//   against them as any leaf does, and carries on when they step back. With both ways obstructed it
+//   swings its own way and is blocked until the body goes, like any door. Only these doors change
+//   direction: every other door keeps its one swing, so a crate pushed against a door still holds it
+//   from that side, and closing (and its crush) is untouched.
 //
 // A moving door advances by 1 / (seconds × hz) a tick towards its target; reversing it mid-motion
 // turns it round from where it is. It stops where its leaf first touches a placed body in its way
@@ -514,7 +524,7 @@ export function liftBar(
 ): boolean {
   const door = world.get(entity, DoorComponent);
   if (door?.bar === undefined) return false;
-  world.set(entity, DoorComponent, dropBar(world, entity, door, source));
+  world.set(entity, DoorComponent, { ...dropBar(world, entity, door, source), swingsClear: true });
   refreshAffordances(world, entity);
   return true;
 }
@@ -578,7 +588,11 @@ export function moveDoor(
   // A barred door is closed, so this is always an attempt to open it.
   if (door.bar !== undefined) return barHeld(world, entity, door, door.bar, source);
   if (stuck(world, entity, door)) return jam(world, entity, source);
-  const moving = { ...unslammed(door), target, blockedBy: null };
+  const moving = {
+    ...unslammed(clearSwing(world, entity, door, target, source)),
+    target,
+    blockedBy: null,
+  };
   writeDoor(world, entity, door, slam === undefined ? moving : { ...moving, slam }, source);
   refreshAffordances(world, entity);
   return true;
@@ -602,6 +616,45 @@ export function slamDoor(
     doorState(door) === 'closed' &&
     moveDoor(world, entity, 1, source, { speed, source })
   );
+}
+
+/** A hinged leaf turned the other way. */
+const reversed = (door: Door): Door => ({
+  ...door,
+  swing: door.swing === 'forward' ? 'back' : 'forward',
+});
+
+/** Whether anything but `except` stands in the sweep of `door`'s leaf from shut to open. */
+function swingObstructed(
+  world: World<never>,
+  entity: EntityId,
+  door: Door,
+  except: EntityId | null,
+) {
+  return obstacles(world, entity).some(
+    (obstacle) =>
+      obstacle.entity !== except && contactOpenness(door, 0, 1, obstacle.body) !== undefined,
+  );
+}
+
+/**
+ * The door a shortcut door (`swingsClear`) opens as: turned the other way when, starting to open from
+ * shut, something rests in its swing and nothing but its opener stands in the other (see the file
+ * header). Any other door, or motion, is returned as it is.
+ */
+function clearSwing(
+  world: World<never>,
+  entity: EntityId,
+  door: Door,
+  target: 0 | 1,
+  opener: EntityId | null,
+): Door {
+  if (door.swingsClear !== true || door.kind !== 'hinged' || target !== 1 || door.openness !== 0) {
+    return door;
+  }
+  if (!swingObstructed(world, entity, door, null)) return door;
+  const other = reversed(door);
+  return swingObstructed(world, entity, other, opener) ? door : other;
 }
 
 /** Opens `entity`'s door (see `moveDoor`). */

@@ -137,6 +137,18 @@ distances are estimates from the grey-box and are budgets for `mw-e42.20` to che
 | Stone Stair (`stone-stair`) | From the quay, looking up | The cutting hall | The camp and the quay, one way down | (built) | `world.stone-stair.lowered` |
 | Supply tunnel (`supply-tunnel-collapse`) | From Mooring's Watch | Mooring's Watch | The Watch and the old galleries | (built) | `world.supply-tunnel.cleared` |
 
+**As built (`mw-e42.8`, measured on the navmesh).** The winch house is a room 24 by 14 m behind the front gate
+(x 86 to 110, z 80 to 94): the lamp in a barred window of the gate wall beside the gate, the cage shaft in the west
+wall, the barred door in the north wall on the rails. Behind the door a walled haulage way runs 90 m straight up the
+rails to the camp door, and the old galleries, which it divides, are entered from the two wings of the gate hall.
+From the lamp to the camp door is 158 m with the door barred and 105 m through it. The 40 m budget above cannot be
+met in this grey-box: the gate wall, where the lamp's window is, and the camp door are 110 m apart in a straight
+line, so no corridor is shorter. Closing the gap means moving a canon area (the second revisit trigger of ADR-0009):
+either the cutting hall comes south until its door is within 30 m of the barred door, with the galleries wrapping
+round the haulage way instead of lying between, or the budget becomes about 105 m of safe straight walking against a
+longer and patrolled way round. The same stretch applies to the cage: the silver landing and Vane's gallery are 180
+to 220 m north of the shaft, so a vertical shaft from the lamp cannot reach them where they are.
+
 The cage is the spine. From the top anyone can drop it and ride down, which keeps the archer's canon way in (the
 shot at the winch pulley), but the landing gates are fastened from inside the galleries. The first ride is a tour
 of doors you cannot open yet.
