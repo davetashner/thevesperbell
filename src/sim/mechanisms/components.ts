@@ -112,6 +112,11 @@ export interface Door extends Omit<DoorProfile, 'id'> {
   readonly slam?: DoorSlam;
   /** Present only while it is barred; absent otherwise and once the bar is lifted (mw-e42.3). */
   readonly bar?: DoorBar;
+  /**
+   * Present (true) once its bar has been lifted (mw-e42.32): a shortcut door that, starting to open,
+   * swings the other way when something rests in its swing. Absent on every other door.
+   */
+  readonly swingsClear?: true;
 }
 
 export const DoorComponent = defineComponent<Door>('mechanisms.door');

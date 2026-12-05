@@ -137,6 +137,31 @@ describe('stylized material (mw-e37.13)', () => {
     expect(shader.defines).toMatchObject({ USE_VB_MASKMAP: '', USE_UV: '' });
   });
 
+  it('AC-4 (mw-e37.443): the hue-keeping lift is a shared uniform set by the preset, never a new program', () => {
+    const material = new StylizedMaterial();
+    const key = material.customProgramCacheKey();
+    const compile = () => {
+      const shader = {
+        uniforms: {},
+        defines: {},
+        vertexShader: ShaderLib.physical.vertexShader,
+        fragmentShader: ShaderLib.physical.fragmentShader,
+      } as unknown as Parameters<StylizedMaterial['onBeforeCompile']>[0];
+      material.onBeforeCompile(shader);
+      return shader;
+    };
+    useStylizedPreset('interior');
+    const dark = compile();
+    const keep = (dark.uniforms as Record<string, { value: number }>)['vbShadowKeepHue'];
+    expect(keep?.value).toBe(1);
+    expect(dark.fragmentShader).toContain('uniform float vbShadowKeepHue;');
+    expect(dark.defines).toEqual({});
+    useStylizedPreset('day');
+    expect(keep?.value).toBe(0);
+    expect(compile().fragmentShader).toBe(dark.fragmentShader);
+    expect(material.customProgramCacheKey()).toBe(key);
+  });
+
   it('AC-4: Low hides normal maps from the shader and High brings them back', () => {
     const normal = texture();
     const material = new StylizedMaterial({ normalMap: normal });

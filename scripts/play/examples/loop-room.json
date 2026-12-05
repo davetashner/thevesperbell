@@ -1,5 +1,5 @@
 {
-  "description": "Loop room (mw-e42.7): the Deepworks loop played end to end. The knight lights the rest lamp, tries the door beside it (Barred from the other side; it rattles), and goes the long way round at a run: the east passage, the bend north, the pillared gallery where a Forgotten walks the aisle (skirted by the dark side working, which it notices and then loses), the dog-leg crossing over the cut, the west passage and the long gallery south. In the passage behind the door the lamp shows through the grille; Lift bar opens the door and the lamp is right there. The knight walks through to the lamp and back out, is teleported back to the cut's south bank (to save the walk) and walks off its edge, takes Wake on the death screen, wakes beside the lamp with the door still open, clicks to take the pointer back and walks through it.",
+  "description": "Loop room (mw-e42.7): the Deepworks loop played end to end. The knight lights the rest lamp, tries the door beside it (Barred from the other side; it rattles), and goes the long way round at a run: the east passage, the bend north, the pillared gallery where a Forgotten walks the aisle (skirted by the dark side working, which it notices and then loses), the dog-leg crossing over the cut, the west passage and the long gallery south. In the passage behind the door the lamp shows through the grille; Lift bar opens the door and the lamp is right there. The knight walks through to the lamp and back out, is teleported back to the cut's south bank (to save the walk) and walks off its edge, takes Wake on the death screen, wakes beside the lamp with the door still open and walks straight through it, with no click (mw-e42.30: Wake takes the pointer back).",
   "scene": "loop-room",
   "query": "debug=1",
   "sampleEveryTicks": 90,
@@ -666,13 +666,6 @@
     {
       "do": "snapshot",
       "label": "woke at the lamp: door open"
-    },
-    {
-      "do": "click"
-    },
-    {
-      "do": "wait",
-      "ticks": 10
     },
     {
       "do": "look",

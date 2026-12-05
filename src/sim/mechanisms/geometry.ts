@@ -18,7 +18,9 @@
 // overlaps the sector the leaf sweeps; a portcullis or sliding leaf touches one when its leading edge
 // reaches it. A hinged leaf meets an upright body by its footprint over its height, so a character
 // pressed against the back of a door that swings away from it does not stop it, while one standing in
-// the swing still does; every other leaf meets an upright body as its bounding sphere. The leaf stops where it first touches, so it never ends inside what it met. Only the
+// the swing still does; every other leaf meets an upright body as its bounding sphere. A turning leaf
+// never meets anything whose centre lies behind where it starts (it turns away from it), however
+// far its sphere reaches across the leaf, unless it sits on the hinge (mw-e42.32). The leaf stops where it first touches, so it never ends inside what it met. Only the
 // leaf's leading motion meets things: a rising portcullis or a door sliding into the wall never does.
 
 import type { SceneYaw } from '@content/index';
@@ -179,6 +181,10 @@ function turnedContact(
   const rho = hypot(a, b);
   if (rho - r >= w) return undefined;
   const phi = atan2(b, a);
+  // A leaf turning away from something behind it (its centre on the far side of where the leaf
+  // starts) never strikes it, even where the bounding sphere already overlaps the leaf (mw-e42.32: a
+  // crate flush against the back of a door does not hold it shut). Not when it sits on the hinge.
+  if (rho > r && (to > from ? phi < from : phi > from)) return undefined;
   const alpha = halfWidth(rho, r);
   if (to > from)
     return phi + alpha > from && phi - alpha < to ? Math.max(from, phi - alpha) : undefined;

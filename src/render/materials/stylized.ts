@@ -2,8 +2,8 @@
 // lit by it, so kits, generated models and painted textures read as one world. It is a
 // MeshStandardMaterial whose direct lighting is replaced by a soft three-band ramp; shadows lean toward
 // dusk and are lifted off black in proportion to the ambient fill (a dark room stays dark, §3
-// gameplay-true lighting); a rim light in the preset's key colour picks out silhouettes; lit surfaces
-// clamp below cream. The only specular is the wet sheen. Optional masks (an ORM-style texture: R
+// gameplay-true lighting), in the surface's own hue under the dark presets; a rim light in the
+// preset's key colour picks out silhouettes; lit surfaces clamp below cream. The only specular is the wet sheen. Optional masks (an ORM-style texture: R
 // ambient occlusion, G where wetness shows, B where the emissive colour glows) and a colour-grade LUT
 // hook complete it.
 //
@@ -81,6 +81,7 @@ const shared = {
   vbShadowHueGain: { value: new Color() },
   vbShadowFloor: { value: new Color() },
   vbShadowLift: { value: 0 },
+  vbShadowKeepHue: { value: 0 },
   vbRimColour: { value: new Color() },
   vbRimStrength: { value: 0 },
   vbBandEdges: { value: [0, 0] as number[] },
@@ -113,6 +114,7 @@ function applyParams(params: StylizedParams): void {
     tint.b * params.shadowLift,
   );
   shared.vbShadowLift.value = params.shadowLift;
+  shared.vbShadowKeepHue.value = params.shadowKeepHue;
   shared.vbRimColour.value.setHex(params.rimColour);
   shared.vbRimStrength.value = params.rimStrength;
   shared.vbBandEdges.value = [...params.bandEdges];
@@ -186,6 +188,7 @@ uniform vec3 vbShadowTint;
 uniform vec3 vbShadowHueGain;
 uniform vec3 vbShadowFloor;
 uniform float vbShadowLift;
+uniform float vbShadowKeepHue;
 uniform vec3 vbRimColour;
 uniform float vbRimStrength;
 uniform vec2 vbBandEdges;
@@ -285,8 +288,16 @@ const FINISH = /* glsl */ `
   vbSurface *= 1.0 + vbShade * vbShadowHueGain;
   // A soft floor: black rises to the tint, brighter texels keep their contrast (a smooth max).
   vec3 vbFloor = vbShadowFloor * ( vbAmbient * vbShade );
-  vbSurface = sqrt( vbSurface * vbSurface + vbFloor * vbFloor );
-  vbSurface = min( vbSurface, vbAlbedoMax );
+  vec3 vbLifted = sqrt( vbSurface * vbSurface + vbFloor * vbFloor );
+  // Dark presets lift to the same brightness in the surface's own hue (mw-e37.443), so a character
+  // lit by the fill alone keeps its colours instead of flooding to the tint. A uniform, not a define.
+  if ( vbShadowKeepHue > 0.0 ) {
+    float vbLs = vbLuma( vbSurface );
+    float vbLf = vbLuma( vbFloor );
+    vec3 vbKept = vbSurface * ( sqrt( vbLs * vbLs + vbLf * vbLf ) / max( vbLs, 1e-5 ) );
+    vbLifted = mix( vbLifted, vbKept, vbShadowKeepHue );
+  }
+  vbSurface = min( vbLifted, vbAlbedoMax );
   outgoingLight = vbSurface + totalEmissiveRadiance;
   if ( vbGradeAmount > 0.0 ) outgoingLight = mix( outgoingLight, vbGrade( outgoingLight ), vbGradeAmount );
 }

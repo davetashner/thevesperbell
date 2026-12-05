@@ -211,6 +211,12 @@
         "src/content/data/vfx-cue-sheet/arrows.json",
         "src/content/data/vfx-cue-sheet/combat.json",
         "src/content/data/vfx-cue-sheet/world.json",
+        "src/content/data/vfx-effect/vfx-ambient-drips.json",
+        "src/content/data/vfx-effect/vfx-ambient-dust-motes.json",
+        "src/content/data/vfx-effect/vfx-ambient-embers.json",
+        "src/content/data/vfx-effect/vfx-ambient-fireflies.json",
+        "src/content/data/vfx-effect/vfx-ambient-fog.json",
+        "src/content/data/vfx-effect/vfx-ambient-leaves.json",
         "src/content/data/vfx-effect/vfx-arrow-deflect-sparks.json",
         "src/content/data/vfx-effect/vfx-arrow-impact-blunt.json",
         "src/content/data/vfx-effect/vfx-arrow-impact-water.json",
@@ -264,6 +270,7 @@
         "src/tools/vfx-demo/"
       ],
       "specs": [
+        "ambient-vfx.spec.ts",
         "arrow-retrieval.spec.ts",
         "arrow-vfx.spec.ts",
         "awareness.spec.ts",
@@ -1554,6 +1561,7 @@
         "src/content/data/scene/sleeping-ox.json"
       ],
       "specs": [
+        "ambient-vfx.spec.ts",
         "bridgeward-college.spec.ts",
         "hub-dialogue.spec.ts",
         "rest.spec.ts",
@@ -1676,6 +1684,7 @@
       ],
       "specs": [
         "ai-debug.spec.ts",
+        "ambient-vfx.spec.ts",
         "animation.spec.ts",
         "arrow-retrieval.spec.ts",
         "arrow-vfx.spec.ts",
