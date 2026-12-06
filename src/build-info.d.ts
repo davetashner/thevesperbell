@@ -15,3 +15,10 @@ declare const __DEBUG_CONSOLE__: boolean;
  * import.meta.env.DEV in src/main.ts).
  */
 declare const __LATENCY_PROBE__: boolean;
+
+/**
+ * Whether this build includes the dev texture preview (mw-e37.450, ?texpreview=_incoming): true in
+ * builds made with VESPER_TEX_PREVIEW=on, false in every other build (the dev server also enables it,
+ * by import.meta.env.DEV in src/main.ts).
+ */
+declare const __TEX_PREVIEW__: boolean;

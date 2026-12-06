@@ -5,7 +5,8 @@
 // gameplay-true lighting), in the surface's own hue under the dark presets; a rim light in the
 // preset's key colour picks out silhouettes; lit surfaces clamp below cream. The only specular is the wet sheen. Optional masks (an ORM-style texture: R
 // ambient occlusion, G where wetness shows, B where the emissive colour glows) and a colour-grade LUT
-// hook complete it.
+// hook complete it. A world-space triplanar albedo (mw-e37.450) lays a tileable over surfaces that have
+// no UVs of their own (the greybox): one more program for every textured surface, whatever the texture.
 //
 // One program per feature set: every preset parameter is a uniform shared by all stylized materials
 // (switching preset never recompiles), and the cache key adds only whether a mask is bound, the
@@ -263,12 +264,27 @@ export interface StylizedExtension {
   patch(shader: WebGLProgramParametersWithUniforms): void;
 }
 
+/**
+ * A world-space triplanar albedo (mw-e37.450): `map` tiled every `tile` metres along each world axis,
+ * projected along the face's dominant axis (one fetch: greybox faces are axis-aligned boxes; a ramp
+ * takes its steeper side's projection), mixed over the flat colour by `amount` (0 until the texture
+ * has loaded, so nothing flashes). The uniform objects are shared, not copied: every surface of one
+ * texture fades in together, clones included.
+ */
+export interface StylizedTriplanar {
+  readonly map: Uniform<Texture | null>;
+  readonly tile: Uniform<number>;
+  readonly amount: Uniform<number>;
+}
+
 export interface StylizedMaterialParameters extends MeshStandardMaterialParameters {
   /** 0 = dry … 1 = soaked: darker albedo and a sheen (driven by the element looks). */
   wetness?: number;
   /** ORM-style mask: R ambient occlusion, G where wetness shows, B where the emissive colour glows. */
   maskMap?: Texture | null;
   extension?: StylizedExtension;
+  /** A world-space triplanar albedo (mw-e37.450). */
+  triplanar?: StylizedTriplanar | null;
 }
 
 /** Fragment declarations: the ramp and the stylized direct-light equation that replaces the physical one. */
@@ -297,6 +313,13 @@ uniform float vbGradeAmount;
 #endif
 #ifdef USE_VB_MASKMAP
   uniform sampler2D vbMaskMap;
+#endif
+#ifdef USE_VB_TRIPLANAR
+  uniform sampler2D vbTriMap;
+  uniform float vbTriTile;
+  uniform float vbTriAmount;
+  varying vec3 vbTriPos;
+  varying vec3 vbTriNormal;
 #endif
 float vbLit = 0.0;
 float vbPunctual = 0.0;
@@ -358,6 +381,54 @@ vec3 vbGrade( vec3 c ) {
   vec3 g1 = texture2D( vbGradeLut, uv + vec2( b1 / ${LUT_SIZE.toFixed(1)}, 0.0 ) ).rgb;
   return mix( g0, g1, s.b - b0 );
 }
+`;
+
+/**
+ * The triplanar albedo (mw-e37.450), after the map and before the vertex colour: the world position
+ * over the tile, projected along the dominant axis of the face. The gradients come from the world
+ * position, not the chosen UV, so the mip level does not jump along the edge where the projection
+ * changes (no seam line where a wall meets the floor).
+ */
+const TRIPLANAR = /* glsl */ `
+#ifdef USE_VB_TRIPLANAR
+{
+  vec3 vbTriA = abs( vbTriNormal );
+  vec3 vbTriP = vbTriPos / vbTriTile;
+  vec3 vbTriDx = dFdx( vbTriP );
+  vec3 vbTriDy = dFdy( vbTriP );
+  vec2 vbTriUv = vbTriP.xy;
+  vec2 vbTriGx = vbTriDx.xy;
+  vec2 vbTriGy = vbTriDy.xy;
+  if ( vbTriA.y >= max( vbTriA.x, vbTriA.z ) ) {
+    vbTriUv = vbTriP.xz; vbTriGx = vbTriDx.xz; vbTriGy = vbTriDy.xz;
+  } else if ( vbTriA.x >= vbTriA.z ) {
+    vbTriUv = vbTriP.zy; vbTriGx = vbTriDx.zy; vbTriGy = vbTriDy.zy;
+  }
+  // The mip level from those gradients, as the hardware would pick it, then one textureLod fetch:
+  // an explicit-gradient fetch picks the same level but costs several times more per pixel in
+  // software GL (CI's SwiftShader e2e frames were a fifth slower with it).
+  vec2 vbTriSize = vec2( textureSize( vbTriMap, 0 ) );
+  vec2 vbTriTx = vbTriGx * vbTriSize;
+  vec2 vbTriTy = vbTriGy * vbTriSize;
+  float vbTriLod = 0.5 * log2( max( max( dot( vbTriTx, vbTriTx ), dot( vbTriTy, vbTriTy ) ), 1e-8 ) );
+  vec3 vbTriColour = textureLod( vbTriMap, vbTriUv, vbTriLod ).rgb;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vbTriColour, vbTriAmount );
+}
+#endif
+`;
+
+/** The triplanar albedo's world position and normal, from the vertex shader. */
+const TRIPLANAR_VERTEX_PARS = /* glsl */ `
+#ifdef USE_VB_TRIPLANAR
+  varying vec3 vbTriPos;
+  varying vec3 vbTriNormal;
+#endif
+`;
+const TRIPLANAR_VERTEX = /* glsl */ `
+#ifdef USE_VB_TRIPLANAR
+  vbTriPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+  vbTriNormal = normalize( mat3( modelMatrix ) * objectNormal );
+#endif
 `;
 
 /** After the albedo is known: clamp it to the palette, sample the mask, darken when wet. */
@@ -494,10 +565,22 @@ function inject(source: string, include: string, code: string, before = false): 
   return source.replace(marker, before ? `${code}\n${marker}` : `${marker}\n${code}`);
 }
 
+/**
+ * Adds the triplanar albedo's varyings (mw-e37.450) to a MeshStandardMaterial program's shaders; the
+ * code only runs under USE_VB_TRIPLANAR. Exported for tests.
+ */
+export function patchTriplanarShader(shader: { vertexShader: string }): void {
+  let vs = shader.vertexShader;
+  vs = inject(vs, 'common', TRIPLANAR_VERTEX_PARS);
+  vs = inject(vs, 'project_vertex', TRIPLANAR_VERTEX);
+  shader.vertexShader = vs;
+}
+
 /** Applies the stylized lighting to a MeshStandardMaterial program's shaders. Exported for tests. */
 export function patchStylizedShader(shader: { fragmentShader: string }): void {
   let fs = shader.fragmentShader;
   fs = inject(fs, 'lights_physical_pars_fragment', FRAGMENT_PARS);
+  fs = inject(fs, 'map_fragment', TRIPLANAR);
   fs = inject(fs, 'alphamap_fragment', ALBEDO, true);
   fs = inject(fs, 'emissivemap_fragment', EMISSIVE);
   fs = inject(fs, 'aomap_fragment', OCCLUSION);
@@ -512,19 +595,32 @@ export class StylizedMaterial extends MeshStandardMaterial {
   readonly isStylizedMaterial = true;
   /** This material's own uniforms (the rest are shared). */
   readonly vbUniforms: { vbWetness: Uniform<number>; vbMaskMap: Uniform<Texture | null> };
+  /** The world-space triplanar albedo, if any (mw-e37.450). */
+  #triplanar: StylizedTriplanar | null;
   /** A further patch under the stylized lighting, if any. */
   extension: StylizedExtension | undefined;
   /** The normal map, kept while Low quality hides it from the shader. */
   stylizedNormalMap: Texture | null;
 
   constructor(parameters: StylizedMaterialParameters = {}) {
-    const { wetness, maskMap, extension, normalMap, ...standard } = parameters;
+    const { wetness, maskMap, extension, normalMap, triplanar, ...standard } = parameters;
     super({ roughness: 0.9, metalness: 0, ...standard });
     this.vbUniforms = { vbWetness: { value: wetness ?? 0 }, vbMaskMap: { value: maskMap ?? null } };
     this.extension = extension;
+    this.#triplanar = triplanar ?? null;
     this.stylizedNormalMap = normalMap ?? null;
     this.normalMap = quality === 'high' ? this.stylizedNormalMap : null;
     live.add(new WeakRef(this));
+  }
+
+  /** The world-space triplanar albedo (mw-e37.450). Turning it on or off recompiles; swapping one does not. */
+  get triplanar(): StylizedTriplanar | null {
+    return this.#triplanar;
+  }
+
+  set triplanar(next: StylizedTriplanar | null) {
+    if ((next === null) !== (this.#triplanar === null)) this.needsUpdate = true;
+    this.#triplanar = next;
   }
 
   /** 0 = dry … 1 = soaked. Takes effect on the next frame; no recompile. */
@@ -566,6 +662,16 @@ export class StylizedMaterial extends MeshStandardMaterial {
     if (this.maskMap !== null) {
       shader.defines = { ...shader.defines, USE_VB_MASKMAP: '', USE_UV: '' };
     }
+    const triplanar = this.#triplanar;
+    if (triplanar !== null) {
+      shader.defines = { ...shader.defines, USE_VB_TRIPLANAR: '' };
+      Object.assign(shader.uniforms, {
+        vbTriMap: triplanar.map,
+        vbTriTile: triplanar.tile,
+        vbTriAmount: triplanar.amount,
+      });
+      patchTriplanarShader(shader);
+    }
     if (zoneCount > 0) shader.defines = { ...shader.defines, VB_ZONES: zoneCount };
     if (lightMasks) shader.defines = { ...shader.defines, VB_LIGHT_MASKS: '' };
     patchStylizedShader(shader);
@@ -576,6 +682,7 @@ export class StylizedMaterial extends MeshStandardMaterial {
     return [
       'vb-stylized',
       this.maskMap === null ? '' : 'mask',
+      this.#triplanar === null ? '' : 'tri',
       this.extension?.key ?? '',
       zoneCount > 0 ? `zones${String(zoneCount)}` : '',
       lightMasks ? 'lightmasks' : '',
@@ -588,6 +695,7 @@ export class StylizedMaterial extends MeshStandardMaterial {
       this.vbUniforms.vbWetness.value = source.vbUniforms.vbWetness.value;
       this.vbUniforms.vbMaskMap.value = source.vbUniforms.vbMaskMap.value;
       this.extension = source.extension;
+      this.#triplanar = source.triplanar;
       this.stylizedNormalMap = source.stylizedNormalMap;
       this.normalMap = quality === 'high' ? this.stylizedNormalMap : null;
     }

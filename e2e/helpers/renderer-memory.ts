@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
 
-/** The renderer's live geometry and texture counts (`#app[data-renderer-memory]`, published on `?debug=1`). */
+/** The renderer's live geometry, texture and program counts (`#app[data-renderer-memory]`, published on `?debug=1`). */
 export interface RendererMemory {
   geometries: number;
   textures: number;
+  /** Shader programs compiled (mw-e37.450): software GL pays seconds for each. */
+  programs?: number;
 }
 
 export async function rendererMemory(page: Page): Promise<RendererMemory> {

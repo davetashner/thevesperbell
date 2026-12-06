@@ -1198,6 +1198,36 @@ describe('scene content', () => {
   });
 });
 
+describe('scene surface finishes (mw-e37.450)', () => {
+  const floor = { piece: 'floor', at: [0, 0, 0] };
+
+  it('takes one finish for every face, or a sides and a top finish', () => {
+    const scene = sceneSchema.parse({
+      ...room,
+      placements: [
+        { ...floor, finish: 'cobble' },
+        { ...floor, finish: { sides: 'plaster-timber', top: 'thatch' } },
+        { ...floor, finish: { top: 'slate' } },
+        floor,
+      ],
+    });
+    expect(scene.placements.map((p) => p.finish)).toEqual([
+      'cobble',
+      { sides: 'plaster-timber', top: 'thatch' },
+      { top: 'slate' },
+      undefined,
+    ]);
+  });
+
+  it('rejects an unknown finish and a finish object naming neither side', () => {
+    expect(problems({ ...room, placements: [{ ...floor, finish: 'marble' }] })).not.toEqual([]);
+    expect(problems({ ...room, placements: [{ ...floor, finish: {} }] })).not.toEqual([]);
+    expect(
+      problems({ ...room, placements: [{ ...floor, finish: { roof: 'slate' } }] }),
+    ).not.toEqual([]);
+  });
+});
+
 describe('scene surface regions (mw-e09.4)', () => {
   const rug = { id: 'rug', min: [0, 0, 0], max: [2, 1, 2], surface: 'carpet' };
 

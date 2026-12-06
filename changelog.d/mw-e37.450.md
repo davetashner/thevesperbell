@@ -1,0 +1,1 @@
+- Grey-box streets, walls and roofs can wear tiled textures (cobble, plaster and timber, slate, thatch, planks) laid in world space; Market Green is tagged and keeps its flat colours until its textures are approved. [mw-e37.450]
