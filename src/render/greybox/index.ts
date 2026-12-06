@@ -433,11 +433,10 @@ export function createGreyboxView(
    * The triplanar albedo of `finish`, or undefined when its tileable is not shipped (the surfaces keep
    * their flat colour, and no file is requested). The fade-in waits for the image, so nothing flashes.
    *
-   * The anisotropy limit is read here, while the scene is being built, never in the image's load
-   * callback: the first read is a synchronous GL query, which waits for everything the GPU process has
-   * queued. An image that arrives right after the first frame would wait for that whole frame's shader
-   * compiles and fill, with the page frozen (about 5 s on CI's software GL at 3x pixel density, which
-   * failed e2e/render-boot.spec.ts). Before any draw it costs nothing, and three.js caches it.
+   * The anisotropy limit is read here, while the scene is being built, not in the image's load
+   * callback: the first read is a synchronous GL query, which waits for whatever the GPU process has
+   * queued (about 100 ms after the first frame under software GL). Before any draw it costs nothing,
+   * and three.js caches it.
    */
   const finishTexture = (finish: string): Promise<StylizedTriplanar | undefined> => {
     let pending = finishTextures.get(finish);

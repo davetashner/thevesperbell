@@ -5,9 +5,8 @@ import { TEST_SCENE, testKit } from '../../sim/scene/fixtures';
 import type { StylizedMaterial } from '../materials/index.ts';
 import { createGreyboxView } from './index';
 
-// mw-e37.450: e2e/render-boot.spec.ts failed at 3x pixel density on CI's software GL because a finish
-// tileable's load callback read the anisotropy limit. The first read is a synchronous GL query, and
-// right after the first frame it waits for that frame's shader compiles and fill, freezing the page.
+// mw-e37.450: a finish tileable's load callback must not read the anisotropy limit. The first read is
+// a synchronous GL query, and right after the first frame it waits for the GPU process's queue.
 
 /** A stand-in renderer that counts reads of the anisotropy limit. */
 function renderer(): { renderer: WebGLRenderer; getMaxAnisotropy: ReturnType<typeof vi.fn> } {
