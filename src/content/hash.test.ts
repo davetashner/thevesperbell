@@ -30,6 +30,15 @@ describe('fnv1a64', () => {
     expect(fnv1a64('foobar')).toBe('85944171f73967e8');
   });
 
+  it('matches 64-bit integer arithmetic on long text', () => {
+    const text = 'Vesper bell: é, 鐘, 🔔. '.repeat(200);
+    let expected = 0xcbf29ce484222325n;
+    for (const byte of new TextEncoder().encode(text)) {
+      expected = BigInt.asUintN(64, (expected ^ BigInt(byte)) * 0x100000001b3n);
+    }
+    expect(fnv1a64(text)).toBe(expected.toString(16).padStart(16, '0'));
+  });
+
   it('hashes UTF-8 bytes, so non-ASCII text is stable', () => {
     expect(fnv1a64('é')).toBe(fnv1a64('é'));
     expect(fnv1a64('é')).not.toBe(fnv1a64('e'));

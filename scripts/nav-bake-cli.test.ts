@@ -9,7 +9,7 @@ describe('navmesh bake CLI entry point', () => {
   // Starts Vite to load the CLI: a few seconds, more under a loaded coverage run.
   it(
     'loads the navmesh tools through Vite and sets the exit code from main',
-    { timeout: 30_000 },
+    { timeout: 120_000 },
     async () => {
       const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
       process.argv = ['node', 'nav-bake-cli.ts', '--help'];

@@ -1,0 +1,1 @@
+- The game starts slightly faster: checking its data files at startup takes less time.

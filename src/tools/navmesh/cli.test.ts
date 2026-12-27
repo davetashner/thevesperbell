@@ -44,7 +44,8 @@ afterEach(() => {
 
 describe('pnpm nav:bake / nav:check (mw-e11.4)', () => {
   // One test per committed navmesh, each with its own budget: re-baking them all in one test grew
-  // past its timeout as scenes were added (the Briarwood and the town green bake for 5 to 25 s alone).
+  // past its timeout as scenes were added (the Briarwood bakes for 25 to 40 s alone,
+  // and several times that when a full parallel run shares a few cores).
   it('AC-6: the testbed is among the committed navmeshes', () => {
     expect(bakedScenes(REPO)).toContain('testbed');
   });
@@ -55,7 +56,7 @@ describe('pnpm nav:bake / nav:check (mw-e11.4)', () => {
       const [outcome] = bakeScenes(REPO, [scene], false);
       expect(outcome?.current).toBe(true);
     },
-    120_000,
+    300_000,
   );
 
   it('AC-6: bakes a scene into its data file, then check passes; a stale file fails check', () => {
