@@ -21,7 +21,14 @@ export function gameContentSources(): ContentSource[] {
   return [...bootContentSources(), ...dataSources(navmeshFiles)];
 }
 
-/** Loads and validates the game's content; throws a ContentLoadError listing every problem. */
+let loaded: GameContent | undefined;
+
+/**
+ * Loads and validates the game's content; throws a ContentLoadError listing every problem. The files
+ * are inlined and the catalogue is deeply frozen, so it is loaded once and every later call returns
+ * the same one: test files that ask for it in each test spent most of their time loading it again.
+ */
 export function loadGameContent(): GameContent {
-  return loadContent(contentTypes, gameContentSources(), contentChecks);
+  loaded ??= loadContent(contentTypes, gameContentSources(), contentChecks);
+  return loaded;
 }

@@ -14,4 +14,11 @@ describe('game content', () => {
     expect(content.all('testprop').length).toBeGreaterThan(0);
     expect(content.hash).toMatch(/^[0-9a-f]{16}$/);
   });
+
+  it('loads once: every call returns the same frozen catalogue', () => {
+    const content = loadGameContent();
+    expect(loadGameContent()).toBe(content);
+    expect(Object.isFrozen(content)).toBe(true);
+    expect(Object.isFrozen(content.all('scene')[0])).toBe(true);
+  });
 });

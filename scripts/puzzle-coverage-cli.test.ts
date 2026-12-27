@@ -9,7 +9,7 @@ describe('puzzle coverage CLI entry point', () => {
   // Starts Vite to load the CLI and Rapier's wasm: a few seconds, more under a loaded coverage run.
   it(
     'loads the audit through Vite and sets the exit code from main',
-    { timeout: 60_000 },
+    { timeout: 120_000 },
     async () => {
       const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
       process.argv = ['node', 'puzzle-coverage-cli.ts', '--help'];

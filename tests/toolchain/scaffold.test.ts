@@ -42,25 +42,26 @@ describe('repo scaffold', () => {
 
   it(
     'AC-4: test:coverage writes coverage-summary.json and lcov.info',
-    // The child run covers all of src/sim while the outer suite is running on the same CI runner,
-    // and src/sim keeps growing: 60 s timed out on PRs #224 and #226 (mw-cge).
+    // The child run shares the machine with the outer suite, so it covers one small folder: all of
+    // src/sim kept growing past its timeout (mw-cge), and the outer suite runs those tests anyway.
     { timeout: 180_000 },
     async () => {
       const reports = tmp('coverage');
-      // Child run over the sim layer only (tests and coverage scope), so it does not recurse into
-      // itself or trip the other layers' thresholds.
+      // Child run over src/sim/gametime only (tests and coverage scope), so it does not recurse into
+      // itself. Its own tests cover it fully, so the src/sim thresholds are enforced here, also when
+      // the outer run is a CI coverage shard, which turns them off for itself.
       await run(
         'pnpm',
         [
           'exec',
           'vitest',
           'run',
-          'src/sim',
+          'src/sim/gametime',
           '--coverage',
-          '--coverage.include=src/sim/**',
+          '--coverage.include=src/sim/gametime/**',
           `--coverage.reportsDirectory=${reports}`,
         ],
-        { cwd: root },
+        { cwd: root, env: { ...process.env, VESPER_COVERAGE_SHARD: '' } },
       );
       expect(existsSync(join(reports, 'coverage-summary.json'))).toBe(true);
       expect(existsSync(join(reports, 'lcov.info'))).toBe(true);

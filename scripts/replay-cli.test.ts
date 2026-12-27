@@ -9,7 +9,7 @@ describe('replay CLI entry point', () => {
   // Starts Vite to load the CLI: ~2.5 s alone, more under a loaded coverage run.
   it(
     'loads the replay tools through Vite and sets the exit code from main',
-    { timeout: 30_000 },
+    { timeout: 120_000 },
     async () => {
       const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
       process.argv = ['node', 'replay-cli.ts', '--help'];

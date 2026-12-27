@@ -12,6 +12,10 @@ interface Readout {
   ended: string | null;
 }
 
+// The page runs in software GL beside another worker: on a slow CI runner a sim step or a repaint can
+// take longer than expect's default 5 s.
+const SLOW = { timeout: 30_000 };
+
 const readout = async (page: Page): Promise<Readout> =>
   JSON.parse((await page.locator('#app').getAttribute('data-epilogue')) ?? 'null') as Readout;
 
@@ -34,7 +38,7 @@ test('AC-5: epilogue.preview plays the card and the slides; E advances and Esc s
   await expect(app).toHaveAttribute('data-debug-console', 'closed');
 
   await expect
-    .poll(() => readout(page))
+    .poll(() => readout(page), SLOW)
     .toMatchObject({
       open: true,
       slide: 'ending-vespers-rung',
@@ -42,8 +46,8 @@ test('AC-5: epilogue.preview plays the card and the slides; E advances and Esc s
     });
   await expect(page.getByTestId('epilogue-counter')).toContainText('Slide 1 of');
   await page.keyboard.press('KeyE');
-  await expect.poll(async () => (await readout(page)).slide).not.toBe('ending-vespers-rung');
+  await expect.poll(async () => (await readout(page)).slide, SLOW).not.toBe('ending-vespers-rung');
   await page.keyboard.press('Escape');
-  await expect.poll(() => readout(page)).toMatchObject({ open: false, ended: null });
+  await expect.poll(() => readout(page), SLOW).toMatchObject({ open: false, ended: null });
   await expect(page.getByTestId('epilogue-slideshow')).toHaveCount(0);
 });

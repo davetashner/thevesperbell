@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { relative, resolve } from 'node:path';
 import wasm from 'vite-plugin-wasm';
 import type { Plugin } from 'vite';
@@ -44,6 +45,9 @@ function controllerHotReload(): Plugin {
     },
   };
 }
+
+/** Tests run by CI, an agent or the factory gate (piped output), not by someone at a terminal. */
+const UNATTENDED = Boolean(process.env['CI']) || !process.stdout.isTTY;
 
 // One config for dev, build and tests: path aliases come from tsconfig.json `paths`,
 // so @sim/*, @content/*, @game/* … resolve identically in Vite, Vitest and tsc.
@@ -131,9 +135,16 @@ export default defineConfig({
     server: { deps: { inline: [/@dimforge\/rapier3d-deterministic/] } },
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
-    // CI runners are shared and loaded; content-heavy integration tests (navmesh re-bakes, full content
-    // loads) routinely pass 5 s there while running in about a second locally. A hang still fails.
-    testTimeout: process.env['CI'] ? 30_000 : 5_000,
+    // Content-heavy tests (navmesh re-bakes, full content loads) take 2-4 s alone and pass 5 s once the
+    // machine is loaded. Unattended runs get room for that: CI's shared runners, and agents' or the
+    // factory gate's piped runs, which share the laptop at background priority. A run in a terminal
+    // stays strict (mw-cw6). A hang still fails.
+    testTimeout: UNATTENDED ? 30_000 : 5_000,
+    // Vitest starts a worker per logical core but one, which floods a many-core machine that is also
+    // running other agents. Unattended runs there (launchd ProcessType Background) get two to four
+    // cores whatever the count: 3, 4 and 10 workers take the same total time, but with 10 each test
+    // runs two to four times slower and the heavy ones hit their timeouts. So those runs use 4.
+    maxWorkers: Math.max(1, Math.min(UNATTENDED ? 4 : 10, availableParallelism() - 1)),
     // The content reporter records which content entries passing tests exercised (mw-e00.18).
     reporters: ['default', new ContentCoverageReporter()],
     coverage: {

@@ -19,15 +19,24 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(value);
 }
 
-const FNV_OFFSET = 0xcbf29ce484222325n;
-const FNV_PRIME = 0x100000001b3n;
-const MASK_64 = 0xffffffffffffffffn;
+// The 64-bit state is kept as two unsigned 32-bit halves: every product below stays under 2^53, so
+// plain numbers are exact. BigInt arithmetic per byte was the largest single cost of loading content.
+const FNV_OFFSET_HIGH = 0xcbf29ce4;
+const FNV_OFFSET_LOW = 0x84222325;
+/** The FNV prime is 2^40 + 0x1b3: multiply by the low part, and add the low half shifted by 40. */
+const FNV_PRIME_LOW = 0x1b3;
+const TWO_32 = 0x100000000;
 
 /** 64-bit FNV-1a over the UTF-8 bytes of `text`, as 16 lowercase hex digits. Not cryptographic. */
 export function fnv1a64(text: string): string {
-  let hash = FNV_OFFSET;
+  let high = FNV_OFFSET_HIGH;
+  let low = FNV_OFFSET_LOW;
   for (const byte of new TextEncoder().encode(text)) {
-    hash = ((hash ^ BigInt(byte)) * FNV_PRIME) & MASK_64;
+    const mixed = (low ^ byte) >>> 0;
+    const product = mixed * FNV_PRIME_LOW;
+    const carry = Math.floor(product / TWO_32);
+    high = (high * FNV_PRIME_LOW + carry + ((mixed << 8) >>> 0)) >>> 0;
+    low = product >>> 0;
   }
-  return hash.toString(16).padStart(16, '0');
+  return high.toString(16).padStart(8, '0') + low.toString(16).padStart(8, '0');
 }

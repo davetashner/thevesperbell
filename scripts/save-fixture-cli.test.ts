@@ -9,7 +9,7 @@ describe('save fixture CLI entry point', () => {
   // Starts Vite to load the CLI: ~2.5 s alone, more under a loaded coverage run.
   it(
     'loads the save fixture tools through Vite and sets the exit code from main',
-    { timeout: 30_000 },
+    { timeout: 120_000 },
     async () => {
       const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
       process.argv = ['node', 'save-fixture-cli.ts', '--help'];
