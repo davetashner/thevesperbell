@@ -54,7 +54,7 @@
     "asset:gen-model": "node scripts/assets/gen-model-cli.ts",
     "assets:build": "node src/tools/assets/build/build-cli.ts",
     "assets:approve": "node src/tools/assets/approvals/approve-cli.ts",
-    "assets:validate": "node src/tools/assets/approvals/validate-cli.ts",
+    "assets:validate": "node src/tools/assets/validate/validate-cli.ts",
     "audio:placeholders": "node scripts/audio/gen-placeholders-cli.ts",
     "audio:placeholder-report": "node scripts/audio/placeholder-report-cli.ts",
     "vfx:placeholders": "node scripts/vfx/gen-placeholders-cli.ts",

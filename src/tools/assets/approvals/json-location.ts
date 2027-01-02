@@ -3,8 +3,10 @@
 // scanner walks the RFC 8259 grammar to find the offset, reported as line and column.
 
 class SyntaxAt extends Error {
-  constructor(readonly offset: number) {
+  readonly offset: number;
+  constructor(offset: number) {
     super(`JSON syntax error at ${String(offset)}`);
+    this.offset = offset;
   }
 }
 
