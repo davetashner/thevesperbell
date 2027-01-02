@@ -492,6 +492,30 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm narrative:lint
 
+  # Asset validator (mw-e37.2 + mw-e37.3): naming, source/runtime mirroring, assets/CREDITS.md
+  # licences and fields, glTF §13.2 budgets (src/tools/assets/validate/budgets.json), runtime texture
+  # power-of-two + KTX2, filled prompt verbatim preambles, placeholder inventory, and owner approvals.
+  # Uploads the JSON and Markdown reports even on failure so PR reviewers see every violation.
+  assets-validate:
+    name: assets:validate
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm assets:validate --json build-report/asset-validation.json --markdown build-report/asset-validation.md
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: asset-validation-report
+          path: |
+            build-report/asset-validation.md
+            build-report/asset-validation.json
+          if-no-files-found: warn
+          retention-days: 14
+
   # Runs on every PR, not behind a .beads/** path filter: a required check that is skipped by a path
   # filter blocks merging, and this takes seconds.
   beads-validate:

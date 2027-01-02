@@ -557,6 +557,8 @@ Numeric budgets are reconciled into a single `perf-budgets.json` owned by `e32-p
 
 ### 13.2 Per-asset budgets
 
+Machine-readable source: `src/tools/assets/validate/budgets.json` (read by `pnpm assets:validate` and verified against the table below in unit tests).
+
 | Asset class | Triangles (LOD0) | LODs | Texture | Materials | Bones |
 |---|---|---|---|---|---|
 | Player class character (incl. equipment) | 8 k – 12 k | LOD1 50 % | T2 1024² (one atlas) | 1 | ≤ 65 |

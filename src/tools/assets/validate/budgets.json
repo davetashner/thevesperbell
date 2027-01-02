@@ -1,0 +1,105 @@
+{
+  "$comment": "Per-asset budgets from docs/art/style-bible.md §13.2 (mw-e37.2). Machine-readable source read by pnpm assets:validate and verified against the style bible table in unit tests. Budget classes are inferred from the longest matching asset-id prefix, overridable via a sidecar JSON.",
+  "classes": [
+    {
+      "id": "player-character",
+      "docRow": "Player class character (incl. equipment)",
+      "prefixes": ["model-char-"],
+      "maxTriangles": 12000,
+      "maxMaterials": 1,
+      "maxBones": 65,
+      "maxTextureSize": 1024
+    },
+    {
+      "id": "key-npc",
+      "docRow": "Key NPC",
+      "prefixes": ["model-npc-"],
+      "maxTriangles": 7000,
+      "maxMaterials": 1,
+      "maxBones": 65,
+      "maxTextureSize": 1024
+    },
+    {
+      "id": "background-npc",
+      "docRow": "Background NPC",
+      "prefixes": [],
+      "maxTriangles": 4000,
+      "maxMaterials": 1,
+      "maxBones": 65,
+      "maxTextureSize": 512
+    },
+    {
+      "id": "standard-creature",
+      "docRow": "Standard creature (Forgotten, goblin, Briar Wolf)",
+      "prefixes": ["model-creature-"],
+      "maxTriangles": 6000,
+      "maxMaterials": 1,
+      "maxBones": 65,
+      "maxTextureSize": 512
+    },
+    {
+      "id": "hero-creature",
+      "docRow": "Hero creature (Brother Horn)",
+      "prefixes": ["model-creature-horn-"],
+      "maxTriangles": 20000,
+      "maxMaterials": 2,
+      "maxBones": 80,
+      "maxTextureSize": 2048
+    },
+    {
+      "id": "small-prop",
+      "docRow": "Small prop (cup, book, bottle)",
+      "prefixes": [],
+      "maxTriangles": 400,
+      "maxMaterials": 1,
+      "maxBones": 0,
+      "maxTextureSize": 512
+    },
+    {
+      "id": "medium-prop",
+      "docRow": "Medium prop (chair, chest, barrel)",
+      "prefixes": [],
+      "maxTriangles": 2000,
+      "maxMaterials": 1,
+      "maxBones": 0,
+      "maxTextureSize": 512
+    },
+    {
+      "id": "large-prop",
+      "docRow": "Large prop (cart, statue, forge)",
+      "prefixes": ["model-prop-", "model-ship-"],
+      "maxTriangles": 5000,
+      "maxMaterials": 1,
+      "maxBones": 0,
+      "maxTextureSize": 1024
+    },
+    {
+      "id": "modular-architecture",
+      "docRow": "Modular architecture piece",
+      "prefixes": ["model-arch-"],
+      "maxTriangles": 1500,
+      "maxMaterials": 1,
+      "maxBones": 0,
+      "maxTextureSize": 1024
+    },
+    {
+      "id": "tree",
+      "docRow": "Tree",
+      "prefixes": ["model-tree-"],
+      "maxTriangles": 3000,
+      "maxMaterials": 1,
+      "maxBones": 0,
+      "maxTextureSize": 1024
+    },
+    {
+      "id": "held-weapon",
+      "docRow": "Held weapon",
+      "prefixes": ["model-weapon-"],
+      "maxTriangles": 1500,
+      "maxMaterials": 1,
+      "maxBones": 0,
+      "maxTextureSize": 1024
+    }
+  ],
+  "defaultClass": "large-prop"
+}
